@@ -1,9 +1,10 @@
 import {definitions,defaultColumns,selectedColumns,storeColumns} from './modules/column-preferences.js';
 import {metricValues,formatMetric} from './modules/column-metrics.js';
+import {attachCampaignScrollbar,attachColumnReorder} from './modules/campaign-table-interaction.js';
 import {attachTableSort} from './modules/table-sort.js';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
 const normal=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-export function configureMetricTable(table,{scope,rows,baseIds,report={}}){
+export function configureMetricTable(table,{scope,rows,baseIds,report={},onReorder}){
  if(!table?.tHead||!table.tBodies[0]||table.tBodies[0].rows.length!==rows.length)return;
  const defs=definitions(scope),map=new Map(defs.map(d=>[d.id,d])),ids=[...(baseIds[0]==='__select'?['__select']:[]),...selectedColumns(scope)];
  const tr=table.tHead.rows[0],original=[...table.tBodies[0].rows].map(r=>new Map([...r.cells].map((c,i)=>[baseIds[i],c]))),values=rows.map(r=>metricValues(r,r.metricReport||report));
@@ -17,6 +18,18 @@ export function configureMetricTable(table,{scope,rows,baseIds,report={}}){
  }));
  for(const cell of table.tFoot?.querySelectorAll('[colspan]')||[])cell.colSpan=ids.length;
  const lookup=new Map(rows.map((r,i)=>[r,values[i]]));attachTableSort(table,{key:scope==='meta-report'?'campaign-report':'explorer-'+scope,rows,columns:ids.map(id=>['__select','open'].includes(id)?null:r=>lookup.get(r)[id])});
+ if(scope!=='accounts'&&onReorder){
+  attachCampaignScrollbar(table);
+  attachColumnReorder(tr,ids.filter(id=>id!=='__select'),scope,(columnScope,order)=>{
+   const viewport=table.closest('.table-wrap');
+   const position=viewport.scrollLeft;
+   const tableContainer=viewport.parentElement.parentElement;
+   storeColumns(columnScope,order);
+   onReorder();
+   const current=viewport.isConnected?viewport:tableContainer?.querySelector('.table-wrap');
+   if(current)current.scrollLeft=position;
+  });
+ }
 }
 export function openColumnEditor(scope,onSave){
  document.getElementById('column-editor')?.remove();const defs=definitions(scope),map=new Map(defs.map(c=>[c.id,c]));let draft=selectedColumns(scope).slice(),dragging=null;

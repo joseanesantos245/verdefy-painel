@@ -1,5 +1,5 @@
 import {directStatus,withAdAction,actionMessage} from './modules/ad-action.js';
-import {configureMetricTable,openColumnEditor} from './column-editor.js';
+import {configureMetricTable,openColumnEditor} from './column-editor.js?v=campaign-drag1';
 export function renderCampaignTable(rows,catalog,{esc,money,number,percent,multiple}){
   const tone=n=>n==null?'':n<0?'negative':'positive';
   const cell=(v,cls='')=>'<td class="'+cls+'">'+v+'</td>';
@@ -31,5 +31,5 @@ export async function editCampaign(key,mode,{api,esc,money,refresh,desiredStatus
   }catch(e){$('detail-message').textContent=e.message;}
 }
 
-export function sortCampaignTable(table,rows){configureMetricTable(table,{scope:'meta-report',rows,baseIds:['name','status','budget','spend','reach','cpm','ctr','clicks','cpc','views','ic','pix','paid','cpa','profit','roi']});}
+export function sortCampaignTable(table,rows,onReorder){configureMetricTable(table,{onReorder,scope:'meta-report',rows,baseIds:['name','status','budget','spend','reach','cpm','ctr','clicks','cpc','views','ic','pix','paid','cpa','profit','roi']});}
 const columnButton=document.createElement('button');columnButton.type='button';columnButton.id='meta-columns';columnButton.className='secondary columns-button';columnButton.textContent='Editar colunas';columnButton.setAttribute('aria-label','Editar colunas');columnButton.onclick=()=>openColumnEditor('meta-report',()=>document.dispatchEvent(new Event('verdefy:campaign-columns')));document.querySelector('#campaigns .section-heading').append(columnButton);

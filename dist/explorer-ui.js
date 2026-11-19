@@ -1,4 +1,4 @@
-import {configureMetricTable,openColumnEditor} from './column-editor.js';
+import {configureMetricTable,openColumnEditor} from './column-editor.js?v=campaign-drag1';
 import {matchesStatus,statusLabels} from './modules/column-metrics.js';
 import {selectedColumns} from './modules/column-preferences.js';
 import {readNavigation,saveNavigation} from './modules/navigation-state.js';
@@ -48,7 +48,7 @@ function updateBulk(){const bar=$('bulk-toolbar');bar.hidden=level!=='campaigns'
 $('explorer-table').addEventListener('change',e=>{const map=selection();if(e.target.id==='bulk-all'){for(const r of visibleCampaigns){if(e.target.checked)map.set(r.id,r);else map.delete(r.id);}}else if(e.target.dataset.bulkId){const id=e.target.dataset.bulkId,row=rows.find(r=>r.id===id);if(e.target.checked&&row)map.set(id,row);else map.delete(id);}else return;if(level==='campaigns'){adsetChoices.clear();selectedCampaign=selectedAdset=null;}else selectedAdset=null;chosen=new Set(map.keys());render();});
 for(const b of document.querySelectorAll('[data-bulk-action]'))b.onclick=()=>openBulkEditor([...campaignChoices.values()],b.dataset.bulkAction,load);
 
-function sortExplorer(visible){const baseIds=level==='accounts'?['name','accountStatus','business','currency','open']:[...(['campaigns','adsets'].includes(level)?['__select']:[]),'status','name','budget','updated','metaPurchases','paid','cpaMeta','spend','revenue','profit','roasMeta','margin','clicks','impressions'];configureMetricTable($('explorer-table').querySelector('table'),{scope:level,rows:visible,baseIds,report:report||{}});}
+function sortExplorer(visible){const baseIds=level==='accounts'?['name','accountStatus','business','currency','open']:[...(['campaigns','adsets'].includes(level)?['__select']:[]),'status','name','budget','updated','metaPurchases','paid','cpaMeta','spend','revenue','profit','roasMeta','margin','clicks','impressions'];configureMetricTable($('explorer-table').querySelector('table'),{scope:level,rows:visible,baseIds,report:report||{},onReorder:render});}
 const editColumns=document.createElement('button');editColumns.type='button';editColumns.id='explorer-columns';editColumns.className='secondary columns-button';editColumns.textContent='Editar colunas';editColumns.setAttribute('aria-label','Editar colunas');editColumns.onclick=()=>openColumnEditor(level,()=>level==='accounts'?load():render());$('explorer-refresh').before(editColumns);
 const statusSelect=$('explorer-status');for(const [value,label]of [['DISAPPROVED','Com restrições'],['PENDING_REVIEW','Em análise'],['ARCHIVED','Arquivados'],['DELETED','Excluídos'],['IN_PROCESS','Processando']])statusSelect.add(new Option(label,value));
 

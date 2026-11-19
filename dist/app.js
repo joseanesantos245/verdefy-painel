@@ -2,12 +2,12 @@ import {readNavigation,saveNavigation} from './modules/navigation-state.js';
 import {alignHourlySales} from './modules/hourly-profit.js';
 import './dashboard-layout.js?v=stable-boot1';
 import {renderDashboard,renderDashboardState,needsHourlyData} from './dashboard-editor.js?v=stable-boot1';
-import './explorer-ui.js?v=compact-campaigns';
+import './explorer-ui.js?v=campaign-drag1';
 import {renderIntegrationAccounts} from './integration-ui.js?v=central4';
 import {renderFunnel} from './funnel.js?v=forest-tangerine1';
 import {MultiSelect} from './multiselect.js?v=search-1';
 import {applyPrivacy} from './privacy.js';
-import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.js?v=compact-campaigns';
+import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.js?v=campaign-drag1';
 (()=>{
   'use strict';
   const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]),money=v=>v===null||v===undefined?'—':(v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),number=v=>v===null||v===undefined?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:1}),multiple=v=>v===null||v===undefined?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'×',percent=v=>v===null||v===undefined?'—':(v*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%',date=v=>new Date(v).toLocaleString('pt-BR');
@@ -59,7 +59,7 @@ import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.
   function filteredOrders(){return (data?.orders||[]).filter(o=>{if(o.listed===false)return false;if(tab==='pending'&&!['WAITING_PAYMENT','AUTHORIZED','PROCESSING'].includes(o.payment_status))return false;if(!['all','pending'].includes(tab)&&o.payment_status!==tab)return false;const q=$('search').value.toLowerCase();return !q||JSON.stringify([o.order_code,o.id,o.customer,o.items,o.campaign,o.attribution]).toLowerCase().includes(q);});}
   function renderOrders(){const rows=filteredOrders(),pages=Math.max(1,Math.ceil(rows.length/25));page=Math.min(page,pages);$('orders').innerHTML=rows.slice((page-1)*25,page*25).map(o=>{const ad=o.attribution?.last||o.attribution?.first;return '<tr><td>'+esc(date(o.created_at))+'</td><td>'+esc((catalog.projects.find(p=>p.id===o.project)?.name||o.sourceName||o.project))+'<small>'+esc(o.customer.name)+'<br>'+esc(o.customer.email)+'</small></td><td>'+esc(o.campaign?.name||'Sem atribuição')+'<small>'+esc(ad?.utm_content||'Anúncio não informado')+'</small></td><td><span class="badge '+(o.payment_status==='PAID'?'paid':'')+'">'+esc(status(o.payment_status))+'</span></td><td>'+esc(o.order_code)+'<small>'+esc(o.id)+'</small></td><td>'+money(o.payment_status==='PAID'?(Number.isSafeInteger(o.netAmount)?o.netAmount:o.missingFee?null:Number.isSafeInteger(o.estimatedNetAmount)?o.estimatedNetAmount:o.amount-Math.round(o.amount*.0799)-149):null)+(o.missingFee?'<small>Taxa não cadastrada</small>':o.payment_status==='PAID'&&!Number.isSafeInteger(o.netAmount)?'<small>Estimado</small>':'')+'</td><td>'+(o.payment_status==='PAID'&&o.deliveryStatus!=='unavailable'?'<button data-detail="'+esc(o.project+':'+o.id)+'">Atualizar entrega</button>':'—')+'</td><td><button data-detail="'+esc(o.project+':'+o.id)+'">Ver pedido</button></td></tr>';}).join('')||'<tr><td colspan="8" class="empty">Nenhuma venda encontrada para estes filtros e período.</td></tr>';$('pagination').textContent='Página '+page+' de '+pages+' · '+rows.length+' venda(s)';$('prev').disabled=page<=1;$('next').disabled=page>=pages;applyPrivacy();}
   document.addEventListener('verdefy:campaign-columns',()=>renderCampaigns());
-  function renderCampaigns(){$('campaign-list').innerHTML=renderCampaignTable(data?.campaignReports||[],catalog,{esc,money,number,percent,multiple});sortCampaignTable($('campaign-list').querySelector('table'),data?.campaignReports||[]);applyPrivacy();}
+  function renderCampaigns(){$('campaign-list').innerHTML=renderCampaignTable(data?.campaignReports||[],catalog,{esc,money,number,percent,multiple});sortCampaignTable($('campaign-list').querySelector('table'),data?.campaignReports||[],renderCampaigns);applyPrivacy();}
   function progress(o){return '<div class="progress" role="progressbar" aria-label="Etapa de entrega" aria-valuemin="0" aria-valuemax="5" aria-valuenow="'+o.stage+'"><span></span></div><div class="steps">'+stages.slice(1).map((s,i)=>'<span class="'+(o.stage>=i+1?'done':'')+'">'+(i+1)+'. '+s+'</span>').join('')+'</div>';}
 
   function renderSettings(){if(catalogLoaded)renderIntegrationAccounts(catalog);}
