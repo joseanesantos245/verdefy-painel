@@ -1,0 +1,37 @@
+{
+  "name": "verdefy-sales",
+  "main": "worker.js",
+  "account_id": "bcd17c285a1b68f8c3932676db6588c5",
+  "compatibility_date": "2026-11-03",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "verdefy-central",
+      "database_id": "63e6b95a-cd1b-4dde-b564-2da1d26ff958"
+    }
+  ],
+  "keep_names": false,
+  "services": [
+    {
+      "binding": "META_CAPI",
+      "service": "verdefy-meta",
+      "entrypoint": "Capi"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "* * * * *"
+    ]
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.1,
+    "redact_query_string": true,
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  }
+}

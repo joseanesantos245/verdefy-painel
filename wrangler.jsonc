@@ -1,17 +1,51 @@
 {
-  // EXEMPLO: preencher recursos próprios; não executar contra a conta original.
-  "name": "SEU-PAINEL",
-  "pages_build_output_dir": "./dist",
-  "compatibility_date": "2026-11-02",
-  "vars": {
-    "ADMIN_EMAIL": "administrador@example.com",
-    "CF_ACCESS_TEAM_DOMAIN": "SUA-EQUIPE.cloudflareaccess.com",
-    "CF_ACCESS_AUD": "AUD-DA-APLICACAO-ACCESS"
+  "name": "verdefy",
+  "main": "worker.js",
+  "account_id": "bcd17c285a1b68f8c3932676db6588c5",
+  "compatibility_date": "2026-11-03",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true
   },
-  "d1_databases": [{
-    "binding": "CENTRAL_DB",
-    "database_name": "SEU-BANCO-CENTRAL",
-    "database_id": "ID-DO-D1"
-  }],
-  "services": [{"binding": "META_CONNECTOR", "service": "SEU-WORKER-META"}]
+  "d1_databases": [
+    {
+      "binding": "CENTRAL_DB",
+      "database_name": "verdefy-central",
+      "database_id": "63e6b95a-cd1b-4dde-b564-2da1d26ff958"
+    },
+    {
+      "binding": "META_DB",
+      "database_name": "verdefy-meta",
+      "database_id": "809b9a16-be9a-4fd4-92da-d4d2f1fab76b",
+      "migrations_dir": "services/meta/migrations"
+    }
+  ],
+  "vars": {
+    "ADMIN_EMAIL": "wsssfmeng@gmail.com",
+    "CF_ACCESS_TEAM_DOMAIN": "verdefy-wsss.cloudflareaccess.com",
+    "CF_ACCESS_AUD": "228c87dc1065aca9879c699abda25fd9996604877257a07ce58b85c23021db15",
+    "META_APP_ID": "2618018458634871",
+    "META_GENERAL_LOGIN_CONFIG_ID": "1827886051746095",
+    "META_REDIRECT_URI": "https://verdefy.loja-oficial.workers.dev/api/meta/callback",
+    "CENTRAL_ACCESS_AUD": "228c87dc1065aca9879c699abda25fd9996604877257a07ce58b85c23021db15",
+    "CENTRAL_TEAM_DOMAIN": "verdefy-wsss.cloudflareaccess.com",
+    "CENTRAL_ADMIN_EMAIL": "wsssfmeng@gmail.com",
+    "CANONICAL_ORIGIN": "https://verdefy.loja-oficial.workers.dev",
+    "CENTRAL_ORIGIN": "https://verdefy.loja-oficial.workers.dev",
+    "ENABLE_SALES_INGEST": "false",
+    "ENABLE_SALES_DRAIN": "false"
+  },
+  "keep_vars": true,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.1,
+    "redact_query_string": true,
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  }
 }

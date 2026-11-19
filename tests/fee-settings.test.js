@@ -1,0 +1,4 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {feeSettings} from '../dist/modules/fee-settings.js';
+test('taxas rejeitam valores inválidos antes de escrever e salvam centavos inteiros',async()=>{let writes=0;const db={prepare:()=>({run:async()=>{},bind:(...args)=>({run:async()=>{writes++;assert.deepEqual(args.slice(0,3),['masterfy',4.5,199]);}})})};for(const body of [{gateway:'masterfy',percent:101,fixed_cents:0},{gateway:'masterfy',percent:4.5,fixed_cents:1.2},{gateway:'../x',percent:4.5,fixed_cents:199}]){const r=await feeSettings(new Request('https://example.invalid',{method:'POST',body:JSON.stringify(body)}),db);assert.equal(r.status,400);}assert.equal(writes,0);assert.equal((await feeSettings(new Request('https://example.invalid',{method:'POST',body:JSON.stringify({gateway:'masterfy',percent:4.5,fixed_cents:199})}),db)).status,200);assert.equal(writes,1);});

@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Painel geral Painel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=performance-dashboard-8">
+  <script src="/app.js?v=performance-dashboard-8" defer></script>
+</head>
+<body>
+  <!-- LOGIN OVERLAY (CLOUDFLARE AUTH) -->
+  <div id="login-overlay" class="login-overlay" style="display: none;">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="brand-icon" style="margin: 0 auto 12px; width: 44px; height: 44px;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+        <h2 style="font-size: 1.25rem; font-weight: 800; color: #FFFFFF; margin-bottom: 4px;">Acesso Restrito</h2>
+        <p style="font-size: 0.8rem; color: var(--text-secondary);">Painel protegido via Cloudflare Security</p>
+      </div>
+      <form id="login-form" style="margin-top: 18px;">
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label for="login-password" style="display:block; font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px;">Senha de Acesso</label>
+          <input type="password" id="login-password" placeholder="Digite a senha..." style="width: 100%; padding: 10px 12px; background: #0A0C10; border: 1px solid var(--border); border-radius: 6px; color: #FFFFFF; font-size: 0.9rem;" autocomplete="current-password" required>
+        </div>
+        <div id="login-error" style="display: none; color: #EF4444; font-size: 0.78rem; font-weight: 600; margin-bottom: 12px; text-align: center;"></div>
+        <button type="submit" id="btn-submit-login" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 10px;">
+          <span>Entrar no Painel</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- Top Navigation -->
+    <header class="navbar">
+      <div class="navbar-brand">
+        <div class="brand-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1 class="brand-title">Painel geral Painel</h1>
+            <select id="header-account-select" class="header-account-select" aria-label="Conta de anúncios" disabled><option value="">Carregando contas…</option></select>
+          </div>
+          <p class="brand-subtitle">Acompanhe anúncios, página de vendas e checkout</p>
+        </div>
+      </div>
+
+      <div class="navbar-actions">
+        <!-- Quick Period Pills -->
+        <div class="period-pills-group" id="period-pills">
+          <button class="period-pill active" data-period="1">1 Dia (Hoje)</button>
+          <button class="period-pill" data-period="7">7 Dias</button>
+          <button class="period-pill" data-period="30">30 Dias</button>
+          <button class="period-pill" data-period="all">Todos</button>
+        </div>
+        <div class="date-range-filter" aria-label="Selecionar intervalo de datas">
+          <label>De <input id="date-from" type="date"></label>
+          <label>Até <input id="date-to" type="date"></label>
+          <button id="apply-date-range" class="btn btn-secondary" type="button">Aplicar</button>
+        </div>
+
+        <button id="btn-export" class="btn btn-secondary" title="Exportar eventos de compra em CSV">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Exportar CSV</span>
+        </button>
+
+        <button id="btn-integration" class="btn btn-secondary" title="Ver webhook de integração">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="18" cy="5" r="3"/>
+            <circle cx="6" cy="12" r="3"/>
+            <circle cx="18" cy="19" r="3"/>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+          </svg>
+          <span>Conexões</span>
+        </button>
+
+        <a class="btn btn-secondary" href="https://adsmanager.facebook.com/adsmanager/manage/campaigns" target="_blank" rel="noopener noreferrer" title="Abrir campanhas para edição no Gerenciador da Meta">
+          <span aria-hidden="true">↗</span><span>Gerenciador de Anúncios</span>
+        </a>
+
+        <button id="btn-refresh" class="btn btn-primary" title="Atualizar dados agora">
+          <svg class="refresh-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="23 4 23 10 17 10"/>
+            <polyline points="1 20 1 14 7 14"/>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+          </svg>
+          <span>Atualizar</span>
+        </button>
+
+        <button id="btn-logout" class="btn btn-secondary" title="Sair do painel">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          <span>Sair</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="content">
+      <!-- 1. CARDS DE MÉTRICAS COMPACTOS (6 CARDS ESSENCIAIS) -->
+      <div class="overview-top-grid">
+        <section class="campaign-funnel-panel" aria-label="Análise do funil por campanha">
+          <div class="campaign-funnel-heading">
+            <div><h2>Funil de conversão</h2><p>Tráfego e vendas por campanha</p></div>
+            <span class="info-icon" title="As vendas são atribuídas pelo nome da campanha presente na UTM.">ⓘ</span>
+          </div>
+          <div class="period-pills-group funnel-periods" aria-label="Período do funil">
+            <button class="period-pill active" data-period="1">Hoje</button>
+            <button class="period-pill" data-period="yesterday">Ontem</button>
+            <button class="period-pill" data-period="7">7 dias</button>
+            <button class="period-pill" data-period="30">30 dias</button>
+            <button class="period-pill" data-period="all">Todos</button>
+          </div>
+          <label class="campaign-select-label" for="campaign-select">Analisar</label>
+          <select id="campaign-select" class="campaign-select"><option value="all">Todas as campanhas</option></select>
+          <label class="campaign-select-label" for="product-select">Produto</label>
+          <select id="product-select" class="campaign-select"><option value="all">Todos os produtos</option></select>
+          <div id="campaign-funnel-name" class="campaign-funnel-name">Visão geral da conta</div>
+          <div id="campaign-funnel-stages" class="campaign-funnel-stages"></div>
+          <p id="campaign-funnel-note" class="campaign-funnel-note">Percentuais calculados em relação aos cliques no link.</p>
+        </section>
+
+      <section class="kpi-grid">
+        <!-- Card 1: Gastos com anúncios (Meta Ads) -->
+        <article class="kpi-card-compact">
+          <div class="kpi-header">
+            <span class="kpi-label">Gastos com anúncios</span>
+          </div>
+          <strong id="kpi-spend" class="kpi-value">R$ 0,00</strong>
+          <div class="kpi-footer">
+            <span id="kpi-spend-note">Sincronizado via Meta API</span>
+          </div>
+        </article>
+
+        <!-- Card 2: Faturamento aprovado -->
+        <article class="kpi-card-compact">
+          <div class="kpi-header">
+            <span class="kpi-label">Faturamento líquido Cakto</span>
+          </div>
+          <strong id="kpi-revenue" class="kpi-value text-green">R$ 0,00</strong>
+          <div class="kpi-footer">
+            <span id="kpi-paid-count">Valor líquido recebido</span>
+          </div>
+        </article>
+
+        <!-- Card 4: Resultado estimado -->
+        <article class="kpi-card-compact" id="kpi-card-profit">
+          <div class="kpi-header">
+            <span class="kpi-label">Lucro estimado</span>
+          </div>
+          <strong id="kpi-profit" class="kpi-value">R$ 0,00</strong>
+          <div class="kpi-footer">
+          <span id="kpi-profit-note">Receita aprovada menos anúncios</span>
+          </div>
+        </article>
+
+        <!-- ROAS: faturamento bruto dividido pelo gasto em anúncios -->
+        <article class="kpi-card-compact" id="kpi-card-roas">
+          <div class="kpi-header">
+            <span class="kpi-label">ROAS</span>
+          </div>
+          <strong id="kpi-roas" class="kpi-value">0,0</strong>
+          <div class="kpi-footer">
+            <span id="kpi-roas-sub">Faturamento ÷ anúncios</span>
+          </div>
+        </article>
+
+        <article class="kpi-card-compact" id="kpi-card-roi">
+          <div class="kpi-header"><span class="kpi-label">ROI</span></div>
+          <strong id="kpi-roi" class="kpi-value">—</strong>
+          <div class="kpi-footer"><span id="kpi-roi-sub">Após taxas do checkout e anúncios</span></div>
+        </article>
+
+        <article class="kpi-card-compact">
+          <div class="kpi-header"><span class="kpi-label">Margem após anúncios</span></div>
+          <strong id="kpi-margin" class="kpi-value">—</strong>
+          <div class="kpi-footer"><span>Lucro ÷ faturamento líquido</span></div>
+        </article>
+
+        <article class="kpi-card-compact">
+          <div class="kpi-header"><span class="kpi-label">Imposto Meta Ads</span></div>
+          <strong id="kpi-meta-tax" class="kpi-value">—</strong>
+          <div class="kpi-footer"><span>Não disponível na integração atual</span></div>
+        </article>
+
+        <article class="kpi-card-compact">
+          <div class="kpi-header"><span class="kpi-label">Vendas pendentes</span></div>
+          <strong id="kpi-pending-revenue" class="kpi-value">R$ 0,00</strong>
+          <div class="kpi-footer"><span id="kpi-pending-count">0 pedidos aguardando</span></div>
+        </article>
+
+        <article class="kpi-card-compact">
+          <div class="kpi-header"><span class="kpi-label">Vendas aprovadas</span></div>
+          <strong id="kpi-approved-count" class="kpi-value">0</strong>
+          <div class="kpi-footer"><span>Compras confirmadas no período</span></div>
+        </article>
+
+      </section>
+      </div>
+
+      <section class="summary-panels-grid" aria-label="Resumo das vendas">
+        <article class="summary-panel payment-summary-panel">
+          <div class="summary-panel-heading"><h2>Vendas por pagamento</h2><span class="info-icon" title="O meio de pagamento depende dos dados recebidos da Cakto.">ⓘ</span></div>
+          <div class="payment-summary-body">
+            <div class="sales-donut"><div><strong id="summary-sales-count">0</strong><span>Total</span></div></div>
+            <p id="payment-breakdown-note">Aguardando dados de Pix, cartão e boleto da Cakto.</p>
+          </div>
+        </article>
+
+        <article class="summary-panel source-summary-panel">
+          <div class="summary-panel-heading"><h2>Vendas por fonte</h2><span class="info-icon" title="Agrupado pelas UTMs recebidas.">ⓘ</span></div>
+          <div id="summary-source-list" class="source-summary-list"><p class="summary-empty">Nenhuma venda atribuída no período.</p></div>
+        </article>
+
+      </section>
+
+      <section class="sales-events-panel" aria-label="Vendas">
+        <div class="sales-events-header">
+          <div>
+            <h2>Vendas</h2>
+            <p>Pedidos recebidos da Cakto, organizados por status</p>
+          </div>
+          <div class="sales-status-tabs" id="sales-status-tabs" role="tablist" aria-label="Filtrar vendas por status">
+            <button class="sales-status-tab active" type="button" data-sale-status="all">Todas</button>
+            <button class="sales-status-tab" type="button" data-sale-status="payment_paid">Pagas</button>
+            <button class="sales-status-tab" type="button" data-sale-status="payment_pending">Pendentes</button>
+            <button class="sales-status-tab" type="button" data-sale-status="pix_pending">Pix aguardando</button>
+            <button class="sales-status-tab" type="button" data-sale-status="REFUNDED">Reembolsadas</button>
+            <button class="sales-status-tab" type="button" data-sale-status="CHARGEBACK">Chargeback</button>
+            <button class="sales-status-tab" type="button" data-sale-status="payment_refused">Recusadas</button>
+          </div>
+        </div>
+        <div class="sales-events-toolbar">
+          <div class="search-box sales-search-box">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input id="sales-search" type="search" placeholder="Buscar produto, anúncio, UTM ou ID da venda" autocomplete="off">
+            <button id="sales-search-clear" class="search-clear" type="button" title="Limpar busca" style="display:none;">&times;</button>
+          </div>
+          <span class="sales-privacy-note">Contato usado somente para recuperar Pix não pagos</span>
+        </div>
+        <div class="table-container sales-events-table-wrap">
+          <table class="data-table sales-events-table">
+            <thead><tr>
+              <th>Data e hora</th><th>Produto</th><th>Anúncio / UTM</th><th>Status</th><th>Pagamento</th><th>ID da venda</th><th>Valor líquido Cakto</th><th>Recuperação</th>
+            </tr></thead>
+            <tbody id="sales-events-tbody"><tr><td colspan="8" class="table-empty">Carregando vendas…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="sales-pagination">
+          <span>Exibindo <strong id="sales-pag-showing">0</strong> de <strong id="sales-pag-total">0</strong></span>
+          <div><button id="sales-pag-prev" class="btn btn-sm btn-secondary" type="button" disabled>Anterior</button><span id="sales-pag-page">Página 1</span><button id="sales-pag-next" class="btn btn-sm btn-secondary" type="button" disabled>Próxima</button></div>
+        </div>
+        <p class="sales-data-note">O valor líquido informado pela Cakto é usado sem descontar as taxas novamente. O UTM de conteúdo identifica o anúncio quando estiver configurado no link.</p>
+      </section>
+
+      <!-- 2. FUNIL DE CONVERSÃO VISUAL (HORIZONTAL E FLUIDO) -->
+      <section class="funnel-container-box">
+        <div class="funnel-top">
+          <div class="funnel-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+            </svg>
+            <strong>Funil de aquisição</strong>
+          </div>
+          <span class="badge badge-outline">Sincronização em Tempo Real</span>
+        </div>
+
+        <div class="funnel-steps-grid">
+          <!-- Step 1: Cliques no Link -->
+          <div class="funnel-card">
+            <div class="funnel-card-header">
+              <span>1. Anúncio</span>
+              <span class="badge badge-blue">Meta Ads</span>
+            </div>
+            <strong id="funnel-clicks" class="funnel-num text-blue">0</strong>
+            <div class="funnel-progress-track">
+              <div id="funnel-bar-clicks" class="funnel-progress-fill" style="width: 100%; background: #38BDF8;"></div>
+            </div>
+            <span class="funnel-sub">100% dos cliques</span>
+          </div>
+
+          <div class="funnel-separator">→</div>
+
+          <!-- Step 2: Visitas na Página -->
+          <div class="funnel-card">
+            <div class="funnel-card-header">
+              <span>2. Página de vendas</span>
+              <span class="badge badge-purple">Página</span>
+            </div>
+            <strong id="funnel-visits" class="funnel-num text-purple">0</strong>
+            <div class="funnel-progress-track">
+              <div id="funnel-bar-visits" class="funnel-progress-fill" style="width: 0%; background: #A78BFA;"></div>
+            </div>
+            <span id="funnel-pct-visits" class="funnel-sub">0% retenção</span>
+          </div>
+
+          <div class="funnel-separator">→</div>
+
+          <!-- Step 3: Finalização Iniciada -->
+          <div class="funnel-card">
+            <div class="funnel-card-header">
+              <span>3. Checkout</span>
+              <span class="badge badge-yellow">Checkout</span>
+            </div>
+            <strong id="funnel-checkouts" class="funnel-num text-yellow">0</strong>
+            <div class="funnel-progress-track">
+              <div id="funnel-bar-checkouts" class="funnel-progress-fill" style="width: 0%; background: #F59E0B;"></div>
+            </div>
+            <span id="funnel-pct-checkouts" class="funnel-sub">0% do tráfego</span>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- 3. VENDAS & FUNIL (ABAS) -->
+      <div class="ads-manager-container" id="ads-manager-container" data-active-group="funnel">
+        <!-- Tabs Header -->
+        <div class="ads-manager-tabs-bar">
+          <div class="ads-manager-tabs">
+            <!-- Vendas & Funil (dados próprios / Cloudflare D1) -->
+            <div class="ads-tab-group ads-tab-group-funnel">
+              <span class="ads-tab-group-label"><span class="ads-tab-group-dot"></span>Vendas &amp; Funil</span>
+              <div class="ads-tab-group-btns">
+            <button class="ads-tab-btn active" data-tab="tab-meta-campaigns" data-group="funnel">
+              <span class="ads-tab-icon">📣</span>
+              <span>Campanhas Meta Ads</span>
+              <span id="ads-selected-count" class="ads-badge-subtle">0</span>
+            </button>
+
+            <button class="ads-tab-btn" data-tab="tab-leads" data-group="funnel">
+              <span class="ads-tab-icon">👥</span>
+              <span>Eventos de compra</span>
+              <span id="leads-tab-count" class="ads-badge-subtle">0</span>
+            </button>
+
+            <button class="ads-tab-btn" data-tab="tab-campaigns" data-group="funnel">
+              <span class="ads-tab-icon">🌐</span>
+              <span>Origem & UTMs</span>
+            </button>
+
+            <button class="ads-tab-btn" data-tab="tab-chart" data-group="funnel">
+              <span class="ads-tab-icon">📊</span>
+              <span>Atividade Diária</span>
+            </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="ads-manager-date-info">
+          <span id="ads-date-label">Período selecionado</span>
+          <span class="sync-indicator">Atualizado às <strong id="sync-time">--:--</strong></span>
+          </div>
+        </div>
+
+      <!-- TAB: EVENTOS DE COMPRA -->
+      <section id="tab-meta-campaigns" class="tab-content active">
+        <div class="panel ads-campaigns-panel">
+          <div class="panel-header campaign-panel-header">
+            <div>
+              <h2 class="panel-title">Campanhas</h2>
+              <p class="panel-subtitle">Desempenho do Meta Ads combinado com vendas e eventos da Cakto</p>
+            </div>
+            <div class="campaign-panel-actions">
+              <span id="ads-foot-count" class="campaign-count">0 campanhas</span>
+              <a id="ads-manager-open" class="btn btn-secondary" href="https://adsmanager.facebook.com/adsmanager/manage/campaigns" target="_blank" rel="noopener noreferrer">
+                Abrir Gerenciador <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+          <div class="table-container ads-metrics-wrap">
+            <table class="data-table ads-metrics-table">
+              <thead>
+                <tr>
+                  <th>Campanha</th>
+                  <th>Veiculação</th>
+                  <th>Orçamento</th>
+                  <th>Valor gasto</th>
+                  <th>Resultado</th>
+                  <th>Custo por resultado</th>
+                  <th>ROI</th>
+                  <th>Valor das vendas</th>
+                  <th>Alcance</th>
+                  <th>Impressões</th>
+                  <th>CPM</th>
+                  <th>CTR link</th>
+                  <th>Cliques no link</th>
+                  <th>CPC</th>
+                  <th>Connect rate</th>
+                  <th>Visualizações da página</th>
+                  <th>Conversão da página</th>
+                  <th>Checkouts iniciados</th>
+                  <th>Conversão do checkout</th>
+                  <th>Conversão do funil</th>
+                </tr>
+              </thead>
+              <tbody id="meta-campaigns-tbody">
+                <tr><td colspan="20" class="table-empty">Nenhuma campanha encontrada para o período.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="campaign-table-note">As campanhas abrem no Gerenciador da Meta para edição. Métricas sem conexão disponível aparecem como —.</p>
+        </div>
+      </section>
+
+      <section id="tab-leads" class="tab-content">
+        <div class="panel">
+          <div class="filter-bar">
+            <div class="search-box">
+              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input type="text" id="lead-search" placeholder="Buscar por campanha, origem ou ID da venda..." autocomplete="off">
+              <button id="search-clear" class="search-clear" title="Limpar busca" style="display:none;">&times;</button>
+            </div>
+
+            <div class="status-filter-group">
+              <button class="status-btn active" data-status="all">Todos</button>
+              <button class="status-btn" data-status="payment_paid">Pago</button>
+              <button class="status-btn" data-status="payment_pending">Aguardando</button>
+              <button class="status-btn" data-status="payment_refused">Recusado</button>
+            </div>
+          </div>
+
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Data / Hora</th>
+                  <th>Evento</th>
+                  <th>Status</th>
+                  <th>Valor</th>
+                  <th>Campanha / origem</th>
+                  <th>ID da venda</th>
+                </tr>
+              </thead>
+              <tbody id="leads-tbody">
+                <tr>
+                  <td colspan="6" class="table-empty">Nenhum evento de compra no período.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar">
+            <div class="pagination-info">
+              Mostrando <span id="pag-showing">0</span> de <strong id="pag-total">0</strong> registros
+            </div>
+            <div class="pagination-controls">
+              <button id="pag-prev" class="btn btn-sm btn-secondary" disabled>Anterior</button>
+              <span id="pag-page" class="pag-page-num">Página 1</span>
+              <button id="pag-next" class="btn btn-sm btn-secondary" disabled>Próxima</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ORIGEM & UTMS -->
+      <section id="tab-campaigns" class="tab-content">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Desempenho por campanha</h2>
+              <p class="panel-subtitle">Compare tráfego, acessos ao checkout e vendas atribuídas por UTM</p>
+            </div>
+          </div>
+
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Origem (UTM Source)</th>
+                  <th>Campanha (UTM Campaign)</th>
+                  <th>Mídia (UTM Medium)</th>
+                  <th>Visitas</th>
+                  <th>Checkouts</th>
+                  <th>Pagos</th>
+                  <th>Taxa Conv.</th>
+                  <th>Receita Aprovada</th>
+                </tr>
+              </thead>
+              <tbody id="campaigns-tbody">
+                <tr>
+                  <td colspan="8" class="table-empty">Nenhuma campanha registrada no período selecionado.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: GRÁFICO DE ATIVIDADE -->
+      <section id="tab-chart" class="tab-content">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Evolução Diária de Vendas & Eventos</h2>
+              <p class="panel-subtitle">Volume diário de pagamentos confirmados e interações</p>
+            </div>
+          </div>
+
+          <div id="activity-chart" class="chart-container">
+            <!-- Dynamic chart rendered by app.js -->
+          </div>
+        </div>
+      </section>
+      </div> <!-- .ads-manager-container -->
+    </main>
+
+    <!-- Modal Webhook & Integração -->
+    <div id="modal-integration" class="modal-overlay" style="display: none;">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title-row">
+            <div class="modal-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="18" cy="5" r="3"/>
+                <circle cx="6" cy="12" r="3"/>
+                <circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+              </svg>
+            </div>
+            <div>
+              <h3 class="modal-title">Configurações de conexão</h3>
+              <p class="modal-subtitle">Conecte a Cakto e a Meta Ads para alimentar o painel</p>
+            </div>
+          </div>
+          <button id="modal-close" class="modal-close-btn">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="integration-step">
+            <label class="step-label">1. Endpoint do Webhook (URL para receber eventos):</label>
+            <div class="copy-input-group">
+              <input type="text" id="webhook-url-input" readonly value="">
+              <button id="btn-copy-webhook" class="btn btn-secondary btn-sm">Copiar URL</button>
+            </div>
+            <small class="step-hint">Configure esta URL em Integrações → Webhooks na Cakto.</small>
+          </div>
+
+          <div class="integration-step">
+            <label class="step-label">2. Meta Ads</label>
+            <p id="meta-connection-status" class="step-hint">Verificando conexão com a Meta…</p>
+            <div class="copy-input-group" style="margin-top: 10px;">
+              <select id="meta-account-select" aria-label="Conta de anúncios Meta" disabled>
+                <option value="">Nenhuma conta conectada</option>
+              </select>
+              <button id="btn-meta-account-save" class="btn btn-secondary btn-sm" type="button" disabled>Selecionar conta</button>
+            </div>
+            <a id="btn-meta-connect" class="btn btn-primary" href="/api/meta/connect" style="margin-top: 10px;">Conectar conta Meta</a>
+            <p class="step-hint" style="margin-top: 10px;">A conexão pede acesso às contas de anúncios liberadas na configuração Facebook Login for Business. O token fica criptografado no D1.</p>
+          </div>
+
+          <div class="integration-step">
+            <label class="step-label">3. Dados lidos dos eventos:</label>
+            <ul class="data-badge-list">
+              <li><span class="badge badge-outline">Evento de pagamento</span></li>
+              <li><span class="badge badge-outline">Produto</span></li>
+              <li><span class="badge badge-outline">ID da venda</span></li>
+              <li><span class="badge badge-outline">Status do Pagamento</span></li>
+              <li><span class="badge badge-outline">Valor em R$</span></li>
+              <li><span class="badge badge-outline">UTMs de atribuição</span></li>
+              <li><span class="badge badge-green">Sem dados pessoais no painel</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="modal-ok" class="btn btn-secondary">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="footer-content">
+        <span>Painel de Performance • Infoprodutos</span>
+        <span>Cakto · Meta Ads · Cloudflare</span>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

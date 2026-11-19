@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {sortedIndexes} from '../dist/modules/table-sort.js';
+test('ordenacao numerica respeita negativos, zeros e valores indisponiveis por ultimo nas duas direcoes',()=>{const values=[10,2,null,-5,0,NaN];assert.deepEqual(sortedIndexes(values),[3,4,1,0,2,5]);assert.deepEqual(sortedIndexes(values,'desc'),[0,1,4,3,2,5]);assert.deepEqual(values,[10,2,null,-5,0,NaN]);});
+test('ordenacao de nomes pt-BR e natural, datas usam timestamp e empates preservam ordem',()=>{assert.deepEqual(sortedIndexes(['Conta 10','conta 2','Água','agua']),[2,3,1,0]);assert.deepEqual(sortedIndexes([Date.parse('2026-11-06'),Date.parse('2026-10-31'),null]),[1,0,2]);});

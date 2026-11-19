@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {capiResult} from '../services/meta/capi-result.js';
+test('CAPI só permite retry de recusa estruturada e explícita',async()=>{assert.equal((await capiResult(Response.json({events_received:1}))).accepted,true);assert.equal((await capiResult(Response.json({error:{code:4,is_transient:true}},{status:400}))).retryable,true);assert.equal((await capiResult(Response.json({error:{code:190}},{status:400}))).retryable,false);await assert.rejects(capiResult(new Response('unreadable',{status:500})));});

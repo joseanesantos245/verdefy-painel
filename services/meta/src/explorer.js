@@ -1,0 +1,26 @@
+const json=(d,status=200)=>Response.json(d,{status,headers:{'Cache-Control':'no-store'}});
+export async function exploreMeta(request,env,connection){
+ const q=new URL(request.url).searchParams,level=q.get('level')||'campaigns',account=q.get('account'),since=q.get('since'),until=q.get('until'),campaign=q.get('campaign'),adset=q.get('adset');
+ const validDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
+ if(!['accounts','campaigns','adsets','ads'].includes(level)||!/^\d{5,30}$/.test(account||'')||!validDate(since)||!validDate(until)||since>until||Date.parse(until)-Date.parse(since)>1096*86400000||[campaign,adset].some(id=>id&&!/^\d{5,30}$/.test(id))||level==='accounts'&&(campaign||adset))return json({message:'Conta, nivel ou periodo invalido.'},400);
+ const c=await connection();if(!c.token)return json({message:'Conecte seu Facebook em Integracoes.'},503);
+ async function graph(path,params={}){let after,rows=[];for(let page=0;page<50;page++){
+  const u=new URL('https://graph.facebook.com/'+(env.META_GRAPH_API_VERSION||'v26.0')+'/'+path);for(const [k,v]of Object.entries({...params,limit:'100',...(after?{after}:{})}))u.searchParams.set(k,v);
+  const r=await fetch(u,{headers:{Authorization:'Bearer '+c.token},signal:AbortSignal.timeout(25000)});const d=await r.json();if(!r.ok||d.error)throw Object.assign(Error('Meta nao autorizou esta consulta (codigo '+(d.error?.code||r.status)+').'),{graphCode:d.error?.code||r.status});
+  if(!Array.isArray(d.data))return d;rows.push(...d.data);if(!d.paging?.next)return rows;after=d.paging?.cursors?.after;if(!after)break;
+ }throw Error('Consulta muito extensa. Selecione uma campanha ou conjunto.');}
+ let extended=true;
+ const optional=async(path,base,extra)=>{try{return await graph(path,{...base,fields:base.fields+','+extra});}catch(e){if(![100,200].includes(e.graphCode))throw e;extended=false;return graph(path,base);}};
+ try{
+  const metaAccount=await optional('act_'+account,{fields:'id,name,currency,timezone_name,account_status'},'amount_spent,created_time');
+  const fields=level==='campaigns'?'id,name,account_id,status,effective_status,daily_budget,lifetime_budget,updated_time,objective':level==='adsets'?'id,name,account_id,campaign_id,status,effective_status,daily_budget,lifetime_budget,updated_time':'id,name,account_id,campaign_id,adset_id,status,effective_status,updated_time';
+  const extra=level==='campaigns'?'created_time,bid_strategy':level==='adsets'?'created_time,bid_amount,bid_strategy,daily_min_spend_target,daily_spend_cap,lifetime_min_spend_target,lifetime_spend_cap':'created_time,adset{id,daily_budget,lifetime_budget,bid_amount,daily_min_spend_target,daily_spend_cap,lifetime_min_spend_target,lifetime_spend_cap}';
+  const parent=level==='adsets'&&campaign?campaign:level==='ads'&&adset?adset:'act_'+account;
+  const nodes=level==='accounts'?[{...metaAccount,id:account,account_id:account,campaignIds:(await graph('act_'+account+'/campaigns',{fields:'id'})).map(c=>c.id)}]:(await optional(parent+'/'+level,{fields},extra)).filter(n=>String(n.account_id)===account&&(!campaign||level==='campaigns'||n.campaign_id===campaign)&&(!adset||level!=='ads'||n.adset_id===adset));
+  let insights=[],insightsAvailable=true,message='';try{const insightLevel={accounts:'account',campaigns:'campaign',adsets:'adset',ads:'ad'}[level];const filters=[];if(campaign)filters.push({field:'campaign.id',operator:'IN',value:[campaign]});if(adset)filters.push({field:'adset.id',operator:'IN',value:[adset]});insights=await optional('act_'+account+'/insights',{level:insightLevel,fields:({accounts:'account_id',campaigns:'account_id,campaign_id,campaign_name',adsets:'account_id,campaign_id,campaign_name,adset_id,adset_name',ads:'account_id,campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name'}[level])+',spend,impressions,reach,inline_link_clicks,actions,action_values',time_range:JSON.stringify({since,until}),use_unified_attribution_setting:'true',...(filters.length?{filtering:JSON.stringify(filters)}:{})},'video_play_actions,video_p75_watched_actions,frequency');}catch{insightsAvailable=false;message='Metricas Meta indisponiveis neste periodo. Nenhum gasto foi substituido por zero.';}
+  const idField={accounts:'account_id',campaigns:'campaign_id',adsets:'adset_id',ads:'ad_id'}[level];for(const row of insights)if(level!=='accounts'&&!nodes.some(n=>n.id===row[idField]))nodes.push({id:row[idField],name:row[{campaigns:'campaign_name',adsets:'adset_name',ads:'ad_name'}[level]]||row[idField],account_id:account,campaign_id:row.campaign_id,adset_id:row.adset_id,status:'HISTORICAL'});
+  if(!extended)message=[message,'Alguns campos opcionais não foram disponibilizados pela Meta.'].filter(Boolean).join(' ');
+  return json({account:metaAccount,level,since,until,insightsAvailable,message,rows:nodes.map(n=>({...n,insights:insightsAvailable?(insights.find(r=>String(r[idField])===n.id)||{spend:'0',impressions:'0',reach:'0',inline_link_clicks:'0',actions:[],action_values:[],...(extended?{video_play_actions:[],video_p75_watched_actions:[]}:{})}):null})),updatedAt:Date.now()});
+
+ }catch(e){return json({message:e.message||'Nao foi possivel consultar esta conta.'},502);}
+}

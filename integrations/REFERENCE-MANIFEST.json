@@ -1,0 +1,63 @@
+{
+  "capturedAt": "2026-11-02",
+  "purpose": "Exemplos genéricos sanitizados, sem vínculo com operação real",
+  "files": [
+    {
+      "path": "integrations/meta-reference/src/worker.js",
+      "sha256": "281985084f10d6efad205a27581b03ce9729436751101c0b5ab82c85c79d5a75"
+    },
+    {
+      "path": "integrations/meta-reference/src/central-meta.js",
+      "sha256": "60a59c4ff633bb96022d27409f86df982bf3fc994ca6c40bd8310aae710cee0a"
+    },
+    {
+      "path": "integrations/meta-reference/src/central-campaigns.js",
+      "sha256": "f59eeab6c96169fd374ce8b982a137aba7d4dc8ff2419af41a727e53d4f514c2"
+    },
+    {
+      "path": "integrations/meta-reference/src/central-auth.js",
+      "sha256": "69b8038332bae6d18bc762cc55a3026b39a16b2e377d83d2e95c4c9a7e44750d"
+    },
+    {
+      "path": "integrations/meta-reference/migrations/0001_products_and_payment.sql",
+      "sha256": "31234b3553b69bd10c0897442e5dd0ceba11eebf8a3d19d450ad8b9a5a4a0dc0"
+    },
+    {
+      "path": "integrations/meta-reference/migrations/0002_meta_connections.sql",
+      "sha256": "bc5f50173c177db559142171da3b09623a7d0b418fdd9fd9781ae24b7b551d4a"
+    },
+    {
+      "path": "integrations/meta-reference/migrations/0003_general_meta_connection.sql",
+      "sha256": "00b515633001ede1f7a9dd52c9aa1cb05b84d9cb92e3aa751324270daa750987"
+    },
+    {
+      "path": "integrations/meta-reference/public/index.html",
+      "sha256": "a03e6ca133d7ffb23409c7f83f6cb1cbee699a20f4bd1cd494c4995934c67351"
+    },
+    {
+      "path": "integrations/meta-reference/public/app.js",
+      "sha256": "4ae00782bf20e00c2c795957c442c26f6b48224404455faa63ded8351f25f230"
+    },
+    {
+      "path": "integrations/meta-reference/public/styles.css",
+      "sha256": "f292ac366cddd23b4068e1782b5be2649d2e59573c2e5b1c5e6bf427dbbccb2d"
+    },
+    {
+      "path": "integrations/meta-reference/tests/central-meta.test.js",
+      "sha256": "32b30a875d080da87f2491d9a96c83a2b4f9432803fc463fb3b5124aba576f53"
+    },
+    {
+      "path": "integrations/meta-reference/tests/campaign-management.test.js",
+      "sha256": "41c2f47097d43391353dff96c363734f8aea255467e0e312e56b5d82cef82d6b"
+    },
+    {
+      "path": "integrations/store-reference/loja-b-worker.js",
+      "sha256": "133985b9e7e1c589c125b0a7ed4e07a2df69b5f69b41fd47b8a2c2ed6156b64f"
+    },
+    {
+      "path": "integrations/store-reference/loja-a-worker.js",
+      "sha256": "c8a71e56192b78b621854cad752aeb156912846c52b517ba31ddaf9edbacdac1"
+    }
+  ],
+  "hashEncoding": "UTF-8 com quebras de linha normalizadas para LF"
+}

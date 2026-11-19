@@ -1,0 +1,6 @@
+const encoder=new TextEncoder();
+export const sessionToken=req=>(req.headers.get('Cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('verdefy_session='))?.slice(16)||'';
+async function signingKey(env){if(!env.SESSION_SIGNING_KEY||env.SESSION_SIGNING_KEY.length<40)throw Error('Session key unavailable');return crypto.subtle.importKey('raw',encoder.encode(env.SESSION_SIGNING_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);}
+const input=(expiry,env)=>encoder.encode('verdefy-session:v1:'+expiry+':'+env.ADMIN_EMAIL.toLowerCase());
+export async function createSession(env){const expiry=String(Date.now()+43200000);const sig=await crypto.subtle.sign('HMAC',await signingKey(env),input(expiry,env));return 'vf1.'+expiry+'.'+Array.from(new Uint8Array(sig),b=>b.toString(16).padStart(2,'0')).join('');}
+export async function verifySession(token,env){try{const p=token.split('.');if(p.length!==3||p[0]!=='vf1'||!/^\d{13}$/.test(p[1])||Number(p[1])<=Date.now()||Number(p[1])>Date.now()+43260000||! /^[a-f0-9]{64}$/.test(p[2]))return false;return crypto.subtle.verify('HMAC',await signingKey(env),Uint8Array.from(p[2].match(/../g),x=>parseInt(x,16)),input(p[1],env));}catch{return false;}}

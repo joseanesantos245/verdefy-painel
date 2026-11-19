@@ -1,0 +1,81 @@
+/* Personalizacao preserva as cores dos temas existentes. */
+.dashboard-heading{display:flex;align-items:center;gap:12px}.edit-dashboard{padding:6px;display:inline-grid;place-items:center;min-width:34px;min-height:34px;border:0;box-shadow:none}
+#overview .dashboard-top{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:18px!important;align-items:start}
+#overview #metrics,#overview #details-metrics{display:contents!important}
+#overview .dashboard-widget{grid-column:span var(--widget-span,1);min-width:0;position:relative;height:100%}
+#overview .dashboard-widget[hidden]{display:none!important}#overview .metric small{line-height:1.5}#overview .metric label{line-height:1.4}
+#dashboard-edit-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--accent,#159a70);padding:16px;border-radius:12px;margin:0 0 18px}#dashboard-edit-bar>span{font-size:12px;color:var(--muted);margin-right:auto}#dashboard-edit-bar[hidden],#metric-palette[hidden]{display:none!important}
+#metric-palette{position:fixed;inset:0 auto 0 0;width:262px;padding:22px 16px;overflow:auto;z-index:30;background:var(--panel);border-right:1px solid var(--line);box-shadow:8px 0 30px #0003}#metric-palette h2{font-size:18px}#metric-palette p{font-size:11px;line-height:1.5;color:var(--muted)}#metric-palette details{border-bottom:1px solid var(--line);padding:14px 0}#metric-palette summary{font-size:14px;font-weight:600;cursor:pointer}#metric-palette button{display:block;text-align:left;width:100%;margin-top:8px;padding:12px;border:1px dashed var(--line);background:transparent;color:inherit;box-shadow:none;white-space:normal}#metric-palette button:disabled{opacity:.4}#metric-palette button small{display:block;font-size:10px;color:var(--muted);margin-top:4px}
+.dashboard-editing aside{visibility:hidden}.dashboard-editing main{margin-left:262px;width:calc(100% - 262px)}.dashboard-editing header{margin-left:286px}.dashboard-editing .dashboard-widget{outline:1px dashed var(--accent,#20aa7c);cursor:grab;padding-top:52px!important}.widget-controls{display:flex;gap:4px;position:absolute;right:8px;top:8px;z-index:2}.widget-controls button{padding:3px 7px;min-width:30px;min-height:30px;background:var(--panel);color:inherit;border:1px solid var(--line);box-shadow:none}.chart-widget{min-height:270px!important}.metric-bars{margin-top:14px;max-height:360px;overflow:auto}.metric-bars>div{display:grid;grid-template-columns:minmax(60px,1fr) 1.5fr 32px;gap:10px;align-items:center;margin:10px 0;font-size:11px}.metric-bars span{overflow-wrap:anywhere}.metric-track{height:9px;background:#7d8e8533;border-radius:10px;overflow:hidden}.metric-track i{height:100%;display:block;background:var(--accent,#13a777);border-radius:10px}
+@media(max-width:1100px){#overview .dashboard-top{grid-template-columns:repeat(2,minmax(0,1fr))!important}#overview .dashboard-widget{grid-column:span min(var(--widget-span,1),2)}}
+@media(max-width:760px){.dashboard-editing main{margin-left:0;width:100%}.dashboard-editing header{margin-left:12px}.dashboard-editing aside{display:none}#metric-palette{position:relative;inset:auto;width:auto;max-height:260px;margin:12px;border:1px solid var(--line);border-radius:12px}#overview .dashboard-top{gap:12px!important}#overview .dashboard-widget{grid-column:span min(var(--widget-span,1),2)}.dashboard-heading{gap:4px}#dashboard-edit-bar{padding:12px}#dashboard-edit-bar>span{width:100%}.dashboard-editing .dashboard-widget{padding-top:90px!important}.widget-controls{flex-wrap:wrap;left:8px;right:8px}.widget-controls button{min-height:36px;min-width:36px}.metric-bars>div{grid-template-columns:1fr 1fr 25px}}
+
+#overview .funnel-panel,#overview .chart-widget{grid-row:span 3}#metric-palette,#dashboard-edit-bar,.widget-controls button{background:var(--surface,var(--panel));color:var(--ink,inherit)}@media(max-width:760px){#overview .funnel-panel,#overview .chart-widget{grid-row:auto}}
+
+@media(min-width:761px){body.dashboard-editing main{margin-left:262px!important;width:calc(100% - 262px)!important}body.dashboard-editing header{margin-left:286px!important}}
+
+/* Resumo limpo: explicacoes disponiveis nos tooltips, sem subtitulos fixos. */
+.page-title #scope,.page-title .privacy-field:has(#scope),#overview .metric>small,#overview .section-heading p,#overview .funnel-panel>.fine{display:none!important}
+
+/* Cabecalhos ordenaveis, com foco acessivel e indicador de direcao. */
+th .table-sort{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:0;border:0;background:transparent!important;color:inherit!important;box-shadow:none!important;font:inherit;text-align:left;white-space:nowrap;cursor:pointer;min-height:32px;border-radius:3px}th .sort-arrow{font-size:15px;line-height:1;color:var(--subtle,var(--muted));min-width:12px;text-align:center}th .table-sort.is-sorted .sort-arrow{color:var(--accent,#20bc79)}th .table-sort:focus-visible{outline:2px solid var(--accent,#20bc79);outline-offset:4px}th .table-sort:hover{color:var(--ink,inherit)!important}
+
+/* Explicit grid rows make the corner handle resize both dimensions without overlapping cards. */
+#overview .dashboard-top{grid-auto-rows:130px}
+#overview .dashboard-widget,#overview .funnel-panel,#overview .chart-widget{grid-row:span var(--widget-rows,1);min-height:0!important;overflow:hidden}
+#overview .chart-widget{justify-content:flex-start;gap:8px}
+#overview .funnel-panel{display:flex;flex-direction:column}
+#overview .funnel-panel #funnel{flex:1;min-height:0}
+#overview .funnel-panel .flow-funnel{height:calc(100% - 18px);min-height:150px}
+.widget-resize{position:absolute;right:1px;bottom:1px;display:grid;place-items:center;width:27px;height:27px;padding:0;border:0;border-radius:7px 0 7px 0;background:transparent!important;color:var(--subtle,var(--muted))!important;box-shadow:none!important;cursor:nwse-resize;touch-action:none;z-index:4}
+.widget-resize:hover,.widget-resize:focus-visible{color:var(--accent,#087f53)!important;background:var(--surface-inset)!important}
+.widget-resizing,.widget-resizing *{cursor:nwse-resize!important;user-select:none!important}
+.hourly-heading{position:absolute;top:12px;right:16px}.dashboard-editing .hourly-heading{top:48px}.hourly-heading select{font-size:11px;padding:6px 8px;width:auto;min-width:80px}
+.hourly-legend{display:flex;justify-content:center;gap:24px;font-size:11px;color:var(--subtle,var(--muted));margin:8px 0 0}.hourly-legend span{display:flex;align-items:center;gap:7px}.hourly-legend i{width:10px;height:10px;display:inline-block}
+.hourly-positive{fill:#16a36a;background:#16a36a}.hourly-negative{fill:#e3574b;background:#e3574b}
+.hourly-scroll{overflow:auto;flex:1;min-height:110px;width:100%;padding-bottom:2px}.hourly-chart{display:block;width:100%;min-width:720px;height:100%;min-height:150px}.hourly-grid{stroke:var(--line);stroke-width:1}.hourly-zero{stroke:var(--subtle,var(--muted));stroke-width:1}.hourly-hour,.hourly-value{fill:var(--subtle,var(--muted));font-size:10px;font-family:inherit}.hourly-hour{font-weight:600}.hourly-message{font-size:12px;color:var(--subtle,var(--muted));line-height:1.6;margin:auto 0}
+#overview [data-widget="profitHours"]>label{padding-right:90px}#overview [data-widget="profitHours"]{padding-bottom:22px!important}
+@media(max-width:760px){.widget-controls{flex-wrap:nowrap}.widget-controls button{min-width:28px;min-height:28px;padding:2px 5px}.dashboard-editing .dashboard-widget{padding-top:52px!important}.widget-resize{width:32px;height:32px}.hourly-heading{right:10px}.hourly-chart{min-width:900px}}
+
+/* Free-size layout: each card owns its pixel dimensions; packing is independent of columns. */
+#overview .dashboard-top{display:block!important;position:relative;min-height:0;isolation:isolate}
+#overview .dashboard-widget,#overview .chart-widget,#overview .funnel-panel{position:absolute;left:0;top:0;margin:0!important;grid-column:auto!important;grid-row:auto!important;max-width:100%;will-change:transform;transition:transform 180ms cubic-bezier(.2,.75,.3,1)!important;contain:layout style}
+#overview .dashboard-widget[tabindex="0"]{touch-action:none}
+#overview .hourly-scroll,#overview .metric-bars{touch-action:pan-x pan-y}
+.dashboard-editing #overview .dashboard-widget{padding-top:34px!important;cursor:grab}
+.widget-controls{display:block;left:auto;right:6px;top:6px}.widget-controls button{min-width:26px;min-height:26px;padding:1px 6px;font-size:18px;line-height:20px}
+.widget-drop-slot{position:absolute;left:0;top:0;border:2px dashed var(--accent,#087f53);border-radius:12px;background:color-mix(in srgb,var(--accent,#087f53) 8%,transparent);pointer-events:none;z-index:-1;transition:transform 180ms ease}
+#overview .dashboard-widget.widget-in-flight{z-index:20;opacity:1;transition:none!important;box-shadow:0 18px 40px #0005,0 0 0 2px var(--accent,#087f53);cursor:grabbing}
+.widget-moving,.widget-moving *{cursor:grabbing!important;user-select:none!important}
+.widget-resizing #overview .dashboard-widget{transition:transform 150ms ease}
+.widget-resizing #overview .dashboard-widget:has(.widget-resize:active){transition:none}
+.layout-announcement{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.dashboard-editing .hourly-heading{top:34px}.dashboard-editing #overview .funnel-panel .section-heading{padding-right:24px}
+#overview .funnel-panel .flow-funnel{min-height:120px}
+@media(prefers-reduced-motion:reduce){#overview .dashboard-widget,.widget-drop-slot{transition:none!important}}
+@media(max-width:760px){.widget-controls{left:auto;right:6px;top:6px}.dashboard-editing #overview .dashboard-widget{padding-top:34px!important}}
+
+/* First paint is the official composition even before modules or APIs finish loading. */
+#overview .metrics-column{display:contents!important}
+#overview .dashboard-top:not(.layout-ready){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-rows:130px;gap:18px!important;align-items:stretch}
+#overview .dashboard-top:not(.layout-ready) .boot-widget{position:relative;width:auto;height:100%;min-height:0!important;margin:0;grid-column:span 1;grid-row:span 1}
+#overview .dashboard-top:not(.layout-ready) .funnel-panel{position:relative;left:auto;top:auto;width:auto;height:100%;transform:none!important;grid-column:span 2!important;grid-row:span 3!important;order:8}
+.chart-placeholder{display:grid;place-items:center;flex:1;min-height:100px;color:var(--subtle,var(--muted));font-size:12px}
+#overview[aria-busy="true"] .metric>strong{color:var(--subtle,var(--muted))}
+@media(max-width:1100px){#overview .dashboard-top:not(.layout-ready){grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:760px){#overview .dashboard-top:not(.layout-ready){gap:12px!important}}
+#overview [data-boot-widget="revenue"]{order:0}
+#overview [data-boot-widget="spend"]{order:1}
+#overview [data-boot-widget="roi"]{order:2}
+#overview [data-boot-widget="profit"]{order:3}
+#overview [data-boot-widget="net"]{order:4}
+#overview [data-boot-widget="pendingRevenue"]{order:5}
+#overview [data-boot-widget="margin"]{order:6}
+#overview [data-boot-widget="paid"]{order:7}
+#overview [data-boot-widget="tax"]{order:9}
+#overview [data-boot-widget="fees"]{order:10}
+#overview [data-boot-widget="approval"]{order:11}
+#overview [data-boot-widget="refused"]{order:12}
+#overview [data-boot-widget="refundRevenue"]{order:13}
+
+.refresh-controls{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap}.refresh-controls #data-freshness{font-size:10px;color:var(--subtle,var(--muted));max-width:350px;line-height:1.5}@media(max-width:760px){.refresh-controls{gap:8px}.refresh-controls #data-freshness{max-width:190px}}

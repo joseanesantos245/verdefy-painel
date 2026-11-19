@@ -1,0 +1,4 @@
+const $=id=>document.getElementById(id);
+$('utm-builder').onsubmit=e=>{e.preventDefault();try{const u=new URL($('utm-base').value);if(!['https:','http:'].includes(u.protocol))throw Error();for(const [k,v]of Object.entries({utm_source:'facebook',utm_medium:'paid',utm_id:'{{campaign.id}}',utm_campaign:'{{campaign.name}}',utm_term:'{{adset.id}}',utm_content:'{{ad.id}}'}))u.searchParams.set(k,v);$('utm-output').value=u.toString().replaceAll('%7B','{').replaceAll('%7D','}');$('utm-feedback').textContent='URL gerada.';}catch{$('utm-feedback').textContent='Informe uma URL válida.';}};
+$('utm-copy').onclick=async()=>{try{if(!$('utm-output').value)return;await navigator.clipboard.writeText($('utm-output').value);$('utm-feedback').textContent='URL copiada.';}catch{$('utm-feedback').textContent='Selecione e copie o texto da URL.';}};
+import './finance-ui.js';
