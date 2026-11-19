@@ -35,7 +35,7 @@
     "CENTRAL_ADMIN_EMAIL": "wsssfmeng@gmail.com",
     "CANONICAL_ORIGIN": "https://verdefy.loja-oficial.workers.dev",
     "CENTRAL_ORIGIN": "https://verdefy.loja-oficial.workers.dev",
-    "ENABLE_SALES_INGEST": "false",
+    "ENABLE_SALES_INGEST": "true",
     "ENABLE_SALES_DRAIN": "false"
   },
   "keep_vars": true,
