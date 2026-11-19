@@ -1,5 +1,5 @@
 import {initCapi,pauseDestination} from '../../services/sales/capi.js';
-export const RECEIVER='https://verdefy-sales.loja-oficial.workers.dev';
+export const RECEIVER='https://verdefy.loja-oficial.workers.dev';
 export async function initIntegrations(db){await db.batch([db.prepare('CREATE TABLE IF NOT EXISTS tracking_pixel_origins(pixel_id TEXT NOT NULL,origin TEXT NOT NULL,PRIMARY KEY(pixel_id,origin))'),db.prepare('CREATE TABLE IF NOT EXISTS verdefy_sales(source TEXT NOT NULL,order_id TEXT NOT NULL,paid_at INTEGER NOT NULL,body TEXT NOT NULL,PRIMARY KEY(source,order_id))'),db.prepare('CREATE TABLE IF NOT EXISTS tracking_events(id TEXT PRIMARY KEY,pixel_id TEXT NOT NULL,at INTEGER NOT NULL,path TEXT NOT NULL,tracking TEXT NOT NULL)'),
  db.prepare('CREATE TABLE IF NOT EXISTS api_credentials(id TEXT PRIMARY KEY,name TEXT NOT NULL,source TEXT NOT NULL,token_hash TEXT NOT NULL UNIQUE,created_at INTEGER NOT NULL,revoked_at INTEGER)'),
  db.prepare('CREATE TABLE IF NOT EXISTS tracking_pixels(id TEXT PRIMARY KEY,name TEXT NOT NULL,origin TEXT NOT NULL,created_at INTEGER NOT NULL)'),

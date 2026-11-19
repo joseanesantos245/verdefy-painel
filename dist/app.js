@@ -3,7 +3,7 @@ import {alignHourlySales} from './modules/hourly-profit.js';
 import './dashboard-layout.js?v=stable-boot1';
 import {renderDashboard,renderDashboardState,needsHourlyData} from './dashboard-editor.js?v=stable-boot1';
 import './explorer-ui.js?v=campaign-drag1';
-import {renderIntegrationAccounts} from './integration-ui.js?v=central4';
+import {renderIntegrationAccounts} from './integration-ui.js?v=unified-sales1';
 import {renderFunnel} from './funnel.js?v=forest-tangerine1';
 import {MultiSelect} from './multiselect.js?v=search-1';
 import {applyPrivacy} from './privacy.js';

@@ -36,9 +36,10 @@
     "CANONICAL_ORIGIN": "https://verdefy.loja-oficial.workers.dev",
     "CENTRAL_ORIGIN": "https://verdefy.loja-oficial.workers.dev",
     "ENABLE_SALES_INGEST": "true",
-    "ENABLE_SALES_DRAIN": "false"
+    "ENABLE_SALES_DRAIN": "true"
   },
   "keep_vars": true,
+  "triggers": { "crons": ["* * * * *"] },
   "observability": {
     "enabled": true,
     "head_sampling_rate": 0.1,

@@ -1,7 +1,7 @@
 import {saveNavigation} from './modules/navigation-state.js';
 import {loadTests} from './integration-tests-ui.js';
 const $=id=>document.getElementById(id);let currentCatalog=null,integrationData=null;
-const receiver='https://verdefy-sales.loja-oficial.workers.dev';
+const receiver='https://verdefy.loja-oficial.workers.dev';
 const feedback=text=>$('integration-feedback').textContent=text;
 async function api(body){const r=await fetch('/api/integrations',{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.message||'Nao foi possivel consultar integracoes.');return d;}
 function node(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
