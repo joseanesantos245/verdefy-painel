@@ -420,7 +420,7 @@ async function handleMetaCallback(request, env) {
     const encryptedToken = await encryptMetaToken(tokenData.access_token, env);
     const now = new Date().toISOString();
     const expiresAt = Number(tokenData.expires_in) > 0 ? new Date(Date.now() + Number(tokenData.expires_in) * 1000).toISOString() : null;
-    if(env.META_CONNECTION_SLOT===2){await env.DB.prepare('INSERT INTO meta_general_connection(id,access_token_ciphertext,expires_at,created_at,updated_at) VALUES(1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET access_token_ciphertext=excluded.access_token_ciphertext,expires_at=excluded.expires_at,updated_at=excluded.updated_at').bind(encryptedToken,expiresAt,now,now).run();return redirectMetaResult(request,'connected');}
+    if(env.META_CONNECTION_SLOT===2){await env.DB.prepare('INSERT INTO meta_unified_connection(id,access_token_ciphertext,expires_at,created_at,updated_at) VALUES(1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET access_token_ciphertext=excluded.access_token_ciphertext,expires_at=excluded.expires_at,updated_at=excluded.updated_at').bind(encryptedToken,expiresAt,now,now).run();return redirectMetaResult(request,'connected');}
     const currentSelection = await env.DB.prepare('SELECT account_id FROM meta_ad_accounts WHERE selected = 1 LIMIT 1').first();
     await env.DB.prepare(`
       INSERT INTO meta_connection (id, access_token_ciphertext, expires_at, created_at, updated_at)
@@ -474,7 +474,7 @@ async function handleMetaSelectAccount(request, env) {
   return json({ success: true, selected_account_id: accountId, account_name: account.name });
 }
 
-export async function getGeneralMetaToken(env){const row=await env.DB.prepare('SELECT access_token_ciphertext,expires_at FROM meta_general_connection WHERE id=1').first();if(row){if(row.expires_at&&Date.parse(row.expires_at)<=Date.now())throw Error('GENERAL_META_TOKEN_EXPIRED');return {token:await decryptMetaToken(row.access_token_ciphertext,env),expiresAt:row.expires_at,source:'general'};}return getMetaTokenAndAccount(env);}
+export async function getGeneralMetaToken(env){const row=await env.DB.prepare('SELECT access_token_ciphertext,expires_at FROM meta_unified_connection WHERE id=1').first();if(row){if(row.expires_at&&Date.parse(row.expires_at)<=Date.now())throw Error('GENERAL_META_TOKEN_EXPIRED');return {token:await decryptMetaToken(row.access_token_ciphertext,env),expiresAt:row.expires_at,source:'general'};}return {token:null,expiresAt:null,source:'general'};}
 async function getMetaTokenAndAccount(env) {
   if (env.META_TOKEN_ENCRYPTION_KEY) {
     const connection = await env.DB.prepare(`
@@ -872,7 +872,7 @@ export default {
     const url = new URL(request.url);
 
     try {
-      if(url.pathname.startsWith('/api/central-meta/'))return centralMeta(request,env,()=>getGeneralMetaToken(env),{connect:r=>handleMetaConnectStart(new Request('https://verdefy-painel.pages.dev/api/meta/connect',r),{...env,META_LOGIN_CONFIG_ID:env.META_GENERAL_LOGIN_CONFIG_ID,META_REDIRECT_URI:'https://verdefy-painel.pages.dev/api/meta/callback'}),callback:r=>{const target=new URL('https://verdefy-painel.pages.dev/api/meta/callback');target.search=new URL(r.url).search;return handleMetaCallback(new Request(target,r),{...env,META_CONNECTION_SLOT:2,META_REDIRECT_URI:'https://verdefy-painel.pages.dev/api/meta/callback'});}});
+      if(url.pathname.startsWith('/api/central-meta/'))return centralMeta(request,env,()=>getGeneralMetaToken(env),{connect:r=>handleMetaConnectStart(new Request(new URL('/api/meta/connect',env.CENTRAL_ORIGIN),r),{...env,META_LOGIN_CONFIG_ID:env.META_GENERAL_LOGIN_CONFIG_ID,META_REDIRECT_URI:env.META_REDIRECT_URI}),callback:r=>{const target=new URL(env.META_REDIRECT_URI);target.search=new URL(r.url).search;return handleMetaCallback(new Request(target,r),{...env,META_CONNECTION_SLOT:2,META_REDIRECT_URI:env.META_REDIRECT_URI});}});
       // 1. Endpoint público de webhook e rastreamento (Umbrella, CAPI, visitas)
       if (url.pathname === '/api/events' && request.method === 'POST') {
         return await handleRecordEvent(request, env);
