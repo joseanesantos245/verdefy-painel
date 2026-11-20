@@ -112,4 +112,8 @@ test('portal requests provisioning only for the verified identity',async()=>{
  const yes=await customerAuth(new Request(url,{headers:{Cookie:'__Host-verdefy-customer=mock.header.payload.signature'}}),env,
   async()=>Response.json({id:a,email_confirmed_at:'2026-11-20',user_metadata:{owner:crypto.randomUUID()}}));
  assert.equal(yes.status,200);assert.deepEqual(seen,[a]);assert.equal((await yes.json()).stage,'database');
+ const crossOrigin=await customerAuth(new Request(url,{method:'POST',headers:{Origin:'https://foreign.invalid',
+  Cookie:'__Host-verdefy-customer=mock.header.payload.signature','Content-Type':'application/json'},body:'{}'}),env,
+  ()=>{throw Error('provider must not run');});
+ assert.equal(crossOrigin.status,403);assert.deepEqual(seen,[a]);
 });

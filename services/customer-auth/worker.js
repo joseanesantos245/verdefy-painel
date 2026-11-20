@@ -148,7 +148,7 @@ async function handle(request, env, transport, sessionState) {
     if (!result.ok || !result.data.id || !result.data.email_confirmed_at)
       {sessionState.cookies=[expired(accessCookie),expired(refreshCookie)];
       return pushApi || panelEndpoint ? Response.json({ message: 'Entre no painel.' }, { status: 401, headers }) : redirect('/login');}
-    if(path==='/api/installation'&&request.method==='GET')return Response.json(await installationStatus(env,result.data,true),{headers});
+    if(path==='/api/installation')return Response.json(await installationStatus(env,result.data,request.method==='POST'),{headers});
     if(!panelAsset)env=await withInstallation(env,result.data);
     if(path==='/api/customer-profile'&&request.method==='POST'){
       const text=await request.text();

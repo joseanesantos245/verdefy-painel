@@ -9,7 +9,7 @@ if(panel){
  let attempts=0,wasPreparing=false;
  async function prepare(){
   try{
-   const response=await fetch('/api/installation',{cache:'no-store'});
+   const response=await fetch('/api/installation',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',cache:'no-store'});
    if(!response.ok)throw Error();
    const state=await response.json();
    if(state.ready){status.textContent='Sua instalação está pronta para conectar lojas.';if(wasPreparing)location.reload();return;}
