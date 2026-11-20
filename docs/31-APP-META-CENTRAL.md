@@ -30,3 +30,10 @@ Em produção, a sessão real de Joseane Santos passou a mostrar Autorizar com a
 Publicar primeiro a atualização privada no Worker oficial, depois o serviço de app, as instalações e o portal. O provisionador é publicado por `npm run deploy:provisioner`, que preserva bindings e secrets. O código está nos repositórios correspondentes antes do deploy. Não publicar a matriz da pasta principal como distribuição ativa.
 
 A configuração técnica não equivale à aprovação da Meta para contas externas. Ainda é necessário observar a autorização real do cliente e a resposta do provedor. Não adicionar clientes como testadores para simular liberação pública. Não declarar revisão, verificação empresarial ou acesso avançado sem evidência.
+
+
+## Teste com Wyara e comparação com a UTMify
+
+Com a sessão de Wyara autenticada, o diálogo oficial do app Verdefy mostrou “Aplicativo inativo” antes da tela de permissões. Na UTMify, Integrações → Anúncios → Adicionar perfil → Continuar neste navegador abriu o consentimento para a mesma pessoa. O teste da UTMify terminou antes de conceder acesso ou remover qualquer perfil.
+
+O portal passou a oferecer **Adicionar perfil** diretamente em Integrações e, após autorização bem-sucedida, volta à aba Integrações do dashboard. Commit `30bbefb`, versão `1171250f-29a3-4019-80b9-ebfdf519373f` ativa a 100%. Testes, verificações de compilação, prévia e bloqueio sem sessão conferidos. O teste real de conexão continua bloqueado pela Meta. A causa administrativa exata depende de inspeção da tela do app Verdefy com um administrador.
