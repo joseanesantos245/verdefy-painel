@@ -31,6 +31,7 @@ export async function metaPage(env, user, url, form, token, page, escape) {
     if (!result.ok && callback) return redirect('/conta/meta?status=falha');
     if (!result.ok) return page(heading, '<p role="alert">' + escape(data.message) + '</p>', result.status);
     if (action === 'start') return redirect(data.redirect);
+    if (callback) return redirect('/conta?view=settings');
     if (action === 'test-pixel') return redirect('/conta/meta?status=pixel-verificado');
     return redirect('/conta/meta');
   }

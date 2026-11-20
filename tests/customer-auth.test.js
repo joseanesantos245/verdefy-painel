@@ -158,3 +158,16 @@ test('Facebook connect opens OAuth directly using only the verified customer ins
   async()=>json({...user,id}));
  assert.equal(response.status,303);assert.equal(response.headers.get('Location'),target);assert.equal(started,1);
 });
+
+test('successful Facebook authorization returns to the dashboard integrations tab',async()=>{
+ const id=crypto.randomUUID(),handle='b'.repeat(32);
+ const configured={...env,CUSTOMER_INSTALLATIONS:{[id]:handle},['INSTALLATION_'+handle]:{fetch:async r=>{
+  assert.equal(new URL(r.url).pathname,'/meta/callback');
+  assert.equal(r.headers.get('X-Verdefy-Customer'),id);
+  return json({ok:true});
+ }}};
+ const response=await customerAuth(request('/conta/meta/callback?code=mock-code&state=mock-state',null,'__Host-verdefy-customer='+token),configured,
+  async()=>json({...user,id}));
+ assert.equal(response.status,303);
+ assert.equal(response.headers.get('Location'),'/conta?view=settings');
+});
