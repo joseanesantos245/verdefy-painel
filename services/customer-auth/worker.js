@@ -10,7 +10,7 @@ const routes = {
 };
 const headers = {
   'Cache-Control': 'no-store',
-  'Referrer-Policy': 'no-referrer',
+  'Referrer-Policy': 'same-origin',
   'X-Content-Type-Options': 'nosniff',
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'self' https://www.facebook.com; frame-ancestors 'none'; base-uri 'none'",
 };
@@ -201,6 +201,10 @@ async function handle(request, env, transport) {
 }
 export function customerAuth(request, env, transport = fetch) {
   return handle(request, env, transport).catch(() =>
-    render('Acesso temporariamente indisponível', '<a href="/login">Voltar para o login</a>', 503));
+    render('Acesso temporariamente indisponível', '<a href="/login">Voltar para o login</a>', 503))
+    .then(response => {
+      if (new URL(request.url).pathname === '/conta/meta/callback') response.headers.set('Referrer-Policy', 'no-referrer');
+      return response;
+    });
 }
 export default {fetch: (request, env) => customerAuth(request, env)};

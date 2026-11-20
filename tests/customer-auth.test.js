@@ -22,6 +22,8 @@ test('customer pages provide signup, login and recovery; admin routes stay separ
   assert.equal((await call('/api/dashboard')).status, 404);
   assert.equal((await call('/conta', null, 'verdefy_session=admin')).headers.get('Location'), '/login');
   assert.equal((await customerAuth(request('/login', fields, '', 'https://foreign.invalid'), env)).status, 403);
+  assert.equal((await call('/cadastro')).headers.get('Referrer-Policy'), 'same-origin');
+  assert.equal((await call('/conta/meta/callback')).headers.get('Referrer-Policy'), 'no-referrer');
 });
 
 test('signup, email confirmation and password login establish only an isolated customer session', async () => {
