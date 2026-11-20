@@ -27,7 +27,10 @@
     },
     {
       "binding": "PROVISIONER",
-      "service": "verdefy-provisioner"
+      "service": "verdefy-customer-shared"
     }
-  ]
+  ],
+  "vars": {
+    "SHARED_CUSTOMERS": "enabled"
+  }
 }

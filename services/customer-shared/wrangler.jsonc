@@ -1,0 +1,12 @@
+{
+  "name": "verdefy-customer-shared",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-20",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {"PORTAL_ORIGIN":"https://verdefy-auth.loja-oficial.workers.dev"},
+  "d1_databases": [{"binding":"REGISTRY","database_name":"verdefy-customer-registry","database_id":"2d780361-8597-4f85-b5ff-2f11154f5cd1"}],
+  "services": [{"binding":"META_APP","service":"verdefy-meta-app"},{"binding":"LEGACY","service":"verdefy-provisioner"}],
+  "durable_objects": {"bindings":[{"name":"SPACES","class_name":"CustomerSpace"}]},
+  "migrations":[{"tag":"v1","new_sqlite_classes":["CustomerSpace"]}]
+}

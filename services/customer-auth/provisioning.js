@@ -11,6 +11,7 @@ export async function installationStatus(env,user,advance=false) {
 
 export async function withInstallation(env,user) {
   if(env.CUSTOMER_INSTALLATIONS?.[user.id])return env;
-  const state=await installationStatus(env,user);
+  const state=await installationStatus(env,user,env.SHARED_CUSTOMERS === "enabled");
   return state.ready?{...env,CUSTOMER_INSTALLATIONS:{...env.CUSTOMER_INSTALLATIONS,[user.id]:state.handle}}:env;
 }
+
