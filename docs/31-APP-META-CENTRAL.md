@@ -1,32 +1,32 @@
 # Configuração única do app Meta
 
-O serviço privado `verdefy-meta-app` concentra META_APP_ID, META_LOGIN_CONFIG_ID e o secret META_APP_SECRET. O callback é fixo: `https://verdefy-auth.loja-oficial.workers.dev/conta/meta/callback`. O secret do app nunca é devolvido ao portal nem copiado para os Workers de clientes.
+## Caminho ativo
 
-Cada Worker individual usa o service binding META_APP. Ele gera e consome o próprio estado OAuth, vinculado à sessão do cliente. Somente depois dessa validação solicita ao serviço central a troca do código por token. O token do cliente é criptografado com a chave AES-GCM individual e salvo exclusivamente no D1 da instalação.
+O app Verdefy existente, sua configuração de login e seu secret continuam na Cloudflare do Worker `verdefy`. O serviço privado `verdefy-meta-app` usa o binding PLATFORM_META_APP para solicitar apenas configuração técnica e troca OAuth. Não lê o token Facebook do administrador nem seus bancos. O secret não é copiado para o portal, para os Workers de clientes ou para arquivos.
 
-O serviço não tem hostname público nem URLs de prévia. Exige origem interna e UUID do cliente nas chamadas privadas, limita a leitura do corpo, fixa domínio Graph e callback e não repassa mensagens de erro do provedor que possam conter segredos. Logs de invocação e traces permanecem desativados. A configuração local antiga continua suportada para instalações independentes anteriores; as novas instalações recebem o binding privado, sem exigir cadastro manual de app por cliente.
+Cada Worker individual usa o service binding META_APP, gera e consome o próprio estado OAuth vinculado à sessão e grava o token criptografado somente em seu D1. O provisionador inclui esse binding automaticamente nas novas instalações.
 
-## Validação
+O OAuth de clientes utiliza o callback já registrado do app: `https://verdefy.loja-oficial.workers.dev/api/meta/callback`. Um estado com prefixo reservado `vfy_customer_` e nonce hexadecimal de 64 caracteres encaminha a resposta somente para `https://verdefy-auth.loja-oficial.workers.dev/conta/meta/callback`. O portal mantém a validação do usuário, sessão, prazo e consumo único. O callback administrativo segue seu caminho anterior.
 
-19 testes, três testes de integração e quatro dry-runs passaram. Os novos testes cobrem duas instalações com uma só configuração de app, isolamento de estados e tokens, rejeição de replay e de estado de outro cliente, callback fixo e ausência do secret nas respostas. O teste Workerd usa service binding real entre três Workers locais e dois D1. A API Meta foi simulada; isso não comprova aprovação externa nem autorização real de cliente.
+O botão Adicionar / substituir perfil inicia o OAuth diretamente. O cliente não cria app Meta, cadastra secret ou recebe papel administrativo no app da plataforma. Cada cliente decide a autorização dos próprios ativos na tela oficial do Facebook.
 
-## Ordem de publicação
+## Versões verificadas em 20/11/2026
 
-Publicar primeiro `services/meta-app/wrangler.jsonc`, conferindo hostname público desligado. Cadastrar META_APP_SECRET somente como secret desse serviço, após acesso autorizado ao app Verdefy. Preservar o app e os callbacks da operação oficial ao acrescentar o callback de clientes.
+- Fonte do painel oficial: commit `265bb2c` em `analuiza214/verdefy-painel`. A publicação manual foi `bcf16d6f-22ab-45f6-a6ab-c2944c38df6d`; a publicação posterior pelo GitHub ficou ativa em `91b30a35-e749-4bbc-8c80-689d4b29ac19`, 100%.
+- Fonte de clientes: commit `04675b4` em `analuiza214/verdefy-customer`.
+- Portal: `d8040a0f-f561-45c6-ac9b-4d42aed3e29d`, 100%.
+- Serviço de app: `d5074a2b-58cd-49c0-86e6-6eb3fb402299`, 100%, sem targets públicos.
+- Instalação existente: `fafe39c9-2f5e-4bdc-8326-98ce259ebbc0`, 100%, com D1 e secrets individuais preservados e cron por minuto.
+- Provisionador: `ec23cb76-9dd3-4314-b6c4-f0c91f386442`, 100%. Seu CF_API_TOKEN ainda precisa ser armazenado para criar novas instalações automaticamente.
 
-Publicar os Workers individuais com o binding META_APP, preservando seus bancos e secrets. Publicar o provisionador por `npm run deploy:provisioner`, que preserva seus service bindings e secrets. A credencial CF_API_TOKEN desse serviço continua sendo necessária para criar novas instalações.
+## Evidências
 
-## Aprovação da Meta
+21 testes de clientes passaram, incluindo serviço privado, isolamento entre duas contas, callback fixo, consumo único, erro sem secret e início direto do OAuth. O Workerd testou service bindings entre três Workers e dois D1 locais. No painel oficial passaram 119 testes; um teste já marcado como skip permaneceu assim, sem falhas. Testes de integração, checks e dry-runs passaram nos dois repositórios. O Chrome validou a prévia desktop/mobile.
 
-`configured:true` indica que a configuração técnica existe; não indica aprovação do app pela Meta. O responsável deve consultar Publicar e Permissões e recursos no app, concluir os requisitos reais e solicitar o acesso necessário para usuários externos. Não adicionar cada cliente como testador para simular prontidão pública. Não inventar verificação empresarial, política publicada ou aprovação já concedida.
+Em produção, a sessão real de Joseane Santos passou a mostrar Autorizar com a Meta. O clique abriu o login oficial do Facebook com o app existente e o callback registrado. O perfil Wyara foi selecionado, e o Facebook solicitou a senha. A etapa ficou aberta para entrada pelo proprietário. Ainda não houve confirmação de consentimento, retorno OAuth ou leitura das BMs dessa conta.
 
-Na conferência desta alteração, o navegador usava Wyara Sammira e a Meta solicitou nova entrada com senha. A tentativa de abrir o app redirecionava para a página inicial. O histórico identifica Welliton como o perfil usado na configuração anterior. O login correto permanece necessário para consultar ou modificar o app na Meta; nenhuma aprovação foi declarada.
+## Publicação e limites
 
+Publicar primeiro a atualização privada no Worker oficial, depois o serviço de app, as instalações e o portal. O provisionador é publicado por `npm run deploy:provisioner`, que preserva bindings e secrets. O código está nos repositórios correspondentes antes do deploy. Não publicar a matriz da pasta principal como distribuição ativa.
 
-## Reutilização da configuração existente
-
-O serviço privado agora pode encaminhar a troca OAuth ao Worker oficial por PLATFORM_META_APP. A aplicação oficial usa exclusivamente seu app ID, configuração de login e secret já cadastrados na Cloudflare. Não lê nem reutiliza o token Facebook do administrador ou seu banco de dados para clientes.
-
-O OAuth de clientes utiliza o callback já registrado do app no domínio oficial. Um prefixo reservado no estado diferencia esse fluxo e encaminha a resposta somente ao callback fixo do portal. O estado aleatório permanece vinculado à sessão e ao D1 do cliente, é consumido uma vez e não substitui a conexão administrativa. Isso elimina a necessidade de copiar o secret ou cadastrar outro app/callback para testar o fluxo existente.
-
-A conexão é iniciada diretamente pelo botão de Integrações. A Meta continua responsável por consentimento e eventual aprovação para usuários externos. Acesso funcionando com o administrador não prova acesso público; o teste real com Facebook externo ainda é obrigatório.
+A configuração técnica não equivale à aprovação da Meta para contas externas. Ainda é necessário observar a autorização real do cliente e a resposta do provedor. Não adicionar clientes como testadores para simular liberação pública. Não declarar revisão, verificação empresarial ou acesso avançado sem evidência.
