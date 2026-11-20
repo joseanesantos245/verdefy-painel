@@ -13,7 +13,7 @@
 
 O painel unificado confirmou `90f21fa0-abd9-4489-8c0e-f186ce564422` para a correção do Resumo, commit `9cc0770`. A versão `7b1d30ba-3b50-462e-a1be-1e151d1e2d9a`, commit `55787c2`, acrescentou o disparo de push em segundo plano no recebedor unificado. O cron, os bindings e os segredos foram preservados. Na revisão, a GOKOCO estava na versão `171f581d-6051-452c-a8c1-760da0b248db`, e o GitHub da loja mostrava `7c38edf`. O checkout local da loja já continha alterações e foi preservado.
 
-O portal está ativo a 100% na versão `cb6e9ac8-4c18-4e92-87d6-39ecf14fa6dd`, derivada do commit `8c61475` do repositório privado. Upload identificado pelo hash Git e ativação via Wrangler. A correção de login foi publicada primeiro na versão `28b110ac-3f16-4a4b-b114-eea425941efe`, commit `bcbbb24`, disponível para rollback. O Workerd local reproduziu a rejeição do POST e confirmou a correção com autenticação simulada. Login e cadastro renderizam em produção. Sem sessão, o perfil redireciona ao login e a API de notificações retorna 401.
+O portal está ativo a 100% na versão `5ef97be6-2fd6-47ae-ad36-2a78b2b74289`, derivada do commit `c8b8bda` do repositório privado. Upload identificado pelo hash Git e ativação via Wrangler. A correção de login foi publicada primeiro na versão `28b110ac-3f16-4a4b-b114-eea425941efe`, commit `bcbbb24`, disponível para rollback. O Workerd local reproduziu a rejeição do POST e confirmou a correção com autenticação simulada. Login e cadastro renderizam em produção. Sem sessão, o perfil redireciona ao login e a API de notificações retorna 401.
 
 ## Instalar um cliente
 
