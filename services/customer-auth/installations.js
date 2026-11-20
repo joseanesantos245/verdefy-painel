@@ -28,6 +28,6 @@ export function publicInstallation(request, env, url) {
     if (value) headers.set(name, value);
   }
   return installation.fetch(new Request(new URL(route[2] + url.search, env.CUSTOMER_ORIGIN), {
-    method: request.method, headers, body: request.body, duplex: 'half', redirect: 'error',
+    method: request.method, headers, body: request.body, duplex: 'half', redirect: 'manual',
   }));
 }

@@ -26,6 +26,20 @@ test('customer pages provide signup, login and recovery; admin routes stay separ
   assert.equal((await call('/conta/meta/callback')).headers.get('Referrer-Policy'), 'no-referrer');
 });
 
+test('auth provider redirects are rejected without forwarding credentials', async () => {
+  let calls = 0;
+  const result = await call('/login', fields, '', async (url, options) => {
+    calls++;
+    assert.equal(options.redirect, 'manual');
+    assert.equal(new URL(url).origin, env.AUTH_URL);
+    return new Response(null, {status:302,headers:{Location:'https://foreign.invalid'}});
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.status, 401);
+  assert.equal(result.headers.has('Location'), false);
+  assert.doesNotMatch(await result.text(), /isolated-password/);
+});
+
 test('signup, email confirmation and password login establish only an isolated customer session', async () => {
   let signup = false;
   const transport = async (url, options) => {

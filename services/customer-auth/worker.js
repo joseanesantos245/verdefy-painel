@@ -60,7 +60,7 @@ function provider(env, transport) {
       headers: {apikey: env.AUTH_PUBLISHABLE_KEY, 'Content-Type':'application/json',
         ...(token ? {Authorization: 'Bearer ' + token} : {})},
       body: body === undefined ? undefined : JSON.stringify(body),
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(10000),
     });
     return {ok: response.ok, status: response.status, data: await response.json().catch(() => ({}))};

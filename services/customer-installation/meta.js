@@ -41,7 +41,7 @@ async function connection(env, transport) {
   async function graph(path, params = {}) {
     const url = graphUrl(env, path);
     url.search = new URLSearchParams(params).toString();
-    const response = await transport(url, { headers: { Authorization: 'Bearer ' + token }, redirect: 'error', signal: AbortSignal.timeout(15000) });
+    const response = await transport(url, { headers: { Authorization: 'Bearer ' + token }, redirect: 'manual', signal: AbortSignal.timeout(15000) });
     const body = await response.json();
     if (!response.ok || body.error) throw Object.assign(Error('Meta unavailable'), { revoked: body.error?.code === 190 });
     return body;
@@ -90,7 +90,7 @@ async function exchange(env, code, transport) {
   const client = { client_id: env.META_APP_ID, client_secret: env.META_APP_SECRET };
   url.search = new URLSearchParams({ ...client, redirect_uri: callback(env), code }).toString();
   const load = async () => {
-    const response = await transport(url, { redirect: 'error', signal: AbortSignal.timeout(15000) });
+    const response = await transport(url, { redirect: 'manual', signal: AbortSignal.timeout(15000) });
     const body = await response.json();
     if (!response.ok || typeof body.access_token !== 'string' || body.access_token.length > 4096) throw Error('Meta exchange rejected');
     return body;
@@ -253,7 +253,7 @@ export function customerCapi(env, transport = fetch) {
       if (!target) return { accepted: false };
       return capiResult(await transport(graphUrl(env, pixel + '/events'), {
         method: 'POST', headers: { Authorization: 'Bearer ' + current.token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data: [event] }), redirect: 'error', signal: AbortSignal.timeout(15000),
+        body: JSON.stringify({ data: [event] }), redirect: 'manual', signal: AbortSignal.timeout(15000),
       }));
     },
   };
