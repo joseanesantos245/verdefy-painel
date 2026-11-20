@@ -1,32 +1,17 @@
-import { initSales, validateSale, storeOrder } from '../sales/order-storage.js';
+import { initSales, validateSale } from '../sales/order-storage.js';
 import { publicTracking } from '../sales/public-tracking.js';
 import { drainCapi } from '../sales/capi.js';
 import { initIntegrations, tokenHash } from '../sales/schema.js';
-import { queuePush, drainPush } from '../sales/push.js';
+import { drainPush } from '../sales/push.js';
 import { customerCapi, metaOperation } from './meta.js';
 import { manageCustomerPush } from './push.js';
+import { readJson, recordReceipt, persistReceipt } from './receipt.js';
+import { asaasConfigured, drainAsaas, receiveAsaas } from './asaas.js';
 
 const pattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const options = { headers: { 'Cache-Control': 'no-store' } };
 const json = (data, status = 200) => Response.json(data, { ...options, status });
 const message = (status, text) => json({ message: text }, status);
-
-async function readJson(request, limit) {
-  const reader = request.body?.getReader();
-  if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json' || !reader) return null;
-  const decoder = new TextDecoder();
-  let size = 0, body = '';
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) return JSON.parse(body + decoder.decode());
-    size += value.byteLength;
-    if (size > limit) {
-      await reader.cancel();
-      return null;
-    }
-    body += decoder.decode(value, { stream: true });
-  }
-}
 
 async function initialize(db) {
   await initIntegrations(db);
@@ -136,9 +121,6 @@ async function incoming(request, env, ctx) {
     WHERE c.token_hash=? AND c.revoked_at IS NULL`).bind(await tokenHash(token)).first();
   if (!store) return message(401, 'Credencial inválida ou revogada.');
   if (request.method === 'GET') return json({ ok: true, source: store.source });
-  const receipt = status => env.DB.prepare(`INSERT INTO customer_receipts VALUES (?,?,?)
-    ON CONFLICT(store_id) DO UPDATE SET received_at=excluded.received_at,status=excluded.status
-    WHERE excluded.received_at >= customer_receipts.received_at`).bind(store.id, Date.now(), status).run();
   let order, browser;
   try {
     const input = await readJson(request, 65536);
@@ -152,20 +134,17 @@ async function incoming(request, env, ctx) {
       browser = { source_url: signal.source_url, fbp: signal.fbp, fbc: signal.fbc, ip: signal.ip, user_agent: signal.user_agent };
     }
   } catch {
-    await receipt('invalid');
+    await recordReceipt(env.DB, store.id, 'invalid');
     return message(400, 'Confira origem, confirmação do gateway, evento e valores em centavos.');
   }
-  const result = await storeOrder(env.DB, order, browser);
-  await receipt(result.state);
-  if (result.state === order.status && await queuePush(env.DB, order).catch(() => false) && ctx?.waitUntil)
-    ctx.waitUntil(drainPush(env, fetch, order.source + ':' + order.orderId + ':' + order.status).catch(() => {}));
+  const result = await persistReceipt(env, ctx, store.id, order, browser);
   if (result.state === 'refund_without_paid_record') return message(409, 'Estorno sem registro de pagamento. Inclua paidAt confirmado.');
   return json({ ok: true, ...result });
 }
 
 export default {
-  scheduled(event, env) {
-    return Promise.allSettled([drainCapi({ ...env, META_CAPI: customerCapi(env) }), drainPush(env)]);
+  scheduled(event, env, ctx) {
+    return Promise.allSettled([drainCapi({ ...env, META_CAPI: customerCapi(env) }), drainPush(env), drainAsaas(env, ctx)]);
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -174,6 +153,8 @@ export default {
       if (url.origin === env.PORTAL_ORIGIN) {
         if (url.pathname === '/tracker.js' || url.pathname === '/v1/events')
           return await publicTracking(request, env, url);
+        const gateway = /^\/v1\/asaas\/([a-f0-9-]{36})$/.exec(url.pathname);
+        if (gateway && request.method === 'POST') return await receiveAsaas(request, env, ctx, gateway[1]);
         if (url.pathname === '/v1/sales' && request.method === 'POST' ||
             url.pathname === '/v1/connection' && request.method === 'GET') return await incoming(request, env, ctx);
       }
@@ -191,7 +172,10 @@ export default {
         if (!payload) return message(400, 'Solicitação inválida.');
         return await metaOperation(url, env, request.method, request.headers.get('X-Verdefy-Session'), payload);
       }
-      if (url.pathname === '/stores' && request.method === 'GET') return json({ stores: await stores(env.DB), receiver: env.PUBLIC_RECEIVER });
+      if (url.pathname === '/stores' && request.method === 'GET') return json({
+        stores: (await stores(env.DB)).map(store => ({ ...store, asaasConfigured: asaasConfigured(env, store.id) })),
+        receiver: env.PUBLIC_RECEIVER,
+      });
       if (url.pathname === '/sales' && request.method === 'GET') return await dashboard(env.DB, url.searchParams.get('store'));
       if (url.pathname === '/stores' && request.method === 'POST') {
         const input = await readJson(request, 4096).catch(() => null);

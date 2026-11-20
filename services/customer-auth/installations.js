@@ -18,12 +18,12 @@ export async function installationRequest(env, user, path, payload, session) {
 }
 
 export function publicInstallation(request, env, url) {
-  const route = /^\/r\/([a-f0-9]{32})(\/tracker\.js|\/v1\/(?:events|sales|connection))$/.exec(url.pathname);
+  const route = /^\/r\/([a-f0-9]{32})(\/tracker\.js|\/v1\/(?:events|sales|connection|asaas\/[a-f0-9-]{36}))$/.exec(url.pathname);
   if (!route || url.origin !== env.CUSTOMER_ORIGIN) return null;
   const installation = binding(env, route[1]);
   if (!installation) return null;
   const headers = new Headers();
-  for (const name of ['Authorization', 'Content-Type', 'Origin', 'User-Agent', 'CF-Connecting-IP']) {
+  for (const name of ['Authorization', 'Content-Type', 'Origin', 'User-Agent', 'CF-Connecting-IP', 'asaas-access-token']) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }

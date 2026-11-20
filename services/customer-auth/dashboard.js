@@ -6,6 +6,8 @@ const dates = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const states = { pending: 'Pix gerado', paid: 'Venda aprovada', expired: 'Pix expirado', refunded: 'Estornado',
   invalid: 'Evento rejeitado. Confira a confirmação do gateway e o contrato JSON.',
+  gateway_pending: 'Aguardando confirmação da API do Asaas.', gateway_failed: 'A API do Asaas não confirmou o evento. Confira a credencial e o pagamento.',
+  gateway_ignored: 'O Asaas retornou um tipo de pagamento ou estado fora do fluxo Pix.',
   refund_without_paid_record: 'Estorno sem pagamento registrado. Inclua paidAt.' };
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const formatDate = at => at ? dates.format(at) : 'Aguardando';
@@ -55,6 +57,10 @@ export async function customerDashboard(env, user, profile, url, form, render, t
         copyField('URL do webhook', receiver + '/v1/sales') + '<p>Envie via POST do servidor, com <code>Content-Type: application/json</code> e <code>Authorization: Bearer SEU_TOKEN</code>. Confirme o evento na API do gateway antes do envio.</p>' +
         '<details><summary>Exemplo JSON para backend próprio</summary>' + copyField('Corpo JSON', example) +
         '<p>Use o mesmo orderId em pending, expired, paid e refunded. Para Pix gerado e expiração, inclua createdAt. Use a data confirmada pelo gateway.</p></details>' +
+        '<details><summary>Webhook direto do Asaas</summary>' +
+        '<p>' + (store.asaasConfigured ? 'Configuração disponível para Pix.' : 'Aguardando credenciais do Asaas para esta loja.') + '</p>' +
+        copyField('URL para Pix no Asaas', receiver + '/v1/asaas/' + store.id) +
+        '<p>Em Integrações do Asaas, configure o URL e o token de autenticação. Selecione os eventos de criação, vencimento, confirmação, recebimento e estorno. Use uma conta Asaas dedicada a esta loja.</p></details>' +
         '<form method="post" action="/conta/lojas"><input type="hidden" name="store" value="' + escape(store.id) + '">' +
         '<p>' + (store.active_keys ? 'Credencial ativa. Gerar outra revoga a atual imediatamente.' : 'Sem credencial ativa.') + '</p>' +
         '<button name="action" value="rotate">' + (store.active_keys ? 'Girar credencial' : 'Gerar credencial') + '</button>' +

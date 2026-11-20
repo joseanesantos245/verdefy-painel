@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
+import { timingSafeEqual } from 'node:crypto';
 import { customerAuth } from '../services/customer-auth/worker.js';
 import runtime from '../services/customer-installation/worker.js';
 import { drainPush } from '../services/sales/push.js';
 import { customerCapi, metaOperation } from '../services/customer-installation/meta.js';
 import { drainCapi } from '../services/sales/capi.js';
+import { drainAsaas } from '../services/customer-installation/asaas.js';
 
 function database() {
   const sql = new DatabaseSync(':memory:');
@@ -288,4 +290,61 @@ test('customer Meta consumes session-bound state, enforces asset ownership, audi
   assert.equal((await op('/meta/disconnect', {})).status, 200);
   assert.equal((await customerCapi(env, graph).status()).connected, false);
   assert.equal((await env.DB.prepare('SELECT enabled FROM capi_destinations').first()).enabled, 0);
+});
+
+test('Asaas webhook verifies the store token and canonical Pix before recording payments', async () => {
+  crypto.subtle.timingSafeEqual = timingSafeEqual;
+  const origin = 'https://customer.example.invalid', owner = crypto.randomUUID();
+  const env = { DB: database(), PORTAL_ORIGIN: origin, CUSTOMER_OWNER: owner, ASAAS_ENV: 'sandbox' };
+  const internal = (path, input) => runtime.fetch(new Request('https://installation.internal' + path, {
+    method: input ? 'POST' : 'GET', headers: { 'X-Verdefy-Customer': owner, 'Content-Type': 'application/json' },
+    body: input ? JSON.stringify(input) : undefined,
+  }), env);
+  const { id: store } = await (await internal('/stores', { action: 'create', name: 'Asaas teste', domain: 'asaas.example.invalid' })).json();
+  const suffix = store.replaceAll('-', '').toUpperCase();
+  const key = 'isolated-provider-key', token = 'isolated-webhook-authentication-token';
+  env['ASAAS_API_KEY_' + suffix] = key;
+  env['ASAAS_WEBHOOK_TOKEN_' + suffix] = token;
+  const local = new Date(Date.now() - 10800000).toISOString(), date = local.slice(0, 10);
+  const paymentId = 'pay_native_isolated';
+  let status = 'PENDING', calls = 0;
+  const gateway = (url, options) => {
+    assert.equal(url, 'https://api-sandbox.asaas.com/v3/payments/' + paymentId);
+    assert.equal(options.headers.access_token, key);
+    assert.equal(options.redirect, 'manual');
+    calls++;
+    return Response.json({ id: paymentId, billingType: 'PIX', status, dateCreated: date, paymentDate: date,
+      value: 99.95, netValue: 89.42, customer: 'private fixture' });
+  };
+  const webhook = (id, event, auth = token, target = store) => runtime.fetch(new Request(origin + '/v1/asaas/' + target, {
+    method: 'POST', headers: { 'asaas-access-token': auth, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, event, dateCreated: local.slice(0,19).replace('T',' '),
+      payment: { id: paymentId, status: 'RECEIVED', value: 900000, buyer: 'never persisted' } }),
+  }), env);
+  assert.equal((await webhook('evt_created_01', 'PAYMENT_CREATED', 'x'.repeat(36))).status, 401);
+  assert.equal((await webhook('evt_created_01', 'PAYMENT_CREATED', token, crypto.randomUUID())).status, 401);
+  assert.equal((await webhook('evt_created_01', 'PAYMENT_CREATED')).status, 200);
+  await drainAsaas(env, null, undefined, gateway);
+  assert.equal((await env.DB.prepare('SELECT status FROM verdefy_pix_orders').first()).status, 'pending');
+  assert.equal((await webhook('evt_received_02&33', 'PAYMENT_RECEIVED')).status, 200);
+  await drainAsaas(env, null, undefined, gateway);
+  assert.equal((await env.DB.prepare('SELECT status FROM customer_receipts').first()).status, 'gateway_pending');
+  assert.equal((await env.DB.prepare('SELECT count(*) AS total FROM verdefy_sales').first()).total, 0);
+  status = 'RECEIVED';
+  await env.DB.prepare('UPDATE customer_asaas_events SET next_at=0 WHERE state=\'pending\'').run();
+  await drainAsaas(env, null, undefined, gateway);
+  assert.equal((await webhook('evt_received_02&33', 'PAYMENT_RECEIVED')).status, 200);
+  await drainAsaas(env, null, undefined, gateway);
+  const report = await (await internal('/sales?store=' + store)).json();
+  assert.equal(report.paid, 1);
+  assert.equal(report.gross, 9995);
+  assert.equal(report.net, 8942);
+  assert.equal(report.orders[0].campaignId, null);
+  const before = await env.DB.prepare('SELECT body FROM verdefy_sales').first();
+  assert.doesNotMatch(before.body, /private fixture|never persisted/);
+  status = 'REFUNDED';
+  assert.equal((await webhook('evt_refunded_03', 'PAYMENT_REFUNDED')).status, 200);
+  await drainAsaas(env, null, undefined, gateway);
+  assert.equal((await (await internal('/sales?store=' + store)).json()).paid, 0);
+  assert.equal(calls, 4);
 });
