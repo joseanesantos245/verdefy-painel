@@ -7,5 +7,10 @@
   "vars": {
     "CUSTOMER_ORIGIN": "https://conta.example.invalid",
     "AUTH_URL": "https://project-ref.supabase.co"
+  },
+  "assets": {
+    "directory": "../../dist",
+    "binding": "ASSETS",
+    "run_worker_first": true
   }
 }

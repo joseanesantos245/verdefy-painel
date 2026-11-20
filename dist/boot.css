@@ -1,0 +1,23 @@
+/* First-paint cover; uses the existing logo and theme, without remote assets. */
+.boot-loader{display:none}
+html.app-booting{overflow:hidden}
+html.app-booting body>header,html.app-booting body>.shell{visibility:hidden}
+html.app-booting .boot-loader,.boot-loader.is-leaving{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#080a09;color:#eff8f3;opacity:1;transition:opacity .22s ease;isolation:isolate}
+html[data-theme=light] .boot-loader{background:#f1f5f1;color:#17392a}
+.boot-loader:before{content:'';position:absolute;width:min(620px,100vw);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#12b97b12,transparent 66%);pointer-events:none}
+.boot-content{position:relative;display:flex;align-items:center;flex-direction:column;padding:28px;text-align:center;font-family:Arial,sans-serif}
+.boot-emblem{position:relative;display:grid;place-items:center;width:124px;height:124px;margin-bottom:26px}
+.boot-orbit{position:absolute;inset:0;border:1px solid #27ce9526;border-radius:50%}
+.boot-orbit:after{content:'';position:absolute;inset:-1px;border:2px solid transparent;border-top-color:#28d49b;border-right-color:#28d49b44;border-radius:50%;animation:boot-spin 1.7s linear infinite}
+.boot-tile{position:relative;display:grid;place-items:center;width:88px;height:88px;border:1px solid #6bdbac40;border-radius:25px;background:linear-gradient(145deg,#1e3028,#0b1711);box-shadow:0 16px 35px #0002,inset 0 1px 0 #c9ffe71f;animation:boot-breathe 2s ease-in-out infinite}
+.boot-tile img{display:block;width:58px;height:58px}
+.boot-wordmark{font-size:29px;line-height:1.2;letter-spacing:-1px;font-weight:700}
+.boot-status{margin-top:12px;font-size:13px;line-height:1.5;color:#adbbb3;max-width:270px}
+html[data-theme=light] .boot-status{color:#63796b}
+.boot-track{display:block;position:relative;overflow:hidden;width:104px;height:3px;margin-top:27px;border-radius:3px;background:#7eab951f}
+.boot-track>span{position:absolute;inset:0;width:45%;border-radius:inherit;background:linear-gradient(90deg,#087f53,#55deb0);animation:boot-progress 1.5s ease-in-out infinite}
+.boot-loader.is-leaving{opacity:0;pointer-events:none}
+@keyframes boot-spin{to{transform:rotate(360deg)}}
+@keyframes boot-breathe{50%{transform:translateY(-3px);box-shadow:0 20px 42px #087f532b,inset 0 1px 0 #c9ffe72a}}
+@keyframes boot-progress{from{transform:translateX(-110%)}to{transform:translateX(330%)}}
+@media(prefers-reduced-motion:reduce){.boot-loader,.boot-tile,.boot-orbit:after,.boot-track>span{animation:none!important;transition:none!important}.boot-track>span{width:100%}}

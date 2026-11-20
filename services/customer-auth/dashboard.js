@@ -36,14 +36,20 @@ const copyField = (label, text) => '<div><label>' + label + '<textarea rows="2" 
 
 export async function customerDashboard(env, user, profile, url, form, render, token) {
   const name = typeof profile.name === 'string' ? profile.name.slice(0, 80) : '';
-  const nav = '<nav aria-label="Painel">' + navigation.map(([href, label, icon]) =>
-    '<a href="' + href + '"' + (url.pathname + url.search === href || !href.includes('?') && href !== '/conta/meta' && url.pathname === href ? ' aria-current="page"' : '') +
-    '><span aria-hidden="true">' + icon + '</span>' + label + '</a>').join('') + '</nav>';
-  const page = (title, content, status = 200) => render(title,
-    '<aside class="workspace-nav"><a class="brand" href="/conta">' + logo + '<strong>Verdefy</strong></a>' + nav + logout + '</aside>' +
-    '<section class="workspace"><header class="workspace-header"><h1>' + escape(title) + '</h1>' +
-    '<a class="account-link" href="/conta/perfil"><span>🇧🇷 PT-BR</span><strong>' + escape(name || 'Meu painel') + '</strong></a></header>' +
-    content + '</section>', status, true);
+  const originalNavigation=[
+    ['overview','Resumo','◫'],['explorer','Campanhas','▤'],['orders','Pedidos','▣'],
+    ['campaigns','Meta Ads','⚑'],['settings','Integrações','⚙'],['utms','UTMs','↗'],['fees','Taxas','%']
+  ];
+  const nav='<nav aria-label="Menu principal">'+originalNavigation.map(([view,label,icon])=>
+    '<a href="/conta?view='+view+'"><span class="nav-icon">'+icon+'</span><span class="nav-text">'+label+'</span></a>').join('')+'</nav>';
+  const initials=(name||'Meu painel').split(/\s+/).slice(0,2).map(value=>value[0]).join('').toUpperCase();
+  const page=(title,content,status=200)=>render(title,
+    '<header><div class="dashboard-heading">'+escape(title)+'</div><div class="account-box">'+
+    '<span class="header-locale"><img class="lang-flag-img" src="/icons/flag-br.svg" alt="Brasil"> PT-BR</span>'+
+    '<a class="profile-button" href="/conta/perfil"><span class="profile-copy"><strong>'+escape(name||'Meu painel')+'</strong><small>Usuário</small></span><span class="profile-avatar">'+escape(initials)+'</span></a></div></header>'+
+    '<div class="shell"><aside class="pinned"><div class="sidebar-brand-row"><a class="brand" href="/conta">'+
+    '<img class="brand-mark" src="/icons/verdefy-mark.svg" alt=""><strong class="brand-word">Verdefy</strong></a></div>'+nav+'</aside>'+
+    '<main><article class="panel customer-form"><h1>'+escape(title)+'</h1>'+content+logout+'</article></main></div>',status,true);
   if (url.pathname === '/conta/utms') return page('UTMs', '<section class="empty-panel"><p>Use o ID da campanha para atribuir os pedidos à campanha certa.</p>' +
     copyField('Parâmetros Meta Ads', 'utm_source=facebook&utm_medium=paid&utm_id={{campaign.id}}&utm_campaign={{campaign.name}}&utm_term={{adset.id}}&utm_content={{ad.id}}') + '</section>');
   const storeId = url.searchParams.get('store') || '';

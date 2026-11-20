@@ -1,9 +1,10 @@
+import {customerPanel} from './panel.js';
 import { initSales, validateSale } from '../sales/order-storage.js';
 import { publicTracking } from '../sales/public-tracking.js';
 import { drainCapi } from '../sales/capi.js';
 import { initIntegrations, tokenHash } from '../sales/schema.js';
 import { drainPush } from '../sales/push.js';
-import { customerCapi, metaOperation } from './meta.js';
+import { customerCapi, metaOperation, panelMeta } from './meta.js';
 import { manageCustomerPush } from './push.js';
 import { readJson, recordReceipt, persistReceipt } from './receipt.js';
 import { asaasConfigured, drainAsaas, receiveAsaas } from './asaas.js';
@@ -166,6 +167,16 @@ export default {
         return data ? await manageCustomerPush(env, data) : message(400, 'Assinatura inválida.');
       }
       await initialize(env.DB);
+      if (url.pathname.startsWith('/api/')) {
+        const status = await panelMeta(new Request('https://meta.internal/api/central-meta/status'),env);
+        const state = await status.json();
+        const customerName = request.headers.get('X-Verdefy-Name') || '';
+        return await customerPanel(request,{
+          ...env,CENTRAL_DB:env.DB,ADMIN_EMAIL:env.CUSTOMER_OWNER,CUSTOMER_NAME:customerName,
+          CUSTOMER_STORES:await stores(env.DB),CUSTOMER_META_CONNECTED:state.connected===true,
+          META_CONNECTOR:{fetch:query=>panelMeta(query,env)}
+        });
+      }
       if (url.pathname === '/meta' && request.method === 'GET' ||
           /^\/meta\/(?:start|callback|disconnect|select-account|select-pixel|test-pixel|pause-pixel|campaign-update)$/.test(url.pathname) && request.method === 'POST') {
         const payload = request.method === 'POST' ? await readJson(request, 4096).catch(() => null) : {};

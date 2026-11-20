@@ -5,3 +5,5 @@ Portal com Supabase Auth e instalações individuais em Workers com D1 exclusivo
 Use Node 24 e execute `npm ci`, `npm test`, `npm run test:integrations` e `npm run check`. Os testes simulam Supabase, Meta e os eventos de pagamento. A configuração de produção e os segredos ficam na Cloudflare. O arquivo de exemplo da instalação tem placeholders.
 
 [Instalação, serviços e rollback](docs/28-PLATAFORMA-INDEPENDENTE.md)
+
+[Interface oficial, APIs individuais e validação](docs/29-PARIDADE-DO-PAINEL.md)

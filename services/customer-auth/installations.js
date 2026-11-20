@@ -12,7 +12,7 @@ export async function installationRequest(env, user, path, payload, session) {
   if (!installation) return null;
   return installation.fetch(new Request('https://installation.internal' + path, {
     method: payload === undefined ? 'GET' : 'POST',
-    headers: { 'X-Verdefy-Customer': user.id, 'Content-Type': 'application/json', ...(session ? { 'X-Verdefy-Session': session } : {}) },
+    headers: { 'X-Verdefy-Customer': user.id, 'Content-Type': 'application/json', Origin:'https://installation.internal', ...(session ? { 'X-Verdefy-Session': session } : {}) },
     body: payload === undefined ? undefined : JSON.stringify(payload),
   }));
 }

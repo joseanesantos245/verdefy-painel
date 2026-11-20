@@ -1,3 +1,4 @@
+import { centralMeta } from '../meta/src/customer-central-meta.js';
 import { tokenHash } from '../sales/schema.js';
 import { initCapi, pauseDestination } from '../sales/capi.js';
 import { capiResult } from '../meta/capi-result.js';
@@ -257,4 +258,30 @@ export function customerCapi(env, transport = fetch) {
       }));
     },
   };
+}
+
+// Called only after the private installation entry point has checked its owner.
+export async function panelMeta(request, env, transport = fetch) {
+  await initialize(env.DB);
+  const current = configured(env) ? await connection(env, transport) : null;
+  const url = new URL(request.url), kind = url.pathname.split('/').pop();
+  if (!current) {
+    if (kind === 'status') return json({connected:false,configured:configured(env)});
+    if (['accounts','businesses'].includes(kind)) return json({data:[]});
+    return failure('Conecte a Meta em Integrações.', 409);
+  }
+  const allowed = await accounts(current.graph);
+  const account = url.searchParams.get('account');
+  if (account && !allowed.some(row => row.id === account)) return failure('Conta não autorizada.',403);
+  if (request.method === 'POST') {
+    if (env.META_CAMPAIGN_WRITES !== 'true') return failure('Edição indisponível nesta instalação.',403);
+    const data = await request.clone().json().catch(()=>null);
+    if (!data || !allowed.some(row=>row.id===data.accountId)) return failure('Conta não autorizada.',403);
+  }
+  const result=await centralMeta(request,{...env,CENTRAL_ORIGIN:env.PORTAL_ORIGIN,CENTRAL_ADMIN_EMAIL:env.CUSTOMER_OWNER},
+    async()=>({...current,source:'general'}));
+  if(env.META_CAMPAIGN_WRITES!=='true'&&['permissions','campaign-detail'].includes(kind)){
+    const data=await result.json();return json({...data,canManage:false},result.status);
+  }
+  return result;
 }

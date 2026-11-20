@@ -1,3 +1,4 @@
+import {panelApi,panelDocument} from './panel.js';
 import { customerDashboard } from './dashboard.js';
 import { publicInstallation } from './installations.js';
 import { notificationAsset, notificationsApi } from './notifications.js';
@@ -27,10 +28,13 @@ const forms = {
   '/redefinir-senha': [email + code + password(true), 'Salvar nova senha', '<a href="/recuperar-senha">Pedir outro código</a>'],
 };
 function render(title, content, status = 200, dashboard = false) {
+  if(dashboard)return new Response('<!doctype html><html lang="pt-BR" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' | Verdefy</title>'+
+    '<link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/dashboard-theme.css"><link rel="stylesheet" href="/modern.css"><link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="/customer-setup.css"><script src="/theme-init.js"></script><script src="/assets/customer.js" defer></script></head><body class="sidebar-fixed">'+content+'</body></html>',
+    {status,headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
+
   return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | Verdefy</title><style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at top right,#285445,#10241d 70%);color:#f4fff9;font:16px system-ui}main{background:#1b342b;border:1px solid #426459;border-radius:22px;padding:clamp(23px,6vw,42px);width:min(100%,440px);box-shadow:0 25px 70px #091c14a0}strong{color:#8ceac5}h1{font-size:clamp(25px,7vw,34px);margin:.5em 0}label{display:grid;gap:6px;margin:16px 0}input,select,button{width:100%;padding:12px;border-radius:8px;font:inherit}input,select{background:#10291f;border:1px solid #607e72;color:#fff}button{background:#81e6bc;color:#0c2a1e;font-weight:700;border:0;cursor:pointer}a{color:#a8f0d2}nav{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-top:22px;font-size:14px}p{line-height:1.45;color:#d1e8de}form+form{margin-top:12px}form+form button{background:#24483a;border:1px solid #668d7c;color:white}:focus-visible{outline:2px solid #adf3d7;outline-offset:3px}
-${dashboard ? 'main{width:min(100%,860px)}textarea{width:100%;min-height:54px;padding:10px;background:#10291f;color:#fff;border:1px solid #607e72;border-radius:8px}details{margin:16px 0;padding:12px;border:1px solid #607e72;border-radius:8px}summary{cursor:pointer}form button+button{margin-top:8px}.check{display:flex;align-items:flex-start}.check input{width:auto}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #607e72}body.customer-dashboard{display:block;padding:0;background:#0b0e0d}.customer-dashboard main{display:grid;grid-template-columns:220px minmax(0,1fr);width:100%;min-height:100vh;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}.workspace-nav{padding:32px 22px;background:#0c100f;border-right:1px solid #385749}.workspace-nav nav{display:grid;gap:6px}.workspace-nav nav a{padding:10px 8px;text-decoration:none;border-radius:8px}.workspace-nav nav a:hover{background:#23463a}.workspace-nav form{margin-top:30px}.workspace-nav button{background:#274638;color:#f4fff9}.workspace{padding:16px clamp(12px,2vw,28px);width:100%;max-width:none;margin:0}.workspace h1{margin-top:0}.empty-panel{margin-top:24px;padding:26px;border:1px solid #426459;border-radius:16px;background:#1b342b}.start-link{display:inline-block;background:#81e6bc;color:#0c2a1e;font-weight:700;text-decoration:none;border-radius:8px;padding:12px 18px}.workspace form:not(:first-child){max-width:520px}.brand{display:flex;align-items:center;gap:9px;color:#eff5f1;text-decoration:none;font-size:23px;letter-spacing:-.04em}.brand strong{color:inherit}.workspace-header,.summary-controls,.metric,.funnel{background:linear-gradient(120deg,#1c211f,#171b19);border:1px solid #373e3a;border-radius:13px}.workspace-header,.summary-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 20px}.workspace-header h1{font-size:21px;margin:0}.account-link{display:flex;gap:22px;align-items:center;text-decoration:none;color:#eff5f1}.account-link span{font-size:12px}.summary-controls{margin:24px 0 20px}.summary-controls form{display:flex;align-items:end;gap:10px;padding:0 20px 14px}.summary-controls form label{flex:1;margin:0}.summary-controls form button{width:auto}.workspace-nav{padding:24px 10px}.workspace-nav .brand{padding:0 10px}.workspace-nav nav a{display:flex;gap:16px;align-items:center;color:#b9c5be;padding:12px 17px;font-size:14px}.workspace-nav nav a[aria-current=page]{background:#08734f;color:#fff}.workspace-nav nav span{width:18px;font-size:17px}.metrics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.metric{min-height:120px;padding:20px}.metric:first-child{border-top:2px solid #48e3b1}.metric h2,.funnel-stages{font-size:13px;margin:0 0 15px}.metric strong{font-size:25px;color:#f3f6f4}.funnel{margin-top:16px;padding:20px}.funnel h2{font-size:17px}.funnel-stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));text-align:center;color:#b9c5be}.funnel-stages div{padding:12px 4px;border-left:1px solid #373e3a}.funnel-stages strong{display:block;margin-top:22px;color:#eaf4ee}.setup{margin-top:15px}.secondary-link{display:inline-block;padding:10px}.start-link{background:#087e56;color:#fff}.welcome{margin:0}.workspace-header strong{overflow-wrap:anywhere}@media(max-width:1000px){.metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:680px){.customer-dashboard main{display:block}.workspace-nav{padding:16px;border-right:0;border-bottom:1px solid #385749}.workspace-nav nav{display:flex;margin-top:8px;gap:4px}.workspace-nav form{margin-top:8px}.workspace-nav button{width:auto;padding:8px 12px}}' : ''}
-</style>${dashboard ? '<link rel="manifest" href="/manifest.webmanifest"><script src="/assets/customer.js" defer></script>' : ''}</head><body${dashboard ? ' class="customer-dashboard"' : ''}><main>${dashboard ? content : '<strong>Verdefy</strong><h1>' + title + '</h1>' + content}</main></body></html>`, {
+</style></head><body><main><strong>Verdefy</strong><h1>${title}</h1>${content}</main></body></html>`, {
     status, headers: {...headers, 'Content-Type': 'text/html; charset=utf-8'},
   });
 }
@@ -88,7 +92,7 @@ async function formData(request) {
 }
 async function handle(request, env, transport) {
   const url = new URL(request.url);
-  const path = url.pathname === '/' ? '/login' : url.pathname;
+  const path = url.pathname === '/' ? '/conta' : url.pathname;
   const asset = notificationAsset(path, request, env, headers);
   if (asset) return asset;
   if (path === '/assets/customer.js' && request.method === 'GET') return new Response(`
@@ -108,11 +112,14 @@ async function handle(request, env, transport) {
   `, { headers: { ...headers, 'Content-Type': 'application/javascript; charset=utf-8' } });
   if (path.startsWith('/r/')) return await publicInstallation(request, env, url) || new Response('Not found', { status: 404, headers });
   const pushApi = path === '/api/customer-notifications';
-  const dashboard = ['/conta','/conta/pedidos','/conta/utms','/conta/lojas','/conta/meta','/conta/meta/callback','/conta/notificacoes','/conta/perfil'].includes(path) || pushApi;
+  const panelEndpoint = path.startsWith('/api/') && !pushApi;
+  const panelAsset = /^\/(?:[\w-]+\.(?:js|css)|modules\/[\w-]+\.js|icons\/[\w.-]+|fonts\/[\w.-]+)$/.test(path);
+  const panelView = ['/conta','/pedidos','/campanhas','/entregas','/configuracoes'].includes(path);
+  const dashboard = ['/conta','/conta/pedidos','/conta/utms','/conta/lojas','/conta/meta','/conta/meta/callback','/conta/notificacoes','/conta/perfil'].includes(path) || pushApi || panelEndpoint || panelAsset || panelView;
   if (!Object.hasOwn(routes, path) && !dashboard && !['/boas-vindas','/sair'].includes(path))
     return render('Página não encontrada', '<a href="/login">Voltar para o login</a>', 404);
   if (request.method === 'POST' && (request.headers.get('Origin') !== url.origin ||
-    request.headers.get('Content-Type')?.split(';')[0] !== (pushApi ? 'application/json' : 'application/x-www-form-urlencoded')))
+    request.headers.get('Content-Type')?.split(';')[0] !== (pushApi || panelEndpoint ? 'application/json' : 'application/x-www-form-urlencoded')))
     return render('Solicitação inválida', '', 403);
   const emailDelivery = env.AUTH_EMAIL_DELIVERY === 'true';
   if (!emailDelivery && ['/confirmar-email','/recuperar-senha','/redefinir-senha'].includes(path))
@@ -122,12 +129,24 @@ async function handle(request, env, transport) {
     return render('Acesso indisponível', '<p>A autenticação ainda precisa ser configurada.</p>', 503);
   const auth = provider(env, transport);
   if ((dashboard || path === '/boas-vindas') &&
-      (request.method === 'GET' || ((pushApi || ['/boas-vindas', '/conta/lojas','/conta/meta'].includes(path)) && request.method === 'POST'))) {
+      (request.method === 'GET' || ((pushApi || panelEndpoint || ['/boas-vindas', '/conta/lojas','/conta/meta'].includes(path)) && request.method === 'POST'))) {
     const token = readCookie(request, accessCookie);
-    if (!validToken(token)) return pushApi ? Response.json({ message: 'Entre no painel.' }, { status: 401, headers }) : redirect('/login');
+    if (!validToken(token)) return pushApi || panelEndpoint ? Response.json({ message: 'Entre no painel.' }, { status: 401, headers }) : redirect('/login');
     const result = await auth('user', 'GET', undefined, token);
     if (!result.ok || !result.data.id || !result.data.email_confirmed_at)
-      return pushApi ? Response.json({ message: 'Entre no painel.' }, { status: 401, headers }) : redirect('/login', expired(accessCookie));
+      return pushApi || panelEndpoint ? Response.json({ message: 'Entre no painel.' }, { status: 401, headers }) : redirect('/login', expired(accessCookie));
+    if(path==='/api/customer-profile'&&request.method==='POST'){
+      const text=await request.text();
+      if(text.length>1024)return Response.json({message:'Nome inválido.'},{status:413,headers});
+      const input=JSON.parse(text),name=typeof input.name==='string'?input.name.trim():'';
+      if(!name||name.length>60)return Response.json({message:'Informe seu nome.'},{status:400,headers});
+      const metadata=result.data.user_metadata||{};
+      const saved=await auth('user','PUT',{data:{...metadata,verdefy_profile:{...metadata.verdefy_profile,name}}},token);
+      return Response.json({ok:saved.ok},{status:saved.ok?200:503,headers});
+    }
+    if(panelEndpoint)return panelApi(request,env,result.data);
+    if(panelAsset)return env.ASSETS.fetch(request);
+    if(panelView && env.ASSETS)return panelDocument(request,env,result.data);
     const profile = result.data.user_metadata?.verdefy_profile ?? {};
     if (path === '/boas-vindas') return redirect('/conta');
     if (pushApi) return notificationsApi(request, env, result.data);

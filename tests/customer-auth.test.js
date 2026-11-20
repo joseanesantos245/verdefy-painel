@@ -19,7 +19,7 @@ test('customer pages provide signup, login and recovery; admin routes stay separ
   assert.equal((await call('/google/callback')).status, 404);
   assert.match(await (await call('/cadastro')).text(), /new-password/);
   assert.match(await (await call('/redefinir-senha')).text(), /one-time-code/);
-  assert.equal((await call('/api/dashboard')).status, 404);
+  assert.equal((await call('/api/dashboard')).status, 401);
   assert.equal((await call('/conta', null, 'verdefy_session=admin')).headers.get('Location'), '/login');
   assert.equal((await customerAuth(request('/login', fields, '', 'https://foreign.invalid'), env)).status, 403);
   assert.equal((await call('/cadastro')).headers.get('Referrer-Policy'), 'same-origin');
