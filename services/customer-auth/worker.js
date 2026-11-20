@@ -1,0 +1,206 @@
+import { customerDashboard } from './dashboard.js';
+import { publicInstallation } from './installations.js';
+
+const routes = {
+  '/login': 'Entrar no Verdefy',
+  '/cadastro': 'Criar sua conta',
+  '/confirmar-email': 'Confirmar e-mail',
+  '/recuperar-senha': 'Recuperar senha',
+  '/redefinir-senha': 'Redefinir senha',
+};
+const headers = {
+  'Cache-Control': 'no-store',
+  'Referrer-Policy': 'no-referrer',
+  'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'self' https://www.facebook.com; frame-ancestors 'none'; base-uri 'none'",
+};
+const email = '<label>E-mail<input type="email" name="email" autocomplete="email" maxlength="254" required></label>';
+const password = (newPassword = false) => '<label>Senha<input type="password" name="password" required maxlength="128" ' +
+  (newPassword ? 'minlength="12" autocomplete="new-password"' : 'autocomplete="current-password"') + '></label>';
+const code = '<label>Código do e-mail<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" required></label>';
+const forms = {
+  '/login': [email + password(), 'Entrar', '<a href="/recuperar-senha">Esqueci minha senha</a><a href="/cadastro">Criar conta</a>'],
+  '/cadastro': [email + password(true), 'Criar conta', '<a href="/confirmar-email">Já tenho um código</a><a href="/login">Voltar para o login</a>'],
+  '/confirmar-email': [email + code, 'Confirmar e-mail', '<a href="/login">Voltar para o login</a>'],
+  '/recuperar-senha': [email, 'Enviar código', '<a href="/redefinir-senha">Já tenho um código</a><a href="/login">Voltar para o login</a>'],
+  '/redefinir-senha': [email + code + password(true), 'Salvar nova senha', '<a href="/recuperar-senha">Pedir outro código</a>'],
+};
+function render(title, content, status = 200, dashboard = false) {
+  return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | Verdefy</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at top right,#285445,#10241d 70%);color:#f4fff9;font:16px system-ui}main{background:#1b342b;border:1px solid #426459;border-radius:22px;padding:clamp(23px,6vw,42px);width:min(100%,440px);box-shadow:0 25px 70px #091c14a0}strong{color:#8ceac5}h1{font-size:clamp(25px,7vw,34px);margin:.5em 0}label{display:grid;gap:6px;margin:16px 0}input,select,button{width:100%;padding:12px;border-radius:8px;font:inherit}input,select{background:#10291f;border:1px solid #607e72;color:#fff}button{background:#81e6bc;color:#0c2a1e;font-weight:700;border:0;cursor:pointer}a{color:#a8f0d2}nav{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-top:22px;font-size:14px}p{line-height:1.45;color:#d1e8de}form+form{margin-top:12px}form+form button{background:#24483a;border:1px solid #668d7c;color:white}:focus-visible{outline:2px solid #adf3d7;outline-offset:3px}
+${dashboard ? 'main{width:min(100%,860px)}textarea{width:100%;min-height:54px;padding:10px;background:#10291f;color:#fff;border:1px solid #607e72;border-radius:8px}details{margin:16px 0;padding:12px;border:1px solid #607e72;border-radius:8px}summary{cursor:pointer}form button+button{margin-top:8px}.check{display:flex;align-items:flex-start}.check input{width:auto}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #607e72}main>form:last-child{margin-top:24px}' : ''}
+</style>${dashboard ? '<script src="/assets/customer.js" defer></script>' : ''}</head><body><main><strong>Verdefy</strong><h1>${title}</h1>${content}</main></body></html>`, {
+    status, headers: {...headers, 'Content-Type': 'text/html; charset=utf-8'},
+  });
+}
+function page(path, message = '', status = 200, emailDelivery = false) {
+  const [fields, submit, links] = forms[path];
+  return render(routes[path], (message ? `<p role="status">${message}</p>` : '') +
+    `<form method="post" action="${path}">${fields}<button>${submit}</button></form><nav>${emailDelivery ? links : path === '/login' ? '<a href="/cadastro">Criar conta</a>' : '<a href="/login">Voltar para o login</a>'}</nav>`, status);
+}
+const expired = name => cookie(name, '', 0);
+function cookie(name, value, age) {
+  return `${name}=${value}; Path=/; Max-Age=${age}; Secure; HttpOnly; SameSite=Lax`;
+}
+function readCookie(request, name) {
+  return (request.headers.get('Cookie') || '').split(';').map(value => value.trim())
+    .find(value => value.startsWith(name + '='))?.slice(name.length + 1) || '';
+}
+function redirect(location, ...cookies) {
+  const result = new Response(null, {status: 303, headers: {...headers, Location: location}});
+  for (const value of cookies) result.headers.append('Set-Cookie', value);
+  return result;
+}
+const accessCookie = '__Host-verdefy-customer';
+function provider(env, transport) {
+  return async (path, method = 'GET', body, token) => {
+    const response = await transport(env.AUTH_URL + '/auth/v1/' + path, {
+      method,
+      headers: {apikey: env.AUTH_PUBLISHABLE_KEY, 'Content-Type':'application/json',
+        ...(token ? {Authorization: 'Bearer ' + token} : {})},
+      body: body === undefined ? undefined : JSON.stringify(body),
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
+    });
+    return {ok: response.ok, status: response.status, data: await response.json().catch(() => ({}))};
+  };
+}
+const validToken = token => typeof token === 'string' && /^[\w.-]{20,3800}$/.test(token);
+function session(result, path = '/conta') {
+  const token = result.data.access_token;
+  if (!result.ok || !validToken(token) || !result.data.user?.email_confirmed_at)
+    return page('/login', 'Confira o e-mail, a senha e a confirmação da conta.', 401);
+  return redirect(path, cookie(accessCookie, token, 3600));
+}
+const sources = ['Instagram', 'YouTube', 'Busca no Google', 'Indicação', 'Outro'];
+const revenues = ['Ainda não faturo', 'Até R$ 5 mil', 'De R$ 5 mil a R$ 20 mil', 'De R$ 20 mil a R$ 100 mil', 'Acima de R$ 100 mil'];
+const options = values => '<option value="">Prefiro não informar</option>' + values.map(value => '<option>' + value + '</option>').join('');
+function welcome(message = '', status = 200) {
+  return render('Vamos conhecer você?', (message ? '<p role="status">' + message + '</p>' : '') +
+    '<p>Três perguntas rápidas para conhecer sua operação.</p><form method="post" action="/boas-vindas">' +
+    '<label>Como podemos chamar você?<input name="name" maxlength="80" autocomplete="given-name"></label>' +
+    '<label>Como você conheceu o Verdefy?<select name="source">' + options(sources) + '</select></label>' +
+    '<label>Qual é seu faturamento mensal?<select name="revenue">' + options(revenues) + '</select></label>' +
+    '<button>Ir para meu dashboard</button></form>' +
+    '<form method="post" action="/boas-vindas"><input type="hidden" name="skip" value="1"><button>Pular por agora</button></form>', status);
+}
+async function formData(request) {
+  const reader = request.body?.getReader();
+  if (!reader) return new URLSearchParams();
+  const decoder = new TextDecoder();
+  let size = 0, text = '';
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (done) return new URLSearchParams(text + decoder.decode());
+    size += value.byteLength;
+    if (size > 4096) { await reader.cancel(); return null; }
+    text += decoder.decode(value, {stream:true});
+  }
+}
+async function handle(request, env, transport) {
+  const url = new URL(request.url);
+  const path = url.pathname === '/' ? '/login' : url.pathname;
+  if (path === '/assets/customer.js' && request.method === 'GET') return new Response(`
+    document.addEventListener('click', async event => {
+      const button = event.target.closest('[data-copy]');
+      if (!button) return;
+      const field = button.parentElement.querySelector('textarea');
+      try {
+        await navigator.clipboard.writeText(field.value);
+        button.textContent = 'Copiado';
+      } catch {
+        field.focus();
+        field.select();
+        button.textContent = 'Pressione Ctrl+C';
+      }
+    });
+  `, { headers: { ...headers, 'Content-Type': 'application/javascript; charset=utf-8' } });
+  if (path.startsWith('/r/')) return await publicInstallation(request, env, url) || new Response('Not found', { status: 404, headers });
+  const dashboard = ['/conta','/conta/lojas','/conta/meta','/conta/meta/callback'].includes(path);
+  if (!Object.hasOwn(routes, path) && !dashboard && !['/boas-vindas','/sair'].includes(path))
+    return render('Página não encontrada', '<a href="/login">Voltar para o login</a>', 404);
+  if (request.method === 'POST' && (request.headers.get('Origin') !== url.origin ||
+    request.headers.get('Content-Type')?.split(';')[0] !== 'application/x-www-form-urlencoded'))
+    return render('Solicitação inválida', '', 403);
+  const emailDelivery = env.AUTH_EMAIL_DELIVERY === 'true';
+  if (!emailDelivery && ['/confirmar-email','/recuperar-senha','/redefinir-senha'].includes(path))
+    return render('Envio de e-mail indisponível', '<a href="/login">Voltar para o login</a>', 503);
+  if (request.method === 'GET' && Object.hasOwn(routes,path)) return page(path, '', 200, emailDelivery);
+  if (!env.AUTH_URL || !env.AUTH_PUBLISHABLE_KEY || url.origin !== env.CUSTOMER_ORIGIN)
+    return render('Acesso indisponível', '<p>A autenticação ainda precisa ser configurada.</p>', 503);
+  const auth = provider(env, transport);
+  if ((dashboard || path === '/boas-vindas') &&
+      (request.method === 'GET' || (['/boas-vindas', '/conta/lojas','/conta/meta'].includes(path) && request.method === 'POST'))) {
+    const token = readCookie(request, accessCookie);
+    if (!validToken(token)) return redirect('/login');
+    const result = await auth('user', 'GET', undefined, token);
+    if (!result.ok || !result.data.id || !result.data.email_confirmed_at) return redirect('/login', expired(accessCookie));
+    const profile = result.data.user_metadata?.verdefy_profile;
+    if (path === '/boas-vindas' && request.method === 'POST') {
+      const form = await formData(request);
+      if (!form) return welcome('O formulário excede o tamanho permitido.', 413);
+      const skip = form.get('skip') === '1';
+      const name = skip ? '' : (form.get('name') || '').trim();
+      const source = skip ? '' : (form.get('source') || '');
+      const revenue = skip ? '' : (form.get('revenue') || '');
+      if (name.length > 80 || (source && !sources.includes(source)) || (revenue && !revenues.includes(revenue)))
+        return welcome('Confira as respostas e tente de novo.', 400);
+      const saved = await auth('user', 'PUT', {data:{verdefy_profile:{completed:true,name,source,revenue}}}, token);
+      return saved.ok ? redirect('/conta') : welcome('Não foi possível salvar. Tente de novo.', 503);
+    }
+    if (path === '/boas-vindas') return profile?.completed === true ? redirect('/conta') : welcome();
+    if (profile?.completed !== true) return redirect('/boas-vindas');
+    const form = request.method === 'POST' ? await formData(request) : undefined;
+    if (form === null) return render('Solicitação grande demais', '', 413);
+    return customerDashboard(env, result.data, profile, url, form, render, token);
+  }
+  if (path === '/sair' && request.method === 'POST') {
+    const token = readCookie(request, accessCookie);
+    if (validToken(token)) await auth('logout?scope=local', 'POST', undefined, token).catch(() => {});
+    return redirect('/login', expired(accessCookie));
+  }
+  if (request.method !== 'POST' || !Object.hasOwn(routes,path))
+    return render('Método indisponível', '<a href="/login">Voltar para o login</a>', 405);
+  const form = await formData(request);
+  if (!form) return page(path, 'Formulário excede o tamanho permitido.', 413);
+  const email = (form.get('email') || '').trim().toLowerCase();
+  const password = form.get('password') || '';
+  const token = form.get('code') || '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
+      password.length > 128 || (['/cadastro','/redefinir-senha'].includes(path) && password.length < 12) ||
+      (['/confirmar-email','/redefinir-senha'].includes(path) && !/^\d{6,10}$/.test(token)))
+    return page(path, 'Confira os campos e tente novamente.', 400);
+  if (path === '/login') return session(await auth('token?grant_type=password', 'POST', {email,password}));
+  if (path === '/cadastro') {
+    const result = await auth('signup', 'POST', {email,password});
+    if (result.status === 429) return page(path, 'Aguarde alguns minutos para tentar novamente.', 429);
+    if (!result.ok && result.data.code !== 'user_already_exists' && result.data.error_code !== 'user_already_exists')
+      return page(path, 'Não foi possível concluir o cadastro. Confira os dados e tente novamente.', 400);
+    if (!emailDelivery) {
+      if (result.ok && validToken(result.data.access_token)) return session(result, '/boas-vindas');
+      if (result.ok) return page(path, 'A criação de sessão está indisponível. Tente mais tarde.', 503);
+      return page('/login', 'Se você já tem conta, entre com sua senha.', 400);
+    }
+    return page('/confirmar-email', 'Se o cadastro puder ser confirmado, você receberá um código.');
+  }
+  if (path === '/confirmar-email') return session(await auth('verify', 'POST', {email,token,type:'signup'}));
+  if (path === '/recuperar-senha') {
+    const result = await auth('recover', 'POST', {email});
+    if (result.status >= 500) return page(path, 'A recuperação está temporariamente indisponível.', 503);
+    return page('/redefinir-senha', 'Se houver uma conta para esse e-mail, você receberá um código.');
+  }
+  const verification = await auth('verify', 'POST', {email,token,type:'recovery'});
+  if (!verification.ok || !validToken(verification.data.access_token)) return page(path, 'Código inválido ou expirado. Solicite um novo.', 400);
+  const recoveryToken = verification.data.access_token;
+  const result = await auth('user', 'PUT', {password}, recoveryToken);
+  await auth('logout?scope=global', 'POST', undefined, recoveryToken).catch(() => {});
+  if (!result.ok) return page('/recuperar-senha', 'A senha não foi alterada. Solicite um novo código.', 400);
+  const response = page('/login', 'Senha redefinida. Entre com a nova senha.');
+  response.headers.append('Set-Cookie', expired(accessCookie));
+  return response;
+}
+export function customerAuth(request, env, transport = fetch) {
+  return handle(request, env, transport).catch(() =>
+    render('Acesso temporariamente indisponível', '<a href="/login">Voltar para o login</a>', 503));
+}
+export default {fetch: (request, env) => customerAuth(request, env)};

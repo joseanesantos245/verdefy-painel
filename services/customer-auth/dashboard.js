@@ -1,0 +1,78 @@
+import { installationRequest } from './installations.js';
+import { metaPage } from './meta-page.js';
+
+const dates = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Fortaleza' });
+const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const states = { pending: 'Pix gerado', paid: 'Venda aprovada', expired: 'Pix expirado', refunded: 'Estornado',
+  invalid: 'Evento rejeitado. Confira a confirmação do gateway e o contrato JSON.',
+  refund_without_paid_record: 'Estorno sem pagamento registrado. Inclua paidAt.' };
+const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const formatDate = at => at ? dates.format(at) : 'Aguardando';
+const logout = '<form method="post" action="/sair"><button>Sair</button></form>';
+const links = '<nav aria-label="Painel"><a href="/conta">Resumo</a><a href="/conta/lojas">Conectar loja</a><a href="/conta/meta">Conectar Meta</a></nav>';
+const copyField = (label, text) => '<div><label>' + label + '<textarea rows="2" readonly spellcheck="false">' +
+  escape(text) + '</textarea></label><button type="button" data-copy>Copiar ' + label.toLowerCase() + '</button></div>';
+
+export async function customerDashboard(env, user, profile, url, form, render, token) {
+  const page = (title, content, status = 200) =>
+    render(title, links + content + logout, status, true);
+  const storeId = url.searchParams.get('store') || '';
+  if (url.pathname.startsWith('/conta/meta'))
+    return metaPage(env, user, url, form, token, page, escape);
+  const response = await installationRequest(env, user, '/stores');
+  if (response && !response.ok)
+    return page('Integrações indisponíveis', '<p>Tente novamente em alguns instantes.</p>', 503);
+  const { stores = [], receiver } = response ? await response.json() : {};
+  if (url.pathname === '/conta/lojas') {
+    if (!response) return page('Conectar loja', '<p>Seu painel está disponível. Aguarde a configuração da instalação para cadastrar uma loja.</p>');
+    if (form) {
+      const action = form.get('action');
+      const result = await installationRequest(env, user, '/stores', {
+        action, store: form.get('store'), name: form.get('name'), domain: form.get('domain'),
+      });
+      const data = await result.json();
+      if (!result.ok) return page('Conectar loja', '<p role="alert">' + escape(data.message) + '</p><a href="/conta/lojas">Voltar às lojas</a>', result.status);
+      if (data.token) return page('Credencial da loja', '<p>Copie agora a credencial e guarde-a como segredo no backend da loja. Ela só é exibida nesta tela.</p>' +
+        copyField('Token da API', data.token) + '<p><a href="/conta/lojas">Voltar às lojas</a></p>');
+      return new Response(null, { status: 303, headers: { Location: '/conta/lojas', 'Cache-Control': 'no-store' } });
+    }
+    const create = '<form method="post" action="/conta/lojas"><input type="hidden" name="action" value="create">' +
+      '<label>Nome<input name="name" maxlength="80" required></label><label>Domínio HTTPS<input name="domain" placeholder="sualoja.com.br" maxlength="253" required></label>' +
+      '<button>Cadastrar loja</button></form>';
+    const storeCards = stores.map(store => {
+      const snippet = '<script defer src="' + receiver + '/tracker.js?pixel=' + store.id + '"></script>';
+      const example = JSON.stringify({ source: store.source, orderId: 'pedido-123', eventId: 'pix_pedido-123', status: 'paid', currency: 'BRL',
+        confirmedByProvider: true, amount: 5990, paidAt: '2026-11-19T15:00:00Z', tracking: { utm_id: '1234567890', verdefy_pixel: store.id } }, null, 2);
+      return '<details><summary>' + escape(store.name) + ' · ' + escape(store.origin) + '</summary>' +
+        '<p>Último sinal do rastreador: ' + formatDate(store.last_visit) + '<br>Último webhook autenticado: ' + formatDate(store.last_receipt) +
+        (store.receipt_status ? ' · ' + escape(states[store.receipt_status] || 'Processado') : '') + '</p>' +
+        copyField('Script público', snippet) + '<p>Instale na loja e abra uma página no domínio cadastrado. No checkout, salve <code>window.Verdefy.getTracking()</code> no pedido.</p>' +
+        copyField('URL do webhook', receiver + '/v1/sales') + '<p>Envie via POST do servidor, com <code>Content-Type: application/json</code> e <code>Authorization: Bearer SEU_TOKEN</code>. Confirme o evento na API do gateway antes do envio.</p>' +
+        '<details><summary>Exemplo JSON para backend próprio</summary>' + copyField('Corpo JSON', example) +
+        '<p>Use o mesmo orderId em pending, expired, paid e refunded. Para Pix gerado e expiração, inclua createdAt. Use a data confirmada pelo gateway.</p></details>' +
+        '<form method="post" action="/conta/lojas"><input type="hidden" name="store" value="' + escape(store.id) + '">' +
+        '<p>' + (store.active_keys ? 'Credencial ativa. Gerar outra revoga a atual imediatamente.' : 'Sem credencial ativa.') + '</p>' +
+        '<button name="action" value="rotate">' + (store.active_keys ? 'Girar credencial' : 'Gerar credencial') + '</button>' +
+        (store.active_keys ? '<button name="action" value="revoke">Revogar credencial</button>' : '') + '</form></details>';
+    }).join('');
+    return page('Conectar loja', create + (storeCards ? '<h2>Minhas lojas</h2>' + storeCards : ''));
+  }
+  const name = typeof profile.name === 'string' ? profile.name.slice(0, 80) : '';
+  const greeting = (name ? '<p>Olá, ' + escape(name) + '.</p>' : '') +
+    (env.AUTH_EMAIL_DELIVERY !== 'true' ? '<p>A posse do seu e-mail ainda não foi verificada.</p>' : '');
+  if (!stores.length) return page('Seu dashboard', greeting + '<p>Cadastre uma loja para começar a acompanhar seus Pix e vendas.</p>');
+  const selected = storeId || stores[0].id;
+  if (!stores.some(store => store.id === selected)) return page('Loja não encontrada', '<a href="/conta">Voltar ao resumo</a>', 404);
+  const report = await installationRequest(env, user, '/sales?store=' + encodeURIComponent(selected));
+  if (!report.ok) return page('Vendas indisponíveis', '<p>Tente novamente em alguns instantes.</p>', report.status);
+  const { paid, gross, net, orders } = await report.json();
+  const select = '<form method="get" action="/conta"><label>Loja<select name="store">' + stores.map(store =>
+    '<option value="' + escape(store.id) + '"' + (store.id === selected ? ' selected' : '') + '>' + escape(store.name) + '</option>').join('') +
+    '</select></label><button>Consultar loja</button></form>';
+  const body = orders.length ? '<div class="table-wrap"><table><thead><tr><th>Pedido</th><th>Status</th><th>Valor</th><th>ID UTM</th></tr></thead><tbody>' +
+    orders.map(order => '<tr><td>' + escape(order.id) + '</td><td>' + escape(states[order.status]) + '</td><td>' + money.format(order.amount / 100) +
+      '</td><td>' + escape(order.campaignId || 'Origem desconhecida') + '</td></tr>').join('') + '</tbody></table></div>' :
+    '<p>Aguardando os primeiros pedidos desta loja.</p>';
+  return page('Seu dashboard', greeting + select + '<p>Vendas pagas: ' + paid + ' · Bruto: ' + money.format(gross / 100) +
+    ' · Líquido confirmado: ' + (net === null ? 'Indisponível' : money.format(net / 100)) + '</p>' + body);
+}

@@ -1,0 +1,50 @@
+# Verdefy para clientes
+
+## Serviços confirmados em 19/11/2026
+
+| Serviço | Responsabilidade | Fonte de publicação |
+| --- | --- | --- |
+| `verdefy` | Painel administrativo, Meta, recebedor da GOKOCO e filas de CAPI e push. O agendamento roda a cada minuto. | `analuiza214/verdefy-painel`, branch `main`, entrada `worker.js`. |
+| `verdefy-sales` | Recebedor separado, com o mesmo D1 da operação existente. A GOKOCO usa um binding privado para `verdefy`. | Worker separado. |
+| `verdefy-meta` | Conector Meta separado, utilizado pelo recebedor separado. | Worker separado. |
+| `gokoco-tiktok` | Loja, confirmação do provedor e envio ao recebedor unificado. O reconciliador tem seu próprio agendamento. | `analuiza214/gokoco-tiktok`, branch `main`. |
+| `verdefy-auth` | Cadastro, login, quiz e roteamento do portal. Usa Supabase Auth próprio. | `analuiza214/verdefy-customer`, privado. |
+| `verdefy-customer-<instalação>` | Runtime privado com D1, vendas, rastreador, credenciais, Meta e filas próprios. | Mesmo repositório privado. |
+
+O painel unificado confirmou `90f21fa0-abd9-4489-8c0e-f186ce564422` para a correção do Resumo, commit `9cc0770`. A versão `7b1d30ba-3b50-462e-a1be-1e151d1e2d9a`, commit `55787c2`, acrescentou o disparo de push em segundo plano no recebedor unificado. O cron, os bindings e os segredos foram preservados. Na revisão, a GOKOCO estava na versão `171f581d-6051-452c-a8c1-760da0b248db`, e o GitHub da loja mostrava `7c38edf`. O checkout local da loja já continha alterações e foi preservado.
+
+## Instalar um cliente
+
+O portal valida a sessão no Supabase. O roteamento usa o UUID devolvido pelo provedor. O quiz salva preferências e pode ser pulado. No modo sem entrega, o painel informa que a posse do e-mail não foi verificada. Recuperação por e-mail depende de remetente e da verificação do e-mail. A sessão administrativa permanece separada.
+
+1. Abra o portal e conclua cadastro, login e quiz. Use no provisionamento o UUID obtido no painel Authentication do projeto de clientes. Endereços de e-mail ainda não verificados são insuficientes para vincular recursos existentes.
+2. Crie um D1 exclusivo, com nome no formato `verdefy-customer-NOME`. Confirme o ID e a conta Cloudflare. Execute na raiz do repositório privado:
+
+   ```powershell
+   node scripts/prepare-customer-installation.mjs --owner UUID_DO_CLIENTE --database UUID_DO_D1 --database-name verdefy-customer-NOME --portal https://DOMINIO_DO_PORTAL
+   ```
+
+3. Os arquivos `*.local.json` gerados são ignorados pelo Git. Preserve a configuração atual do portal para manter os vínculos existentes. Em outro checkout, forneça a configuração atual usando `--portal-config`. Compile a instalação com `npm exec -- wrangler deploy --dry-run --config ARQUIVO_DA_INSTALACAO`. Publique primeiro a instalação e depois o portal com o service binding correspondente. Consulte e confirme versão, origem, bindings e cron. O Worker individual tem `workers_dev` e URLs de prévia pública desligados.
+4. No painel do cliente, cadastre a loja e instale o script. Confira o último sinal e armazene o token gerado como segredo no backend. Rotacionar substitui a credencial imediatamente. Use o UUID do rastreador no script e o campo `source` indicado no exemplo do webhook.
+5. Para pagamentos, confirme a transação no gateway no backend da loja. Envie BRL em centavos, estado, data confirmada e o ID estável do pedido. Use `GET /v1/connection` autenticado para conferir o vínculo sem criar uma venda. As rotas públicas de telemetria aceitam eventos de navegador da origem cadastrada. O webhook exige credencial distinta e vinculada à loja. A causa de falha aparece depois de um pedido autenticado e rejeitado. Erros de credencial retornam HTTP 401 sem alterar o diagnóstico da loja.
+
+O provisionamento é operado pelo Verdefy. Uma conta nova abre o Resumo vazio enquanto aguarda seu Worker e D1. A configuração atual usa um Worker privado por cliente com service binding e ACL pelo UUID. O portal é compartilhado para login e navegação. O escopo inicial recebe eventos do backend da loja. Adaptadores diretos por gateway e inscrição de dispositivos push pelo portal são etapas pendentes.
+
+## Meta por instalação
+
+O painel da Meta mostrou o app Verdefy em desenvolvimento, publicação desabilitada, camada Marketing API com acesso limitado e `ads_read`, `ads_management` e `business_management` prontas para teste. Para atender contas externas, o responsável deve completar os requisitos da tela Publicar, cadastrar a URL pública da política de privacidade, concluir o fluxo Provedor de Tecnologia quando exigido no painel da Meta e solicitar em Permissões e recursos o acesso avançado necessário e a camada Full Access. Depois de aprovado, deve publicar o app e conferir a autorização externa. [Documentação oficial da Meta](https://developers.facebook.com/documentation/ads-commerce/marketing-api/get-started/authorization)
+
+Configure o callback exato `https://DOMINIO_DO_PORTAL/conta/meta/callback` na configuração de Login do Facebook para Empresas. Configure `META_APP_ID`, `META_LOGIN_CONFIG_ID`, os secrets `META_APP_SECRET` e `META_TOKEN_ENCRYPTION_KEY` no Worker individual. Use chave aleatória de 32 bytes em hex exclusiva para a instalação. Deixe logs de invocação e traces desligados nas rotas OAuth. O fluxo consome o estado uma única vez, vinculado à sessão, e criptografa o token com AES-GCM.
+
+Selecionar conta e pixel exige leitura dos ativos concedidos. Verificar acesso ao Pixel consulta a Meta, sem enviar evento. Ativar o destino exige confirmação no painel e vale a partir do corte. O checkout deve enviar no webhook o mesmo `eventId` usado pelo Pixel do navegador no evento Purchase e informar `tracking.metaConsent: true` quando elegível. O status de entrega da Meta se refere à resposta do provedor. O desligamento no portal remove o token local, pausa destinos e cancela pendências do cliente. O consentimento do app permanece gerenciável no Facebook. [Deduplicação com a Meta](https://developers.facebook.com/documentation/ads-commerce/conversions-api/deduplicate-pixel-and-server-events)
+
+Para editar campanhas, configure `META_CAMPAIGN_WRITES=true` somente em instalações aprovadas para edição. O servidor relê `ads_management`, o vínculo da conta e o valor anterior e grava a auditoria com o UUID do cliente. Edição de orçamento preserva a modalidade existente. A UI mostra IDs UTM exatos e sinaliza origem desconhecida quando não há um ID válido. No dashboard de clientes o líquido só é consolidado quando todos os pagamentos possuem líquido confirmado.
+
+## Migração da GOKOCO e rollback
+
+1. Identifique a conta titular real do portal. Provisione seu Worker e D1. Faça backup do D1 de origem fora do Git, mantendo registros por `source` e `order_id`. Prepare a associação em `customer_stores` com `source=gokoco` e o mesmo identificador do rastreador. Cadastre origens exatas já autorizadas.
+2. Importe o histórico somente para o D1 individual por snapshot e conciliação de IDs. Não passe o histórico pela fila ativa de push ou CAPI. Compare contagens, valores, estados e UTMs com o D1 de origem. Mantenha original e novo em paralelo para leitura.
+3. Prepare o novo destino do backend com credencial individual. Valide o binding e a conexão sem pedido novo. Coordene troca da rota com o operador, usando um corte explícito para push e Meta. Compare a próxima venda legítima, a aceitação do serviço de push e a exibição no aparelho, e o Purchase no Gerenciador de Eventos. A aceitação pelo serviço não garante exibição no aparelho.
+4. Em regressão, pause primeiro o destino e o consumo da fila no cliente, e retorne o backend ao binding `verdefy` e à credencial anterior. Mantenha os bancos durante a reconciliação. Para regressão do push da operação, a versão anterior no unificado é `90f21fa0-abd9-4489-8c0e-f186ce564422`. Ela preserva a correção do Resumo e a drenagem por cron. Para regressão do Resumo, a versão anterior à correção é `fd9a4c1c-eb28-4b1d-b353-6e7943941f58`. Um rollback de Worker não reverte dados.
+
+Antes de cortar, continuam pendentes a conta titular da GOKOCO no portal, a conciliação do histórico no D1 individual e a homologação externa da Meta.

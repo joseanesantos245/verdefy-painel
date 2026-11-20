@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+*.local.json
+.dev.vars*
+.env*
+*.log
+*.sql
+*.png
+*.jpg
+*.zip

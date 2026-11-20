@@ -1,0 +1,11 @@
+{
+  "name": "verdefy-customer-auth-preview",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-19",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "CUSTOMER_ORIGIN": "https://conta.example.invalid",
+    "AUTH_URL": "https://project-ref.supabase.co"
+  }
+}
