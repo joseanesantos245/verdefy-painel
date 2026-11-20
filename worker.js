@@ -14,7 +14,7 @@ export default {
     const path = new URL(request.url).pathname;
     if (salesRoutes.has(path)) {
       if (env.ENABLE_SALES_INGEST !== 'true') return new Response('Unavailable', { status: 503 });
-      return sales.fetch(request, salesEnvironment(env));
+      return sales.fetch(request, salesEnvironment(env), ctx);
     }
     if (!env.ADMIN_PASSWORD || !env.SESSION_SIGNING_KEY) {
       return new Response('Verdefy em configuração.', { status: 503, headers: { 'Cache-Control': 'no-store' } });
