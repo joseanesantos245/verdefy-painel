@@ -29,3 +29,14 @@ Para publicar o provisionador: `npm run deploy:provisioner`. O script mantém to
 - O navegador ou aparelho do titular precisa permitir notificações; aceitação pelo provedor e exibição no aparelho são evidências diferentes.
 
 As chaves de notificações e de criptografia foram configuradas na instalação já existente, sem assinatura de aparelho ou envio de teste em produção. As aprovações externas e o teste de uma venda legítima não são substituídos pelos testes simulados.
+
+
+## Teste solicitado com Facebook novo — 20/11/2026
+
+A sessão aberta do portal era Joseane Santos. O clique em Integrações → Adicionar / substituir perfil chegou a `/conta/meta`, mas parou antes de iniciar OAuth: a instalação retornou configuração Meta ausente. A consulta aos nomes dos bindings confirmou ausência de META_APP_ID, META_LOGIN_CONFIG_ID e META_APP_SECRET na instalação e no provisionador. A chave individual de criptografia já existe. O Facebook novo não foi conectado; nenhuma conta de anúncios, BM ou autorização externa foi comprovada.
+
+A página estava sem estilos porque o CSP dos formulários só permitia CSS inline, embora a página usasse folhas CSS locais. O CSP desses documentos foi corrigido para permitir CSS e fontes da própria origem. As páginas usam um inicializador de tema separado, sem a cobertura de carregamento do dashboard. Bandeira e marca têm dimensões explícitas. Login e cadastro mantiveram sua política própria.
+
+Correção no commit `65bf8c2`; CI concluído com sucesso. Versão ativa do portal `f92160df-5084-4331-9c42-618cee34486f`, 100%. Chrome autenticado confirmou o layout corrigido em produção. 16 testes, três de integração, três dry-runs e prévia Chrome das quatro páginas adicionais em desktop/mobile passaram. O Worker principal permanece `7b1d30ba-3b50-462e-a1be-1e151d1e2d9a`.
+
+O acesso ao app em Meta for Developers com a sessão atual redirecionou para a página inicial de desenvolvedores. Isso não comprova aprovação ou publicação do app. A configuração do app Verdefy precisa ser concluída pelo seu administrador uma única vez; o Facebook do cliente não precisa administrar o app. O secret CF_API_TOKEN continua ausente no provisionador: a credencial foi criada com autorização, mas não há evidência de seu armazenamento.
