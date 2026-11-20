@@ -111,7 +111,7 @@ async function handle(request, env, transport) {
     });
   `, { headers: { ...headers, 'Content-Type': 'application/javascript; charset=utf-8' } });
   if (path.startsWith('/r/')) return await publicInstallation(request, env, url) || new Response('Not found', { status: 404, headers });
-  const pushApi = path === '/api/customer-notifications';
+  const pushApi = ['/api/customer-notifications','/api/push'].includes(path);
   const panelEndpoint = path.startsWith('/api/') && !pushApi;
   const panelAsset = /^\/(?:[\w-]+\.(?:js|css)|modules\/[\w-]+\.js|icons\/[\w.-]+|fonts\/[\w.-]+)$/.test(path);
   const panelView = ['/conta','/pedidos','/campanhas','/entregas','/configuracoes'].includes(path);

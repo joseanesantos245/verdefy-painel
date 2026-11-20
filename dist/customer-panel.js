@@ -1,3 +1,4 @@
+import './app.js?v=customer-panel2';
 import './dashboard-layout.js?v=stable-boot1';
 const panel=document.querySelector('[data-integration-panel="ads"]');
 if(panel){
