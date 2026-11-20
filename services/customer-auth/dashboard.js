@@ -70,7 +70,7 @@ export async function customerDashboard(env, user, profile, url, form, render, t
   if (!stores.some(store => store.id === selected)) return page('Loja não encontrada', '<a href="/conta">Voltar ao resumo</a>', 404);
   const report = await installationRequest(env, user, '/sales?store=' + encodeURIComponent(selected));
   if (!report.ok) return page('Vendas indisponíveis', '<p>Tente novamente em alguns instantes.</p>', report.status);
-  const { paid, gross, net, orders } = await report.json();
+  const { paid, gross, net, estimatedNet, orders } = await report.json();
   const select = '<form method="get" action="/conta"><label>Loja<select name="store">' + stores.map(store =>
     '<option value="' + escape(store.id) + '"' + (store.id === selected ? ' selected' : '') + '>' + escape(store.name) + '</option>').join('') +
     '</select></label><button>Consultar loja</button></form>';
@@ -78,6 +78,8 @@ export async function customerDashboard(env, user, profile, url, form, render, t
     orders.map(order => '<tr><td>' + escape(order.id) + '</td><td>' + escape(states[order.status]) + '</td><td>' + money.format(order.amount / 100) +
       '</td><td>' + escape(order.campaignId || 'Origem desconhecida') + '</td></tr>').join('') + '</tbody></table></div>' :
     '<p>Aguardando os primeiros pedidos desta loja.</p>';
+  const netSummary = net !== null ? 'Líquido confirmado ' + money.format(net / 100) :
+    Number.isFinite(estimatedNet) ? 'Líquido estimado ' + money.format(estimatedNet / 100) : 'Líquido indisponível';
   return page('Seu dashboard', greeting + select + '<p>Vendas pagas: ' + paid + ' · Bruto: ' + money.format(gross / 100) +
-    ' · Líquido confirmado: ' + (net === null ? 'Indisponível' : money.format(net / 100)) + '</p>' + body);
+    ' · ' + netSummary + '</p>' + body);
 }

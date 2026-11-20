@@ -34,6 +34,7 @@ async function initialize(db) {
   await db.batch([
     db.prepare('CREATE TABLE IF NOT EXISTS customer_stores(id TEXT PRIMARY KEY, source TEXT NOT NULL UNIQUE, name TEXT NOT NULL, origin TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS customer_receipts(store_id TEXT PRIMARY KEY, received_at INTEGER NOT NULL, status TEXT NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS gateway_fees(gateway TEXT PRIMARY KEY,percent REAL NOT NULL,fixed_cents INTEGER NOT NULL,updated_at TEXT NOT NULL)'),
   ]);
 }
 
@@ -95,9 +96,17 @@ async function dashboard(db, id) {
   if (!store) return message(404, 'Loja não encontrada.');
   const source = store.source;
   const queries = await Promise.all([
-    db.prepare(`SELECT count(*) AS paid, sum(CAST(json_extract(body,'$.amount') AS INTEGER)) AS gross,
-      count(json_extract(body,'$.netAmount')) AS net_count, sum(CAST(json_extract(body,'$.netAmount') AS INTEGER)) AS net
-      FROM verdefy_sales WHERE source=? AND json_extract(body,'$.status')='paid'`).bind(source).first(),
+    db.prepare(`WITH approved AS (
+      SELECT CAST(json_extract(body,'$.amount') AS INTEGER) AS amount,
+        CAST(json_extract(body,'$.netAmount') AS INTEGER) AS net, json_extract(body,'$.gateway') AS gateway
+      FROM verdefy_sales WHERE source=? AND coalesce(json_extract(body,'$.status'),'paid')='paid'
+      ), amounts AS (
+        SELECT amount,net,CASE WHEN net IS NULL AND f.gateway IS NOT NULL
+          THEN max(0,amount-CAST(round(amount*f.percent/100) AS INTEGER)-f.fixed_cents) END AS estimate
+        FROM approved LEFT JOIN gateway_fees f USING(gateway)
+      )
+      SELECT count(*) AS paid,sum(amount) AS gross,count(net) AS confirmed,
+        count(estimate) AS estimated,sum(coalesce(net,estimate)) AS net FROM amounts`).bind(source).first(),
     db.prepare(`SELECT body,status FROM (SELECT coalesce(s.body,p.body) AS body,
       CASE WHEN s.body IS NULL THEN p.status ELSE json_extract(s.body,'$.status') END AS status
       FROM verdefy_pix_orders p LEFT JOIN verdefy_sales s USING(source,order_id) WHERE p.source=?
@@ -107,7 +116,9 @@ async function dashboard(db, id) {
   ]);
   const [stats, rows] = queries;
   return json({
-    paid: stats.paid, gross: stats.gross ?? 0, net: stats.paid && stats.net_count === stats.paid ? stats.net : null,
+    paid: stats.paid, gross: stats.gross ?? 0,
+    net: stats.paid && stats.confirmed === stats.paid ? stats.net : null,
+    estimatedNet: stats.estimated > 0 && stats.estimated + stats.confirmed === stats.paid ? stats.net : null,
     orders: rows.results.map(row => {
       const order = JSON.parse(row.body);
       const utmId = order.tracking?.utm_id;
