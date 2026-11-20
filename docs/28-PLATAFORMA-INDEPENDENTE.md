@@ -8,18 +8,18 @@
 | `verdefy-sales` | Recebedor separado, com o mesmo D1 da operação existente. A GOKOCO usa um binding privado para `verdefy`. | Worker separado. |
 | `verdefy-meta` | Conector Meta separado, utilizado pelo recebedor separado. | Worker separado. |
 | `gokoco-tiktok` | Loja, confirmação do provedor e envio ao recebedor unificado. O reconciliador tem seu próprio agendamento. | `analuiza214/gokoco-tiktok`, branch `main`. |
-| `verdefy-auth` | Cadastro, login, quiz e roteamento do portal. Usa Supabase Auth próprio. | `analuiza214/verdefy-customer`, privado. |
+| `verdefy-auth` | Cadastro, login e roteamento do portal. Usa Supabase Auth próprio. | `analuiza214/verdefy-customer`, privado. |
 | `verdefy-customer-<instalação>` | Runtime privado com D1, vendas, rastreador, credenciais, Meta e filas próprios. | Mesmo repositório privado. |
 
 O painel unificado confirmou `90f21fa0-abd9-4489-8c0e-f186ce564422` para a correção do Resumo, commit `9cc0770`. A versão `7b1d30ba-3b50-462e-a1be-1e151d1e2d9a`, commit `55787c2`, acrescentou o disparo de push em segundo plano no recebedor unificado. O cron, os bindings e os segredos foram preservados. Na revisão, a GOKOCO estava na versão `171f581d-6051-452c-a8c1-760da0b248db`, e o GitHub da loja mostrava `7c38edf`. O checkout local da loja já continha alterações e foi preservado.
 
-O portal está ativo a 100% na versão `9a97e239-73d7-4271-bc22-b7583671e86a`, derivada do commit `551e4ca` do repositório privado. Upload identificado pelo hash Git e ativação via Wrangler. A correção de login foi publicada primeiro na versão `28b110ac-3f16-4a4b-b114-eea425941efe`, commit `bcbbb24`, disponível para rollback. O Workerd local reproduziu a rejeição do POST e confirmou a correção com autenticação simulada. Login e cadastro renderizam em produção. Sem sessão, o perfil redireciona ao login e a API de notificações retorna 401.
+O portal está ativo a 100% na versão `cb6e9ac8-4c18-4e92-87d6-39ecf14fa6dd`, derivada do commit `8c61475` do repositório privado. Upload identificado pelo hash Git e ativação via Wrangler. A correção de login foi publicada primeiro na versão `28b110ac-3f16-4a4b-b114-eea425941efe`, commit `bcbbb24`, disponível para rollback. O Workerd local reproduziu a rejeição do POST e confirmou a correção com autenticação simulada. Login e cadastro renderizam em produção. Sem sessão, o perfil redireciona ao login e a API de notificações retorna 401.
 
 ## Instalar um cliente
 
-O portal valida a sessão no Supabase. O roteamento usa o UUID devolvido pelo provedor. O quiz salva preferências e pode ser pulado. No modo sem entrega, o painel informa que a posse do e-mail não foi verificada. Recuperação por e-mail depende de remetente e da verificação do e-mail. A sessão administrativa permanece separada.
+O portal valida a sessão no Supabase. O roteamento usa o UUID devolvido pelo provedor. O cadastro registra o nome e abre o Resumo assim que a sessão é emitida. O modo sem envio identifica a posse não verificada em Minha conta. Recuperação por e-mail depende de remetente e da verificação do e-mail. A sessão administrativa permanece separada.
 
-1. Abra o portal e conclua cadastro, login e quiz. O UUID mostrado em **Minha conta** vem da sessão autenticada no Supabase. Endereços de e-mail ainda não verificados são insuficientes para vincular recursos existentes.
+1. Abra o portal e conclua o cadastro ou faça login. O UUID mostrado em **Minha conta** vem da sessão autenticada no Supabase. Endereços de e-mail ainda não verificados são insuficientes para vincular recursos existentes.
 2. Crie um D1 exclusivo, com nome no formato `verdefy-customer-NOME`. Confirme o ID e a conta Cloudflare. Execute na raiz do repositório privado:
 
    ```powershell
