@@ -5,5 +5,5 @@
   "workers_dev": true,
   "preview_urls": false,
   "keep_vars": true,
-  "observability": { "enabled": true, "logs": { "invocation_logs": false }, "traces": { "enabled": false } }
+  "observability": { "enabled": true, "redact_query_string": true, "logs": { "invocation_logs": false }, "traces": { "enabled": false } }
 }

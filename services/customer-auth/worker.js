@@ -1,5 +1,6 @@
 import { customerDashboard } from './dashboard.js';
 import { publicInstallation } from './installations.js';
+import { notificationAsset, notificationsApi } from './notifications.js';
 
 const routes = {
   '/login': 'Entrar no Verdefy',
@@ -12,7 +13,7 @@ const headers = {
   'Cache-Control': 'no-store',
   'Referrer-Policy': 'same-origin',
   'X-Content-Type-Options': 'nosniff',
-  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'self' https://www.facebook.com; frame-ancestors 'none'; base-uri 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; worker-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; form-action 'self' https://www.facebook.com; frame-ancestors 'none'; base-uri 'none'",
 };
 const email = '<label>E-mail<input type="email" name="email" autocomplete="email" maxlength="254" required></label>';
 const password = (newPassword = false) => '<label>Senha<input type="password" name="password" required maxlength="128" ' +
@@ -29,7 +30,7 @@ function render(title, content, status = 200, dashboard = false) {
   return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | Verdefy</title><style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at top right,#285445,#10241d 70%);color:#f4fff9;font:16px system-ui}main{background:#1b342b;border:1px solid #426459;border-radius:22px;padding:clamp(23px,6vw,42px);width:min(100%,440px);box-shadow:0 25px 70px #091c14a0}strong{color:#8ceac5}h1{font-size:clamp(25px,7vw,34px);margin:.5em 0}label{display:grid;gap:6px;margin:16px 0}input,select,button{width:100%;padding:12px;border-radius:8px;font:inherit}input,select{background:#10291f;border:1px solid #607e72;color:#fff}button{background:#81e6bc;color:#0c2a1e;font-weight:700;border:0;cursor:pointer}a{color:#a8f0d2}nav{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-top:22px;font-size:14px}p{line-height:1.45;color:#d1e8de}form+form{margin-top:12px}form+form button{background:#24483a;border:1px solid #668d7c;color:white}:focus-visible{outline:2px solid #adf3d7;outline-offset:3px}
 ${dashboard ? 'main{width:min(100%,860px)}textarea{width:100%;min-height:54px;padding:10px;background:#10291f;color:#fff;border:1px solid #607e72;border-radius:8px}details{margin:16px 0;padding:12px;border:1px solid #607e72;border-radius:8px}summary{cursor:pointer}form button+button{margin-top:8px}.check{display:flex;align-items:flex-start}.check input{width:auto}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #607e72}main>form:last-child{margin-top:24px}' : ''}
-</style>${dashboard ? '<script src="/assets/customer.js" defer></script>' : ''}</head><body><main><strong>Verdefy</strong><h1>${title}</h1>${content}</main></body></html>`, {
+</style>${dashboard ? '<link rel="manifest" href="/manifest.webmanifest"><script src="/assets/customer.js" defer></script>' : ''}</head><body><main><strong>Verdefy</strong><h1>${title}</h1>${content}</main></body></html>`, {
     status, headers: {...headers, 'Content-Type': 'text/html; charset=utf-8'},
   });
 }
@@ -100,6 +101,8 @@ async function formData(request) {
 async function handle(request, env, transport) {
   const url = new URL(request.url);
   const path = url.pathname === '/' ? '/login' : url.pathname;
+  const asset = notificationAsset(path, request, env, headers);
+  if (asset) return asset;
   if (path === '/assets/customer.js' && request.method === 'GET') return new Response(`
     document.addEventListener('click', async event => {
       const button = event.target.closest('[data-copy]');
@@ -116,11 +119,12 @@ async function handle(request, env, transport) {
     });
   `, { headers: { ...headers, 'Content-Type': 'application/javascript; charset=utf-8' } });
   if (path.startsWith('/r/')) return await publicInstallation(request, env, url) || new Response('Not found', { status: 404, headers });
-  const dashboard = ['/conta','/conta/lojas','/conta/meta','/conta/meta/callback'].includes(path);
+  const pushApi = path === '/api/customer-notifications';
+  const dashboard = ['/conta','/conta/lojas','/conta/meta','/conta/meta/callback','/conta/notificacoes','/conta/perfil'].includes(path) || pushApi;
   if (!Object.hasOwn(routes, path) && !dashboard && !['/boas-vindas','/sair'].includes(path))
     return render('Página não encontrada', '<a href="/login">Voltar para o login</a>', 404);
   if (request.method === 'POST' && (request.headers.get('Origin') !== url.origin ||
-    request.headers.get('Content-Type')?.split(';')[0] !== 'application/x-www-form-urlencoded'))
+    request.headers.get('Content-Type')?.split(';')[0] !== (pushApi ? 'application/json' : 'application/x-www-form-urlencoded')))
     return render('Solicitação inválida', '', 403);
   const emailDelivery = env.AUTH_EMAIL_DELIVERY === 'true';
   if (!emailDelivery && ['/confirmar-email','/recuperar-senha','/redefinir-senha'].includes(path))
@@ -130,11 +134,12 @@ async function handle(request, env, transport) {
     return render('Acesso indisponível', '<p>A autenticação ainda precisa ser configurada.</p>', 503);
   const auth = provider(env, transport);
   if ((dashboard || path === '/boas-vindas') &&
-      (request.method === 'GET' || (['/boas-vindas', '/conta/lojas','/conta/meta'].includes(path) && request.method === 'POST'))) {
+      (request.method === 'GET' || ((pushApi || ['/boas-vindas', '/conta/lojas','/conta/meta'].includes(path)) && request.method === 'POST'))) {
     const token = readCookie(request, accessCookie);
-    if (!validToken(token)) return redirect('/login');
+    if (!validToken(token)) return pushApi ? Response.json({ message: 'Entre no painel.' }, { status: 401, headers }) : redirect('/login');
     const result = await auth('user', 'GET', undefined, token);
-    if (!result.ok || !result.data.id || !result.data.email_confirmed_at) return redirect('/login', expired(accessCookie));
+    if (!result.ok || !result.data.id || !result.data.email_confirmed_at)
+      return pushApi ? Response.json({ message: 'Entre no painel.' }, { status: 401, headers }) : redirect('/login', expired(accessCookie));
     const profile = result.data.user_metadata?.verdefy_profile;
     if (path === '/boas-vindas' && request.method === 'POST') {
       const form = await formData(request);
@@ -150,6 +155,7 @@ async function handle(request, env, transport) {
     }
     if (path === '/boas-vindas') return profile?.completed === true ? redirect('/conta') : welcome();
     if (profile?.completed !== true) return redirect('/boas-vindas');
+    if (pushApi) return notificationsApi(request, env, result.data);
     const form = request.method === 'POST' ? await formData(request) : undefined;
     if (form === null) return render('Solicitação grande demais', '', 413);
     return customerDashboard(env, result.data, profile, url, form, render, token);

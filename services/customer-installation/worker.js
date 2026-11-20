@@ -4,6 +4,7 @@ import { drainCapi } from '../sales/capi.js';
 import { initIntegrations, tokenHash } from '../sales/schema.js';
 import { queuePush, drainPush } from '../sales/push.js';
 import { customerCapi, metaOperation } from './meta.js';
+import { manageCustomerPush } from './push.js';
 
 const pattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const options = { headers: { 'Cache-Control': 'no-store' } };
@@ -167,6 +168,11 @@ export default {
       }
       if (url.origin !== 'https://installation.internal' || request.headers.get('X-Verdefy-Customer') !== env.CUSTOMER_OWNER)
         return message(401, 'Acesso restrito à instalação.');
+      if (url.pathname === '/push' && request.method === 'GET') return await manageCustomerPush(env);
+      if (url.pathname === '/push' && request.method === 'POST') {
+        const data = await readJson(request, 4096).catch(() => null);
+        return data ? await manageCustomerPush(env, data) : message(400, 'Assinatura inválida.');
+      }
       await initialize(env.DB);
       if (url.pathname === '/meta' && request.method === 'GET' ||
           /^\/meta\/(?:start|callback|disconnect|select-account|select-pixel|test-pixel|pause-pixel|campaign-update)$/.test(url.pathname) && request.method === 'POST') {

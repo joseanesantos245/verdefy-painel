@@ -3,7 +3,7 @@ import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { customerAuth } from '../services/customer-auth/worker.js';
 import runtime from '../services/customer-installation/worker.js';
-import { initPush } from '../services/sales/push-storage.js';
+import { drainPush } from '../services/sales/push.js';
 import { customerCapi, metaOperation } from '../services/customer-installation/meta.js';
 import { drainCapi } from '../services/sales/capi.js';
 
@@ -74,6 +74,7 @@ test('two customer installations isolate stores, trackers, credentials, receipts
     { headers: { Cookie: cookie[index] } });
   const receivers = handles.map(handle => '/r/' + handle);
   assert.equal((await call('/conta/lojas', { headers: { 'X-Verdefy-Customer': owners[0] } })).headers.get('Location'), '/login');
+  assert.equal((await call('/conta/perfil')).headers.get('Location'), '/login');
   for (const index of [0, 1]) {
     assert.equal((await page(index, '/conta')).headers.get('Location'), '/boas-vindas');
     assert.equal((await page(index, '/boas-vindas', { skip: '1' })).headers.get('Location'), '/conta');
@@ -81,6 +82,9 @@ test('two customer installations isolate stores, trackers, credentials, receipts
     assert.match(empty, /posse do seu e-mail ainda não foi verificada/);
     assert.match(empty, /Conectar loja/);
     assert.match(empty, /Conectar Meta/);
+    const profile = await (await page(index, '/conta/perfil')).text();
+    assert.ok(profile.includes(owners[index]));
+    assert.ok(!profile.includes(owners[1 - index]));
     assert.equal((await page(index, '/conta/lojas', { action: 'create', name: 'Loja ' + index, domain: index + '.example.invalid' })).status, 303);
   }
   const markup = await Promise.all(owners.map(async (_, index) => (await page(index, '/conta/lojas')).text()));
@@ -118,8 +122,29 @@ test('two customer installations isolate stores, trackers, credentials, receipts
   assert.equal((await signal('https://1.example.invalid')).status, 403);
   assert.equal((await signal('https://0.example.invalid')).status, 200);
   assert.match(await (await page(0, '/conta/lojas')).text(), /Último sinal do rastreador: [0-9]/);
-  await initPush(installations[0].DB);
-  await installations[0].DB.prepare('INSERT INTO push_devices (id,body,created_at) VALUES (?,?,?)').bind('isolated', '{}', now - 1000).run();
+  const vapidKeys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const publicKey = Buffer.from(await crypto.subtle.exportKey('raw', vapidKeys.publicKey)).toString('base64url');
+  const jwk = await crypto.subtle.exportKey('jwk', vapidKeys.privateKey);
+  const pushConfig = { ...installations[0], VAPID_PUBLIC_KEY: publicKey,
+    WEB_PUSH_VAPID: JSON.stringify({ subject: 'mailto:isolated@example.invalid', publicKey, privateKey: jwk.d }) };
+  Object.assign(installations[0], { VAPID_PUBLIC_KEY: pushConfig.VAPID_PUBLIC_KEY, WEB_PUSH_VAPID: pushConfig.WEB_PUSH_VAPID });
+  env['INSTALLATION_' + handles[0]] = { fetch: req => runtime.fetch(req, installations[0]) };
+  assert.equal((await call('/api/customer-notifications')).status, 401);
+  assert.equal((await (await page(0, '/api/customer-notifications')).json()).publicKey, publicKey);
+  assert.equal((await (await page(1, '/api/customer-notifications')).json()).publicKey, null);
+  assert.match(await (await page(0, '/conta/notificacoes')).text(), /Ativar neste dispositivo/);
+  const receiverKey = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const p256dh = Buffer.from(await crypto.subtle.exportKey('raw', receiverKey.publicKey)).toString('base64url');
+  const payload = { action: 'subscribe', id: crypto.randomUUID(), subscription: {
+    endpoint: 'https://fcm.googleapis.com/fcm/send/isolated',
+    keys: { p256dh, auth: Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('base64url') },
+  } };
+  const register = data => call('/api/customer-notifications', { method: 'POST', headers: {
+    Cookie: cookie[0], Origin: origin, 'Content-Type': 'application/json',
+  }, body: JSON.stringify(data) });
+  assert.equal((await register({ ...payload, subscription: { ...payload.subscription, endpoint: 'https://foreign.invalid/events' } })).status, 400);
+  assert.equal((await register(payload)).status, 200);
+  await installations[0].DB.prepare('UPDATE push_devices SET created_at=? WHERE id=?').bind(now - 1000, payload.id).run();
   assert.equal((await (await send(0, token, order)).json()).state, 'pending');
   assert.equal((await send(0, token, { ...order, status: 'paid', paidAt: at, confirmedByProvider: false })).status, 400);
   const paid = { ...order, status: 'paid', paidAt: at, tracking: {}, netAmount: 5500 };
@@ -135,6 +160,16 @@ test('two customer installations isolate stores, trackers, credentials, receipts
   const push = (await installations[0].DB.prepare('SELECT body FROM push_outbox ORDER BY event_id').all()).results;
   assert.equal(push.length, 2);
   assert.deepEqual(push.map(row => JSON.parse(row.body).title), ['Venda Aprovada - Verdefy', 'Pix Gerado - Verdefy']);
+  let sent = 0;
+  await drainPush(pushConfig, (endpoint, options) => {
+    assert.equal(endpoint, payload.subscription.endpoint);
+    assert.equal(options.headers['content-encoding'], 'aes128gcm');
+    sent++;
+    return new Response(null, { status: 201 });
+  });
+  assert.equal(sent, 2);
+  assert.equal((await register({ action: 'remove', id: payload.id })).status, 200);
+  assert.equal((await installations[0].DB.prepare('SELECT count(*) AS total FROM push_devices').first()).total, 0);
   assert.equal((await (await send(0, token, { ...paid, status: 'refunded', refundedAt: at })).json()).state, 'refunded');
   assert.match(await (await page(0, '/conta')).text(), /Vendas pagas: 0/);
   assert.equal((await page(0, '/conta/lojas', { action: 'revoke', store: first })).status, 303);

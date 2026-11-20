@@ -1,5 +1,6 @@
 import { installationRequest } from './installations.js';
 import { metaPage } from './meta-page.js';
+import { notificationsPage } from './notifications.js';
 
 const dates = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Fortaleza' });
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -9,7 +10,7 @@ const states = { pending: 'Pix gerado', paid: 'Venda aprovada', expired: 'Pix ex
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const formatDate = at => at ? dates.format(at) : 'Aguardando';
 const logout = '<form method="post" action="/sair"><button>Sair</button></form>';
-const links = '<nav aria-label="Painel"><a href="/conta">Resumo</a><a href="/conta/lojas">Conectar loja</a><a href="/conta/meta">Conectar Meta</a></nav>';
+const links = '<nav aria-label="Painel"><a href="/conta">Resumo</a><a href="/conta/lojas">Conectar loja</a><a href="/conta/meta">Conectar Meta</a><a href="/conta/notificacoes">Notificações</a><a href="/conta/perfil">Minha conta</a></nav>';
 const copyField = (label, text) => '<div><label>' + label + '<textarea rows="2" readonly spellcheck="false">' +
   escape(text) + '</textarea></label><button type="button" data-copy>Copiar ' + label.toLowerCase() + '</button></div>';
 
@@ -19,6 +20,10 @@ export async function customerDashboard(env, user, profile, url, form, render, t
   const storeId = url.searchParams.get('store') || '';
   if (url.pathname.startsWith('/conta/meta'))
     return metaPage(env, user, url, form, token, page, escape);
+  if (url.pathname === '/conta/notificacoes') return notificationsPage(env, user, page);
+  if (url.pathname === '/conta/perfil')
+    return page('Minha conta', '<p>Identificador da conta</p><p><code id="customer-identity">' +
+      escape(user.id) + '</code></p>' + (env.AUTH_EMAIL_DELIVERY !== 'true' ? '<p>A posse do seu e-mail ainda não foi verificada.</p>' : ''));
   const response = await installationRequest(env, user, '/stores');
   if (response && !response.ok)
     return page('Integrações indisponíveis', '<p>Tente novamente em alguns instantes.</p>', 503);

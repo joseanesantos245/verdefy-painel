@@ -6,7 +6,7 @@
   "preview_urls": false,
   "keep_names": false,
   "keep_vars": true,
-  "observability": { "enabled": true, "logs": { "invocation_logs": false }, "traces": { "enabled": false } },
+  "observability": { "enabled": true, "redact_query_string": true, "logs": { "invocation_logs": false }, "traces": { "enabled": false } },
   "vars": {
     "CUSTOMER_OWNER": "00000000-0000-4000-8000-000000000000",
     "PORTAL_ORIGIN": "https://conta.example.invalid",
