@@ -12,14 +12,40 @@ const states = { pending: 'Pix gerado', paid: 'Venda aprovada', expired: 'Pix ex
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const formatDate = at => at ? dates.format(at) : 'Aguardando';
 const logout = '<form method="post" action="/sair"><button>Sair</button></form>';
-const links = '<nav aria-label="Painel"><a href="/conta">Resumo</a><a href="/conta/lojas">Conectar loja</a><a href="/conta/meta">Conectar Meta</a><a href="/conta/notificacoes">Notificações</a><a href="/conta/perfil">Minha conta</a></nav>';
+const navigation = [
+  ['/conta','Resumo','▦'], ['/conta/meta','Campanhas','▥'], ['/conta/pedidos','Pedidos','▤'],
+  ['/conta/meta?view=ads','Meta Ads','◁'], ['/conta/lojas','Integrações','⚙'],
+  ['/conta/utms','UTMs','↗'], ['/conta/notificacoes','Notificações','♧'],
+];
+const logo = '<svg width="34" height="34" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#28e2a4"/><stop offset="1" stop-color="#19b984"/></linearGradient></defs><path d="M4 7h12l9 24-6 14z" fill="#f7fefb"/><path d="M30 7h14L28 45H19z" fill="url(#a)"/><path d="M30 7h14L34 17z" fill="#c4f5e4"/></svg>';
+const amount = value => Number.isFinite(value) ? money.format(value / 100) : '—';
+function overview(report, setup = '') {
+  const metrics = [
+    ['Faturamento',amount(report?.gross)], ['Gastos com anúncios','—'], ['ROI','—'], ['Lucro','—'],
+    [Number.isFinite(report?.estimatedNet) ? 'Líquido estimado' : 'Faturamento líquido', amount(report?.net ?? report?.estimatedNet)],
+    ['Vendas pendentes','—'], ['Margem de lucro','—'], ['Vendas aprovadas',report?.paid ?? '—'],
+  ];
+  return '<div class="metrics-grid">' + metrics.map(([label, value]) =>
+    '<section class="metric"><h2>' + label + '</h2><strong>' + value + '</strong></section>').join('') + '</div>' +
+    '<section class="funnel"><h2>Funil de conversão</h2><div class="funnel-stages">' +
+    ['Cliques','Vis. Página','ICs','Vendas inic.','Vendas apr.'].map((label, index) =>
+      '<div>' + label + '<strong>' + (index === 4 ? report?.paid ?? '—' : '—') + '</strong></div>').join('') + '</div>' + setup + '</section>';
+}
 const copyField = (label, text) => '<div><label>' + label + '<textarea rows="2" readonly spellcheck="false">' +
   escape(text) + '</textarea></label><button type="button" data-copy>Copiar ' + label.toLowerCase() + '</button></div>';
 
 export async function customerDashboard(env, user, profile, url, form, render, token) {
-  const page = (title, content, status = 200) =>
-    render(title, '<aside class="workspace-nav"><strong>Verdefy</strong>' + links + logout + '</aside>' +
-      '<section class="workspace"><h1>' + escape(title) + '</h1>' + content + '</section>', status, true);
+  const name = typeof profile.name === 'string' ? profile.name.slice(0, 80) : '';
+  const nav = '<nav aria-label="Painel">' + navigation.map(([href, label, icon]) =>
+    '<a href="' + href + '"' + (url.pathname + url.search === href || !href.includes('?') && href !== '/conta/meta' && url.pathname === href ? ' aria-current="page"' : '') +
+    '><span aria-hidden="true">' + icon + '</span>' + label + '</a>').join('') + '</nav>';
+  const page = (title, content, status = 200) => render(title,
+    '<aside class="workspace-nav"><a class="brand" href="/conta">' + logo + '<strong>Verdefy</strong></a>' + nav + logout + '</aside>' +
+    '<section class="workspace"><header class="workspace-header"><h1>' + escape(title) + '</h1>' +
+    '<a class="account-link" href="/conta/perfil"><span>🇧🇷 PT-BR</span><strong>' + escape(name || 'Meu painel') + '</strong></a></header>' +
+    content + '</section>', status, true);
+  if (url.pathname === '/conta/utms') return page('UTMs', '<section class="empty-panel"><p>Use o ID da campanha para atribuir os pedidos à campanha certa.</p>' +
+    copyField('Parâmetros Meta Ads', 'utm_source=facebook&utm_medium=paid&utm_id={{campaign.id}}&utm_campaign={{campaign.name}}&utm_term={{adset.id}}&utm_content={{ad.id}}') + '</section>');
   const storeId = url.searchParams.get('store') || '';
   if (url.pathname.startsWith('/conta/meta'))
     return metaPage(env, user, url, form, token, page, escape);
@@ -69,26 +95,26 @@ export async function customerDashboard(env, user, profile, url, form, render, t
     }).join('');
     return page('Conectar loja', create + (storeCards ? '<h2>Minhas lojas</h2>' + storeCards : ''));
   }
-  const name = typeof profile.name === 'string' ? profile.name.slice(0, 80) : '';
-  const greeting = name ? '<h2>Olá, ' + escape(name) + '.</h2>' : '';
-  if (!stores.length) return page('Resumo', greeting +
-    '<section class="empty-panel"><h2>Conecte sua primeira loja</h2>' +
-    '<p>Cadastre uma loja para começar a acompanhar seus Pix e vendas.</p>' +
-    '<a class="start-link" href="/conta/lojas">Cadastrar loja</a></section>');
+  const greeting = name ? '<p class="welcome">Olá, ' + escape(name) + '.</p>' : '';
+  const ordersPage = url.pathname === '/conta/pedidos';
+  const destination = ordersPage ? '/conta/pedidos' : '/conta';
+  const controls = (select = '') => '<section class="summary-controls"><div class="summary-toolbar">' + greeting +
+    '<a class="start-link" href="' + escape(url.pathname + url.search) + '">Atualizar dados</a></div>' + select + '</section>';
+  const setup = '<div class="setup"><p>Cadastre uma loja para começar a acompanhar seus Pix e vendas.</p>' +
+    '<a class="start-link" href="/conta/lojas">Conectar loja</a> <a class="secondary-link" href="/conta/meta">Conectar Meta</a></div>';
+  if (!stores.length) return page(ordersPage ? 'Pedidos' : 'Resumo', controls() + (ordersPage ? setup : overview(null, setup)));
   const selected = storeId || stores[0].id;
   if (!stores.some(store => store.id === selected)) return page('Loja não encontrada', '<a href="/conta">Voltar ao resumo</a>', 404);
   const report = await installationRequest(env, user, '/sales?store=' + encodeURIComponent(selected));
   if (!report.ok) return page('Vendas indisponíveis', '<p>Tente novamente em alguns instantes.</p>', report.status);
   const { paid, gross, net, estimatedNet, orders } = await report.json();
-  const select = '<form method="get" action="/conta"><label>Loja<select name="store">' + stores.map(store =>
+  const select = '<form method="get" action="' + destination + '"><label>Loja<select name="store">' + stores.map(store =>
     '<option value="' + escape(store.id) + '"' + (store.id === selected ? ' selected' : '') + '>' + escape(store.name) + '</option>').join('') +
     '</select></label><button>Consultar loja</button></form>';
   const body = orders.length ? '<div class="table-wrap"><table><thead><tr><th>Pedido</th><th>Status</th><th>Valor</th><th>ID UTM</th></tr></thead><tbody>' +
     orders.map(order => '<tr><td>' + escape(order.id) + '</td><td>' + escape(states[order.status]) + '</td><td>' + money.format(order.amount / 100) +
       '</td><td>' + escape(order.campaignId || 'Origem desconhecida') + '</td></tr>').join('') + '</tbody></table></div>' :
     '<p>Aguardando os primeiros pedidos desta loja.</p>';
-  const netSummary = net !== null ? 'Líquido confirmado ' + money.format(net / 100) :
-    Number.isFinite(estimatedNet) ? 'Líquido estimado ' + money.format(estimatedNet / 100) : 'Líquido indisponível';
-  return page('Resumo', greeting + select + '<p>Vendas pagas: ' + paid + ' · Bruto: ' + money.format(gross / 100) +
-    ' · ' + netSummary + '</p>' + body);
+  return page(ordersPage ? 'Pedidos' : 'Resumo', controls(select) +
+    (ordersPage ? body : overview({ paid, gross, net, estimatedNet })));
 }

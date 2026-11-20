@@ -155,11 +155,11 @@ test('two customer installations isolate stores, trackers, credentials, receipts
   assert.equal((await (await send(0, token, paid)).json()).duplicate, true);
   assert.equal((await (await send(0, token, { ...order, status: 'expired' })).json()).state, 'paid');
   const summary = await (await page(0, '/conta')).text();
-  assert.match(summary, /Vendas pagas: 1/);
+  assert.match(summary, /Vendas aprovadas<\/h2><strong>1/);
   assert.match(summary, /55,00/);
-  assert.match(summary, /Líquido confirmado/);
-  assert.match(summary, /123456789/);
-  assert.doesNotMatch(await (await page(1, '/conta')).text(), /isolated-order|123456789/);
+  assert.match(summary, /Faturamento líquido/);
+  assert.match(await (await page(0, '/conta/pedidos')).text(), /123456789/);
+  assert.doesNotMatch(await (await page(1, '/conta/pedidos')).text(), /isolated-order|123456789/);
   await Promise.all(pendingTasks);
   const push = (await installations[0].DB.prepare('SELECT body FROM push_outbox ORDER BY event_id').all()).results;
   assert.equal(push.length, 2);
@@ -175,7 +175,7 @@ test('two customer installations isolate stores, trackers, credentials, receipts
   assert.equal((await register({ action: 'remove', id: payload.id })).status, 200);
   assert.equal((await installations[0].DB.prepare('SELECT count(*) AS total FROM push_devices').first()).total, 0);
   assert.equal((await (await send(0, token, { ...paid, status: 'refunded', refundedAt: at })).json()).state, 'refunded');
-  assert.match(await (await page(0, '/conta')).text(), /Vendas pagas: 0/);
+  assert.match(await (await page(0, '/conta')).text(), /Vendas aprovadas<\/h2><strong>0/);
   await installations[0].DB.prepare('INSERT INTO gateway_fees VALUES (?,?,?,?)').bind('isolated', 10, 50, at).run();
   const estimated = { ...paid, orderId: 'estimated-only', gateway: 'isolated', amount: 1000, netAmount: null };
   assert.equal((await send(0, token, estimated)).status, 200);
