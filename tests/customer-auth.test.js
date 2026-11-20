@@ -113,3 +113,24 @@ test('immediate signup goes straight to the personalized dashboard and sessions 
   assert.doesNotMatch(await (await send('/conta',null,other)).text(),/Ana/);
   assert.equal((await send('/recuperar-senha',fields)).status,503);
 });
+
+test('expired sessions rotate HttpOnly cookies and revoked refresh tokens cannot reopen a dashboard',async()=>{
+ const owner=crypto.randomUUID(),renewed='renewed.mock.access.signature';
+ const cookie='__Host-verdefy-customer=expired.mock.access.signature; __Host-verdefy-refresh=refresh_token_old';
+ const transport=async(url,options)=>{
+  if(url.endsWith('grant_type=refresh_token')){
+   assert.deepEqual(JSON.parse(options.body),{refresh_token:'refresh_token_old'});
+   return json({access_token:renewed,refresh_token:'refresh_token_new'});
+  }
+  return options.headers.Authorization==='Bearer '+renewed?
+   json({id:owner,email_confirmed_at:'2026-11-20',user_metadata:{verdefy_profile:{name:'Sessão renovada'}}}):json({},401);
+ };
+ const response=await customerAuth(request('/api/session',null,cookie),env,transport);
+ assert.equal(response.status,200);assert.equal((await response.json()).name,'Sessão renovada');
+ const cookies=response.headers.getSetCookie();assert.equal(cookies.length,2);
+ for(const value of cookies){assert.match(value,/Secure; HttpOnly; SameSite=Lax/);}
+ assert.match(cookies[1],/refresh_token_new/);
+ const revoked=await customerAuth(request('/api/session',null,cookie),env,async()=>json({},401));
+ assert.equal(revoked.status,401);
+ assert.ok(revoked.headers.getSetCookie().every(value=>value.includes('Max-Age=0')));
+});

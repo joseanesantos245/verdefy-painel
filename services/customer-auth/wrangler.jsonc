@@ -24,6 +24,10 @@
     {
       "binding": "INSTALLATION_5ed9b15944c04e3084d573b6d7226751",
       "service": "verdefy-customer-5ed9b15944c04e3084d573b6d7226751"
+    },
+    {
+      "binding": "PROVISIONER",
+      "service": "verdefy-provisioner"
     }
   ]
 }

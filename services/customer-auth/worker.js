@@ -1,4 +1,5 @@
 import {panelApi,panelDocument} from './panel.js';
+import {installationStatus,withInstallation} from './provisioning.js';
 import { customerDashboard } from './dashboard.js';
 import { publicInstallation } from './installations.js';
 import { notificationAsset, notificationsApi } from './notifications.js';
@@ -57,6 +58,8 @@ function redirect(location, ...cookies) {
   return result;
 }
 const accessCookie = '__Host-verdefy-customer';
+const refreshCookie = '__Host-verdefy-refresh';
+const validRefresh = token => typeof token==='string' && /^[\w.-]{12,4096}$/.test(token);
 function provider(env, transport) {
   return async (path, method = 'GET', body, token) => {
     const response = await transport(env.AUTH_URL + '/auth/v1/' + path, {
@@ -75,7 +78,8 @@ function session(result, path = '/conta') {
   const token = result.data.access_token;
   if (!result.ok || !validToken(token) || !result.data.user?.email_confirmed_at)
     return page('/login', 'Confira o e-mail, a senha e a confirmação da conta.', 401);
-  return redirect(path, cookie(accessCookie, token, 3600));
+  return redirect(path, cookie(accessCookie, token, 3600),
+    validRefresh(result.data.refresh_token)?cookie(refreshCookie,result.data.refresh_token,2592000):expired(refreshCookie));
 }
 async function formData(request) {
   const reader = request.body?.getReader();
@@ -90,7 +94,7 @@ async function formData(request) {
     text += decoder.decode(value, {stream:true});
   }
 }
-async function handle(request, env, transport) {
+async function handle(request, env, transport, sessionState) {
   const url = new URL(request.url);
   const path = url.pathname === '/' ? '/conta' : url.pathname;
   const asset = notificationAsset(path, request, env, headers);
@@ -130,11 +134,22 @@ async function handle(request, env, transport) {
   const auth = provider(env, transport);
   if ((dashboard || path === '/boas-vindas') &&
       (request.method === 'GET' || ((pushApi || panelEndpoint || ['/boas-vindas', '/conta/lojas','/conta/meta'].includes(path)) && request.method === 'POST'))) {
-    const token = readCookie(request, accessCookie);
-    if (!validToken(token)) return pushApi || panelEndpoint ? Response.json({ message: 'Entre no painel.' }, { status: 401, headers }) : redirect('/login');
-    const result = await auth('user', 'GET', undefined, token);
+    let token = readCookie(request, accessCookie);
+    let result = validToken(token)?await auth('user', 'GET', undefined, token):{ok:false,status:401};
+    const refresh = readCookie(request,refreshCookie);
+    if(!result.ok && result.status===401 && validRefresh(refresh)){
+      const renewed=await auth('token?grant_type=refresh_token','POST',{refresh_token:refresh});
+      if(renewed.ok&&validToken(renewed.data.access_token)&&validRefresh(renewed.data.refresh_token)){
+        token=renewed.data.access_token;
+        result=await auth('user','GET',undefined,token);
+        if(result.ok&&result.data.id&&result.data.email_confirmed_at)sessionState.cookies=[cookie(accessCookie,token,3600),cookie(refreshCookie,renewed.data.refresh_token,2592000)];
+      }
+    }
     if (!result.ok || !result.data.id || !result.data.email_confirmed_at)
-      return pushApi || panelEndpoint ? Response.json({ message: 'Entre no painel.' }, { status: 401, headers }) : redirect('/login', expired(accessCookie));
+      {sessionState.cookies=[expired(accessCookie),expired(refreshCookie)];
+      return pushApi || panelEndpoint ? Response.json({ message: 'Entre no painel.' }, { status: 401, headers }) : redirect('/login');}
+    if(path==='/api/installation'&&request.method==='GET')return Response.json(await installationStatus(env,result.data,true),{headers});
+    if(!panelAsset)env=await withInstallation(env,result.data);
     if(path==='/api/customer-profile'&&request.method==='POST'){
       const text=await request.text();
       if(text.length>1024)return Response.json({message:'Nome inválido.'},{status:413,headers});
@@ -157,7 +172,7 @@ async function handle(request, env, transport) {
   if (path === '/sair' && request.method === 'POST') {
     const token = readCookie(request, accessCookie);
     if (validToken(token)) await auth('logout?scope=local', 'POST', undefined, token).catch(() => {});
-    return redirect('/login', expired(accessCookie));
+    return redirect('/login', expired(accessCookie),expired(refreshCookie));
   }
   if (request.method !== 'POST' || !Object.hasOwn(routes,path))
     return render('Método indisponível', '<a href="/login">Voltar para o login</a>', 405);
@@ -202,9 +217,11 @@ async function handle(request, env, transport) {
   return response;
 }
 export function customerAuth(request, env, transport = fetch) {
-  return handle(request, env, transport).catch(() =>
+  const sessionState={cookies:[]};
+  return handle(request, env, transport,sessionState).catch(() =>
     render('Acesso temporariamente indisponível', '<a href="/login">Voltar para o login</a>', 503))
     .then(response => {
+      for(const value of sessionState.cookies)response.headers.append('Set-Cookie',value);
       if (new URL(request.url).pathname === '/conta/meta/callback') response.headers.set('Referrer-Policy', 'no-referrer');
       return response;
     });

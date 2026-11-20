@@ -5,9 +5,13 @@
   "scripts": {
     "test": "node --test tests/*.test.js",
     "test:integrations": "node --test tests/customer-installation.test.js",
-    "check": "wrangler deploy --dry-run --config services/customer-auth/wrangler.example.jsonc && wrangler deploy --dry-run --config services/customer-installation/wrangler.example.jsonc"
+    "check": "wrangler deploy --dry-run --config services/customer-auth/wrangler.example.jsonc && wrangler deploy --dry-run --config services/customer-installation/wrangler.example.jsonc && npm run build:installation && wrangler deploy --dry-run --config services/customer-provisioner/wrangler.example.jsonc",
+    "build:installation": "node scripts/build-installation.mjs",
+    "deploy:provisioner": "npm run build:installation && node scripts/deploy-provisioner.mjs"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
+    "miniflare": "5.20261101.0-beta",
     "wrangler": "^4.156.1"
   },
   "engines": {
