@@ -59,3 +59,20 @@ test('one app configuration serves two customers while tokens and OAuth state st
   assert.ok(row);assert.doesNotMatch(row.token_cipher,/mock-token|code-/);ciphers.push(row.token_cipher);}
  assert.notEqual(...ciphers);
 });
+
+test('registered platform callback is preserved while each customer stores only its random state',async()=>{
+ const redirectUri='https://verdefy.loja-oficial.workers.dev/api/meta/callback';
+ const owner=crypto.randomUUID(),session='e'.repeat(64);let exchanged=0;
+ const upstream={fetch:async r=>new URL(r.url).pathname==='/status'?Response.json({configured:true,appId:app.META_APP_ID,
+  loginConfigId:app.META_LOGIN_CONFIG_ID,graphVersion:'v26.0',redirectUri,statePrefix:'vfy_customer_'}):
+  (exchanged++,Response.json({access_token:'mock-own-token',expires_in:864000}))};
+ const broker={fetch:r=>metaApp(r,{PLATFORM_META_APP:upstream})};
+ const env={DB:database(),CUSTOMER_OWNER:owner,PORTAL_ORIGIN:app.PORTAL_ORIGIN,META_TOKEN_ENCRYPTION_KEY:'ab'.repeat(32),META_APP:broker};
+ const started=await metaOperation(new URL('https://installation.internal/meta/start'),env,'POST',session,{});
+ const target=new URL((await started.json()).redirect);
+ assert.equal(target.searchParams.get('redirect_uri'),redirectUri);
+ const outer=target.searchParams.get('state');assert.match(outer,/^vfy_customer_[a-f0-9]{64}$/);
+ const result=await metaOperation(new URL('https://installation.internal/meta/callback'),env,'POST',session,
+  {code:'mock-code',state:outer.slice('vfy_customer_'.length)});
+ assert.equal(result.status,200);assert.equal(exchanged,1);
+});

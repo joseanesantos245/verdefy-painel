@@ -18,7 +18,8 @@ export async function resolveMetaApp(env){
  try{
   const response=await env.META_APP.fetch(new Request('https://meta-app.internal/status',{headers:{'X-Verdefy-Customer':env.CUSTOMER_OWNER}}));
   const app=await response.json();
-  return {...env,META_APP_READY:response.ok&&app.configured===true,META_APP_ID:app.appId,META_LOGIN_CONFIG_ID:app.loginConfigId,META_GRAPH_API_VERSION:app.graphVersion};
+  return {...env,META_APP_READY:response.ok&&app.configured===true,META_APP_ID:app.appId,META_LOGIN_CONFIG_ID:app.loginConfigId,META_GRAPH_API_VERSION:app.graphVersion,
+   META_OAUTH_REDIRECT_URI:app.redirectUri,META_OAUTH_STATE_PREFIX:app.statePrefix};
  }catch{return {...env,META_APP_READY:false};}
 }
 const graphUrl = (env, path) => new URL('https://graph.facebook.com/' + version(env) + '/' + path);
@@ -129,7 +130,8 @@ async function start(env, session) {
   ]);
   const url = new URL('https://www.facebook.com/' + version(env) + '/dialog/oauth');
   url.search = new URLSearchParams({ client_id: env.META_APP_ID, config_id: env.META_LOGIN_CONFIG_ID,
-    redirect_uri: callback(env), response_type: 'code', override_default_response_type: 'true', state }).toString();
+    redirect_uri: env.META_OAUTH_REDIRECT_URI||callback(env), response_type: 'code', override_default_response_type: 'true',
+    state:(env.META_OAUTH_STATE_PREFIX||'')+state }).toString();
   return json({ redirect: url.href });
 }
 

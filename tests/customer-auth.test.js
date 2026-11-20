@@ -145,3 +145,16 @@ test('integration pages permit their local styles and fonts without the dashboar
   const html=await response.text();assert.match(html,/theme-preference\.js/);assert.doesNotMatch(html,/theme-init\.js/);
  }
 });
+
+test('Facebook connect opens OAuth directly using only the verified customer installation',async()=>{
+ const id=crypto.randomUUID(),handle='a'.repeat(32);let started=0;
+ const target='https://www.facebook.com/v26.0/dialog/oauth?client_id=123456789';
+ const configured={...env,CUSTOMER_INSTALLATIONS:{[id]:handle},['INSTALLATION_'+handle]:{fetch:async r=>{
+  assert.equal(r.headers.get('X-Verdefy-Customer'),id);assert.equal(new URL(r.url).pathname,'/meta/start');
+  assert.equal(r.method,'POST');assert.match(r.headers.get('X-Verdefy-Session'),/^[a-f0-9]{64}$/);started++;
+  return json({redirect:target});
+ }}};
+ const response=await customerAuth(request('/api/meta/connect',null,'__Host-verdefy-customer='+token),configured,
+  async()=>json({...user,id}));
+ assert.equal(response.status,303);assert.equal(response.headers.get('Location'),target);assert.equal(started,1);
+});

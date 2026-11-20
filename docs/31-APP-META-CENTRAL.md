@@ -21,3 +21,12 @@ Publicar os Workers individuais com o binding META_APP, preservando seus bancos 
 `configured:true` indica que a configuração técnica existe; não indica aprovação do app pela Meta. O responsável deve consultar Publicar e Permissões e recursos no app, concluir os requisitos reais e solicitar o acesso necessário para usuários externos. Não adicionar cada cliente como testador para simular prontidão pública. Não inventar verificação empresarial, política publicada ou aprovação já concedida.
 
 Na conferência desta alteração, o navegador usava Wyara Sammira e a Meta solicitou nova entrada com senha. A tentativa de abrir o app redirecionava para a página inicial. O histórico identifica Welliton como o perfil usado na configuração anterior. O login correto permanece necessário para consultar ou modificar o app na Meta; nenhuma aprovação foi declarada.
+
+
+## Reutilização da configuração existente
+
+O serviço privado agora pode encaminhar a troca OAuth ao Worker oficial por PLATFORM_META_APP. A aplicação oficial usa exclusivamente seu app ID, configuração de login e secret já cadastrados na Cloudflare. Não lê nem reutiliza o token Facebook do administrador ou seu banco de dados para clientes.
+
+O OAuth de clientes utiliza o callback já registrado do app no domínio oficial. Um prefixo reservado no estado diferencia esse fluxo e encaminha a resposta somente ao callback fixo do portal. O estado aleatório permanece vinculado à sessão e ao D1 do cliente, é consumido uma vez e não substitui a conexão administrativa. Isso elimina a necessidade de copiar o secret ou cadastrar outro app/callback para testar o fluxo existente.
+
+A conexão é iniciada diretamente pelo botão de Integrações. A Meta continua responsável por consentimento e eventual aprovação para usuários externos. Acesso funcionando com o administrador não prova acesso público; o teste real com Facebook externo ainda é obrigatório.

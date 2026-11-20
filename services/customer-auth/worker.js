@@ -151,6 +151,8 @@ async function handle(request, env, transport, sessionState) {
       return pushApi || panelEndpoint ? Response.json({ message: 'Entre no painel.' }, { status: 401, headers }) : redirect('/login');}
     if(path==='/api/installation')return Response.json(await installationStatus(env,result.data,request.method==='POST'),{headers});
     if(!panelAsset)env=await withInstallation(env,result.data);
+    if(path==='/api/meta/connect'&&request.method==='GET')return customerDashboard(env,result.data,
+      result.data.user_metadata?.verdefy_profile??{},new URL('/conta/meta',url),new URLSearchParams({action:'start'}),render,token);
     if(path==='/api/customer-profile'&&request.method==='POST'){
       const text=await request.text();
       if(text.length>1024)return Response.json({message:'Nome inválido.'},{status:413,headers});

@@ -8,6 +8,10 @@ const configured=env=>digits.test(env.META_APP_ID||'')&&digits.test(env.META_LOG
 export async function metaApp(request,env,transport=fetch){
  const url=new URL(request.url);
  if(url.origin!=='https://meta-app.internal'||!uuid.test(request.headers.get('X-Verdefy-Customer')||''))return reply({message:'Acesso restrito.'},401);
+ if(env.PLATFORM_META_APP){
+  if((url.pathname==='/status'&&request.method==='GET')||(url.pathname==='/exchange'&&request.method==='POST'))return env.PLATFORM_META_APP.fetch(request);
+  return reply({message:'Rota inválida.'},404);
+ }
  if(url.pathname==='/status'&&request.method==='GET')return reply({configured:configured(env),appId:env.META_APP_ID,loginConfigId:env.META_LOGIN_CONFIG_ID,graphVersion:version(env)});
  if(url.pathname!=='/exchange'||request.method!=='POST')return reply({message:'Rota inválida.'},404);
  if(!configured(env))return reply({message:'Conexão Meta em configuração.'},503);
