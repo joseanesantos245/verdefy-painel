@@ -21,3 +21,17 @@ Publicar o Worker individual com seu arquivo local de configuraÃ§Ã£o antes do po
 O recebimento da GOKOCO continua pelo Worker oficial. Uma instalaÃ§Ã£o de cliente recÃ©m-provisionada comeÃ§a com banco prÃ³prio vazio. O snapshot preparado para migraÃ§Ã£o da GOKOCO permanece separado atÃ© a migraÃ§Ã£o coordenada.
 
 Rollback do portal anterior a esta integraÃ§Ã£o usa a versÃ£o `5ef97be6-2fd6-47ae-ad36-2a78b2b74289`. O rollback preserva os recursos individuais e os dados. A configuraÃ§Ã£o de bindings deve acompanhar a versÃ£o escolhida.
+
+## Versões conferidas em 20/11/2026
+
+- Fonte publicada: `85d2051`, repositório privado `analuiza214/verdefy-customer`. CI [44750219825](https://github.com/analuiza214/verdefy-customer/actions/runs/44750219825) concluído com sucesso.
+- Portal `verdefy-auth`: `9b0ed338-64c6-442a-94f2-d09d5411daf0`, 100%. Assets e autenticação preservados. A rota original `/api/push` usa o serviço individual de notificações. Navegação direta aguarda a inicialização do aplicativo original.
+- Worker privado da conta autenticada: `3795c734-fb3a-4d39-9dc0-2a43283b4071`, 100%, sem hostname público; D1 individual vazio e cron por minuto conferidos. A publicação do código funcionou; o Wrangler falhou apenas ao aplicar triggers de Worker privado. O cron foi aplicado e relido pela API Cloudflare.
+- Chrome autenticado confirmou nome do cadastro no cabeçalho, Resumo, filtros, Taxas e formulário de lojas. Aparência escura conferida. Resumo e catálogo responderam 200. Sem sessão: login 200, painel 303 para login e APIs 401.
+- O Worker oficial continua na versão `7b1d30ba-3b50-462e-a1be-1e151d1e2d9a`.
+
+### Limitações externas e provisionamento
+
+O layout é compartilhado; as conexões e os dados são individuais. A conta recém-provisionada ainda não tem loja ou conexão Meta. As credenciais OAuth e VAPID próprias precisam ser configuradas nessa instalação; não foram copiadas da operação oficial. Meta para clientes externos depende da aprovação do app. Nenhum anúncio, pagamento, envio ou assinatura de notificações foi criado para teste em produção.
+
+O provisionamento de recursos continua explícito pelo script de instalação. Novos cadastros recebem a interface oficial e sua identidade; gravar integrações depende de associar Worker e D1 próprios ao UUID autenticado. A criação automática de infraestrutura no cadastro ainda não foi implementada.
