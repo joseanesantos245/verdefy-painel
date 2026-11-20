@@ -1,3 +1,4 @@
+import {dashboardScope, previousSummary, temporaryRefreshFailure} from './modules/dashboard-refresh.js';
 import {readNavigation,saveNavigation} from './modules/navigation-state.js';
 import {alignHourlySales} from './modules/hourly-profit.js';
 import './dashboard-layout.js?v=stable-boot1';
@@ -13,7 +14,7 @@ import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.
   const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]),money=v=>v===null||v===undefined?'—':(v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),number=v=>v===null||v===undefined?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:1}),multiple=v=>v===null||v===undefined?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'×',percent=v=>v===null||v===undefined?'—':(v*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%',date=v=>new Date(v).toLocaleString('pt-BR');
   const stages=['Aguardando pagamento','Pedido confirmado','Em preparação','Coletado pela transportadora','Em transporte','Entregue'],status=s=>({PAID:'Pago',WAITING_PAYMENT:'Pix aguardando',PROCESSING:'Processando',AUTHORIZED:'Autorizado',REFUSED:'Recusado',REFUNDED:'Reembolsado',CANCELED:'Cancelado',CHARGEDBACK:'Contestado',EXPIRED:'Pix expirado'}[s]||s);
   let catalog={accounts:[],businesses:[],campaigns:[],mappings:[],projects:[],products:[]},data=null,preset='today',view='overview',page=1,tab='all',version=0,currentOrder=null,loading=false,productsUpdatedAt=Date.now(),renderedKey='',refreshController=null,connectionStatus=null,productsLoading=false,catalogLoaded=false;
-  async function api(path,body,signal){const r=await fetch('/api'+path,{method:body===undefined?'GET':'POST',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',...(signal?{signal}:{})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||'Não foi possível concluir.');return d;}
+  async function api(path,body,signal){const r=await fetch('/api'+path,{method:body===undefined?'GET':'POST',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',...(signal?{signal}:{})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(Error(d.message||'Não foi possível concluir.'),{status:r.status});return d;}
   function message(text,error=false){$('message').textContent=text;$('message').className='message'+(error?' error':'');$('message').hidden=!error&&/^(Dados reais consultados|Prévia fictícia|Conectando às fontes|Atualizando gastos)/.test(text);if($('message').hidden)$('refresh').title=[text,$('warnings').textContent].filter(Boolean).join(' ');}
   const campaignPicker=new MultiSelect('campaign','Todas as campanhas',()=>refresh()),productPicker=new MultiSelect('project','Todos os produtos',()=>{fillCampaigns();refresh();});
   function accountList(){return catalog.accounts.filter(a=>a.enabled!==false&&($('business').value==='all'||(a.business?.id||'none')===$('business').value));}
@@ -23,28 +24,43 @@ import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.
   function setPeriod(value){preset=value;for(const b of document.querySelectorAll('[data-period]'))b.classList.toggle('selected',b.dataset.period===preset);}
   const freshness=document.createElement('span');freshness.id='data-freshness';freshness.setAttribute('role','status');freshness.setAttribute('aria-live','polite');
   const refreshControls=document.createElement('div');refreshControls.className='refresh-controls';$('refresh').before(refreshControls);refreshControls.append(freshness,$('refresh'));
-  function showFreshness(updating=false){const time=at=>new Date(at).toLocaleTimeString('pt-BR',{timeZone:'America/Fortaleza'});const sales=data?.salesUpdatedAt?'Vendas '+time(data.salesUpdatedAt):'Carregando vendas';const ads=data?.meta.available?'Meta '+time(data.meta.updatedAt)+(data.meta.reused?' (consulta anterior)':''):(data?.meta.pending||!data&&updating)?'buscando Meta':'Meta indisponível';freshness.textContent=sales+' · '+ads+(updating?' · atualizando…':'');freshness.title='As vendas são consultadas no banco. Consultas Meta podem ser reutilizadas por até 60 segundos. Atualizar força uma nova consulta à Meta.';}
+  function showFreshness(updating=false){const time=at=>new Date(at).toLocaleTimeString('pt-BR',{timeZone:'America/Fortaleza'});const sales=data?.salesUpdatedAt?'Vendas '+time(data.salesUpdatedAt):'Carregando vendas';const ads=data?.meta.available?'Meta '+time(data.meta.updatedAt)+(data.meta.reused?' (consulta anterior)':''):(data?.meta.pending||!data&&updating)?'buscando Meta':'Meta indisponível';freshness.textContent=sales+' · '+ads+(updating?' · atualizando…':data?.meta.refreshPending?' · atualização pendente':'');freshness.title=data?.meta.refreshPending?(data.meta.refreshMessage||'Exibindo a última consulta válida deste filtro.'):'As vendas são consultadas no banco. Consultas Meta podem ser reutilizadas por até 60 segundos. Atualizar força uma nova consulta à Meta.';}
   async function updateProducts(){if(productsLoading||Date.now()-productsUpdatedAt<=300000)return;productsLoading=true;try{const fresh=await api('/products');catalog.products=fresh.products;catalog.productWarning='';productPicker.setOptions(catalog.products.map(p=>({id:p.id,name:p.name+(p.projects.length?'':' · loja não conectada')})));fillCampaigns();productsUpdatedAt=Date.now();}catch{catalog.productWarning='Não foi possível atualizar o catálogo; a última consulta disponível foi preservada.';}finally{productsLoading=false;}}
   async function loadHourly(seq,q){if(!data||data.phase!=='summary'||!needsHourlyData())return;if(!data.meta.available||data.meta.conversionAvailable===false){data.hourly={available:false,message:data.meta.conversionMessage||data.meta.message||'Gasto Meta indisponível.'};renderDashboard(data);return;}const query=new URLSearchParams(q);query.set('phase','hourly');try{const next=await api('/dashboard?'+query,undefined,refreshController?.signal);if(seq!==version)return;let hourly=next.hourly;if(hourly?.available&&!hourly.providerRows&&data.stats.spend>0)hourly={available:false,message:'A Meta ainda não retornou o detalhamento horário deste gasto. Atualize em alguns minutos.'};data.hourly=alignHourlySales(hourly,data.orders,data.period);renderDashboard(data);}catch(e){if(seq!==version||e.name==='AbortError')return;data.hourly={available:false,message:e.message};renderDashboard(data);}}
   async function refresh(options={}){
     if(view==='explorer'&&!options.summary){document.dispatchEvent(new CustomEvent('verdefy:explorer-refresh'));return;}
-    const seq=++version;refreshController?.abort();refreshController=new AbortController();const signal=refreshController.signal,q=query(),scopeKey=q.toString();if(options.fresh)q.set('fresh','true');
-    const keepCurrent=data&&renderedKey===scopeKey&&data.phase==='summary';if(!keepCurrent){data=null;renderDashboardState();}
+    const seq=++version;refreshController?.abort();refreshController=new AbortController();const signal=refreshController.signal,q=query(),scopeKey=dashboardScope(q);if(options.fresh)q.set('fresh','true');
+    const previous=data&&renderedKey===scopeKey&&data.phase==='summary'?data:null;
+    const keepCurrent=Boolean(previous);if(!keepCurrent){data=null;renderDashboardState();}
     loading=true;$('refresh').disabled=true;$('apply-view').disabled=true;showFreshness(true);message('Atualizando gastos Meta e vendas das lojas…');updateProducts();
     let fullDone=false,fastSales=null;
     const salesQuery=new URLSearchParams(q);salesQuery.set('phase','sales');
     const salesTask=api('/dashboard?'+salesQuery,undefined,signal).then(next=>{fastSales=next;if(seq!==version||fullDone||keepCurrent)return;data=next;renderedKey=scopeKey;render();showFreshness();}).catch(()=>{});
     try{
-      const next=await api('/dashboard?'+q,undefined,signal);fullDone=true;if(seq!==version)return;data=next;renderedKey=scopeKey;
+      const next=await api('/dashboard?'+q,undefined,signal);fullDone=true;if(seq!==version)return;
+      const retained=next.meta.available===false&&next.meta.retryable!==false
+        ?previousSummary(previous,next.meta.message,next.period):null;
+      if(retained){data=retained;render();showFreshness();message('');return;}
+      data=next;renderedKey=scopeKey;
       for(const c of next.campaignCatalog||[])if(!catalog.campaigns.some(x=>x.id===c.id&&x.account_id===c.account_id))catalog.campaigns.push(c);
       fillCampaigns();page=1;$('since').value=next.period.since||'';$('until').value=next.period.until;render();showFreshness();
       message(next.meta.available?(next.meta.preview?'Prévia fictícia em ':'Dados reais consultados em ')+date(next.meta.updatedAt)+'. Atualização automática a cada 5 minutos.':next.meta.message,!next.meta.available);
       loadHourly(seq,q);
     }catch(e){
-      await salesTask;if(seq!==version||e.name==='AbortError')return;fullDone=true;
-      if(fastSales){data={...fastSales,meta:{...fastSales.meta,pending:false,message:e.message},hourly:{available:false,message:e.message}};renderedKey=scopeKey;render();}
-      else{data=null;renderDashboardState(e.message);$('orders').innerHTML='<tr><td colspan="8" class="empty">Não foi possível consultar as fontes. Nenhum valor foi inventado.</td></tr>';}
-      showFreshness();message(e.message,true);if(view!=='explorer')document.dispatchEvent(new Event('verdefy:boot-ready'));
+      if(seq!==version||e.name==='AbortError')return;
+      const retained=temporaryRefreshFailure(e.status)?previousSummary(previous,e.message):null;
+      if(retained){fullDone=true;data=retained;render();showFreshness();message('');return;}
+      await salesTask;if(seq!==version)return;fullDone=true;
+      if(fastSales){
+        data={...fastSales,meta:{...fastSales.meta,pending:false,message:e.message},hourly:{available:false,message:e.message}};
+        renderedKey=scopeKey;render();
+      }else{
+        data=null;renderDashboardState(e.message);
+        $('orders').innerHTML='<tr><td colspan="8" class="empty">Não foi possível consultar as fontes. Nenhum valor foi inventado.</td></tr>';
+      }
+      showFreshness();message(fastSales?'':e.message,!fastSales);
+      if(fastSales)freshness.title=e.message;
+      if(view!=='explorer')document.dispatchEvent(new Event('verdefy:boot-ready'));
     }finally{if(seq===version){loading=false;$('refresh').disabled=false;$('apply-view').disabled=false;}}
   }
   function metric(label,value,note='',tone=''){return '<div class="metric"><label>'+esc(label)+'</label><strong class="'+tone+'">'+esc(value)+'</strong><small>'+esc(note)+'</small></div>';}
@@ -52,7 +68,7 @@ import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.
     renderDashboard(data);
     $('funnel').innerHTML=renderFunnel([s.clicks,s.views,s.checkouts,s.pix,s.paid],number,percent);
     if(view!=='explorer')document.dispatchEvent(new Event('verdefy:boot-ready'));
-    if(data.phase==='sales'){showFreshness();return;}
+    if(data.phase==='sales'){renderOrders();renderCampaigns();showFreshness();return;}
     const warnings=[];if(data.meta.exchange)warnings.push('Valores em reais · US$ 1 = R$ '+data.meta.exchange.rate.toLocaleString('pt-BR',{minimumFractionDigits:4})+' · BCB PTAX venda de '+data.meta.exchange.date.split('-').reverse().join('/')+'. Cotação atual aplicada ao período selecionado.');if(data.meta.conversionMessage)warnings.push(data.meta.conversionMessage);if(data.meta.accounts?.length)warnings.push('Métricas Meta seguem o fuso de cada conta. Vendas recebidas seguem America/Fortaleza.');if(data.unattributed)warnings.push(data.unattributed+' pedido(s) sem campanha identificada no período. Filtros de campanha/conta/BM não incluem pedidos sem atribuição.');if(data.unmappedCampaigns&&(catalog.products||[]).length)warnings.push(data.unmappedCampaigns+' campanha(s) sem projeto vinculado: incluídas na visão geral, mas fora do gasto individual por produto. Vincule em Configurações.');if(catalog.businessWarning)warnings.push(catalog.businessWarning);if(catalog.productWarning)warnings.push(catalog.productWarning);if(productPicker.value()!=='all')warnings.push('Produtos filtram pedidos que contêm os itens selecionados; o valor do pedido inclui todos os seus itens. O gasto das campanhas é integral, sem rateio por item.');if((catalog.products||[]).some(p=>productPicker.value().split(',').includes(p.id)&&!p.projects.length))warnings.push('Produto selecionado sem loja conectada: seu catálogo está disponível, mas vendas e rastreio ainda não estão integrados.');$('warnings').textContent=warnings.join(' ');$('warnings').hidden=!data.meta.conversionMessage; $('refresh').title=warnings.join(' ');$('view-title').title=$('scope').textContent;
     renderOrders();renderCampaigns();renderSettings();
   }
