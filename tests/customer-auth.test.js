@@ -134,3 +134,14 @@ test('expired sessions rotate HttpOnly cookies and revoked refresh tokens cannot
  assert.equal(revoked.status,401);
  assert.ok(revoked.headers.getSetCookie().every(value=>value.includes('Max-Age=0')));
 });
+
+test('integration pages permit their local styles and fonts without the dashboard boot cover',async()=>{
+ for(const path of ['/conta/meta','/conta/lojas','/conta/perfil','/conta/notificacoes']){
+  const response=await customerAuth(request(path,null,'__Host-verdefy-customer='+token),env,async()=>json(user));
+  assert.equal(response.status,200);
+  const policy=response.headers.get('Content-Security-Policy');
+  assert.match(policy,/style-src 'self'/);assert.match(policy,/font-src 'self'/);
+  assert.doesNotMatch(policy,/unsafe-inline|unsafe-eval/);
+  const html=await response.text();assert.match(html,/theme-preference\.js/);assert.doesNotMatch(html,/theme-init\.js/);
+ }
+});

@@ -45,10 +45,10 @@ export async function customerDashboard(env, user, profile, url, form, render, t
   const initials=(name||'Meu painel').split(/\s+/).slice(0,2).map(value=>value[0]).join('').toUpperCase();
   const page=(title,content,status=200)=>render(title,
     '<header><div class="dashboard-heading">'+escape(title)+'</div><div class="account-box">'+
-    '<span class="header-locale"><img class="lang-flag-img" src="/icons/flag-br.svg" alt="Brasil"> PT-BR</span>'+
+    '<span class="header-locale"><img class="lang-flag-img" src="/icons/flag-br.svg" width="20" height="14" alt="Brasil"> PT-BR</span>'+
     '<a class="profile-button" href="/conta/perfil"><span class="profile-copy"><strong>'+escape(name||'Meu painel')+'</strong><small>Usuário</small></span><span class="profile-avatar">'+escape(initials)+'</span></a></div></header>'+
     '<div class="shell"><aside class="pinned"><div class="sidebar-brand-row"><a class="brand" href="/conta">'+
-    '<img class="brand-mark" src="/icons/verdefy-mark.svg" alt=""><strong class="brand-word">Verdefy</strong></a></div>'+nav+'</aside>'+
+    '<img class="brand-mark" src="/icons/verdefy-mark.svg" width="34" height="34" alt=""><strong class="brand-word">Verdefy</strong></a></div>'+nav+'</aside>'+
     '<main><article class="panel customer-form"><h1>'+escape(title)+'</h1>'+content+logout+'</article></main></div>',status,true);
   if (url.pathname === '/conta/utms') return page('UTMs', '<section class="empty-panel"><p>Use o ID da campanha para atribuir os pedidos à campanha certa.</p>' +
     copyField('Parâmetros Meta Ads', 'utm_source=facebook&utm_medium=paid&utm_id={{campaign.id}}&utm_campaign={{campaign.name}}&utm_term={{adset.id}}&utm_content={{ad.id}}') + '</section>');
