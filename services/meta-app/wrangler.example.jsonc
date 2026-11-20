@@ -1,0 +1,5 @@
+{
+ "name":"verdefy-meta-app-preview","main":"worker.js","compatibility_date":"2026-11-20",
+ "workers_dev":false,"preview_urls":false,
+ "vars":{"META_APP_ID":"000000000","META_LOGIN_CONFIG_ID":"000000000","PORTAL_ORIGIN":"https://conta.example.invalid"}
+}

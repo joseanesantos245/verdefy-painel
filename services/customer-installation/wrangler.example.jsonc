@@ -17,5 +17,6 @@
     "database_name": "verdefy-installation-example",
     "database_id": "00000000-0000-4000-8000-000000000000"
   }],
-  "triggers": { "crons": ["* * * * *"] }
+  "triggers": { "crons": ["* * * * *"] },
+  "services": [{"binding":"META_APP","service":"verdefy-meta-app"}]
 }

@@ -1,0 +1,6 @@
+{
+ "name":"verdefy-meta-app","main":"worker.js","compatibility_date":"2026-11-20",
+ "workers_dev":false,"preview_urls":false,"keep_vars":true,
+ "observability":{"enabled":true,"redact_query_string":true,"logs":{"invocation_logs":false},"traces":{"enabled":false}},
+ "vars":{"META_APP_ID":"2618018458634871","META_LOGIN_CONFIG_ID":"1827886051746095","PORTAL_ORIGIN":"https://verdefy-auth.loja-oficial.workers.dev"}
+}

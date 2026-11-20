@@ -12,7 +12,15 @@ const failure = (message, status) => json({ message }, status);
 const version = env => /^v\d+\.0$/.test(env.META_GRAPH_API_VERSION || '') ? env.META_GRAPH_API_VERSION : 'v27.0';
 const callback = env => env.PORTAL_ORIGIN + '/conta/meta/callback';
 const configured = env => id.test(env.META_APP_ID || '') && id.test(env.META_LOGIN_CONFIG_ID || '') &&
-  Boolean(env.META_APP_SECRET) && hashFormat.test(env.META_TOKEN_ENCRYPTION_KEY || '');
+  (env.META_APP ? env.META_APP_READY===true : Boolean(env.META_APP_SECRET)) && hashFormat.test(env.META_TOKEN_ENCRYPTION_KEY || '');
+export async function resolveMetaApp(env){
+ if(!env.META_APP||typeof env.META_APP_READY==='boolean')return env;
+ try{
+  const response=await env.META_APP.fetch(new Request('https://meta-app.internal/status',{headers:{'X-Verdefy-Customer':env.CUSTOMER_OWNER}}));
+  const app=await response.json();
+  return {...env,META_APP_READY:response.ok&&app.configured===true,META_APP_ID:app.appId,META_LOGIN_CONFIG_ID:app.loginConfigId,META_GRAPH_API_VERSION:app.graphVersion};
+ }catch{return {...env,META_APP_READY:false};}
+}
 const graphUrl = (env, path) => new URL('https://graph.facebook.com/' + version(env) + '/' + path);
 const b64 = bytes => btoa(String.fromCharCode(...bytes));
 const unb64 = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
@@ -87,6 +95,13 @@ const resetDestinations = (db, state) => {
 };
 
 async function exchange(env, code, transport) {
+  if(env.META_APP){
+    const response=await env.META_APP.fetch(new Request('https://meta-app.internal/exchange',{
+      method:'POST',headers:{'X-Verdefy-Customer':env.CUSTOMER_OWNER,'Content-Type':'application/json'},body:JSON.stringify({code})}));
+    const body=await response.json();
+    if(!response.ok||typeof body.access_token!=='string'||!body.access_token||body.access_token.length>4096)throw Error('Meta exchange rejected');
+    return body;
+  }
   const url = graphUrl(env, 'oauth/access_token');
   const client = { client_id: env.META_APP_ID, client_secret: env.META_APP_SECRET };
   url.search = new URLSearchParams({ ...client, redirect_uri: callback(env), code }).toString();
@@ -170,6 +185,7 @@ async function overview(env, current, account, permitted) {
 }
 
 export async function metaOperation(url, env, method, session, input, transport = fetch) {
+  env=await resolveMetaApp(env);
   if (!configured(env)) return method === 'GET' ? json({ configured: false }) : failure('Conexão Meta em configuração.', 503);
   await initialize(env.DB);
   try {
@@ -238,13 +254,15 @@ export async function metaOperation(url, env, method, session, input, transport 
 }
 
 export function customerCapi(env, transport = fetch) {
-  if (!configured(env)) return undefined;
+  if (!env.META_APP&&!configured(env)) return undefined;
   return {
     async status() {
+      env=await resolveMetaApp(env);if(!configured(env))return {connected:false};
       await initialize(env.DB);
       return { connected: Boolean(await connection(env, transport)) };
     },
     async sendEvent(pixel, event) {
+      env=await resolveMetaApp(env);if(!configured(env))return {accepted:false};
       const current = await connection(env, transport);
       if (!current || !id.test(pixel || '') || event.event_name !== 'Purchase') return { accepted: false };
       const origin = new URL(event.event_source_url).origin;
@@ -262,6 +280,7 @@ export function customerCapi(env, transport = fetch) {
 
 // Called only after the private installation entry point has checked its owner.
 export async function panelMeta(request, env, transport = fetch) {
+  env=await resolveMetaApp(env);
   await initialize(env.DB);
   const current = configured(env) ? await connection(env, transport) : null;
   const url = new URL(request.url), kind = url.pathname.split('/').pop();

@@ -64,8 +64,8 @@ async function step(env,row,source,api) {
       const secrets=await installationSecrets(env.PORTAL_ORIGIN);
       const vars={CUSTOMER_OWNER:row.owner,PORTAL_ORIGIN:env.PORTAL_ORIGIN,
         PUBLIC_RECEIVER:env.PORTAL_ORIGIN+'/r/'+row.handle,...secrets};
-      for(const key of ['META_APP_ID','META_LOGIN_CONFIG_ID','META_APP_SECRET'])if(env[key])vars[key]=env[key];
-      const bindings=[{name:'DB',type:'d1',id:row.database_id},...Object.entries(vars).map(([name,text])=>
+      const bindings=[{name:'DB',type:'d1',id:row.database_id},
+        {name:'META_APP',type:'service',service:env.META_APP_SERVICE||'verdefy-meta-app'},...Object.entries(vars).map(([name,text])=>
         ({name,text,type:['WEB_PUSH_VAPID','META_TOKEN_ENCRYPTION_KEY','META_APP_SECRET'].includes(name)?'secret_text':'plain_text'}))];
       const form=new FormData();
       form.append('metadata',new Blob([JSON.stringify({main_module:'worker.js',compatibility_date:'2026-11-20',bindings,

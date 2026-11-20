@@ -64,3 +64,37 @@ test('Workerd provisions two isolated D1 installations and routes their real API
   assert.equal((await call(crypto.randomUUID(),'/private/stores')).status,503);
  }finally{await mf.dispose();}
 });
+
+test('Workerd shares app credentials through a private binding while each customer keeps its OAuth state',async()=>{
+ const bundle=async contents=>(await build({stdin:{contents,resolveDir:process.cwd()},bundle:true,write:false,
+  format:'esm',platform:'browser',target:'es2022'})).outputFiles[0].text;
+ const broker=await bundle(`import {metaApp} from './services/meta-app/worker.js';
+ export default {fetch:(request,env)=>metaApp(request,env,async url=>new URL(url).pathname.endsWith('/oauth/access_token')?
+  Response.json({access_token:'mock-customer-token',expires_in:864000}):Response.json({data:[]}))};`);
+ const customer=await bundle(`export {default} from './services/customer-installation/worker.js';`);
+ const owners=[crypto.randomUUID(),crypto.randomUUID()];
+ const mf=new Miniflare(convertV4MiniflareOptions({workers:[
+  {name:'meta-app',modules:true,script:broker,compatibilityDate:'2026-11-08',bindings:{META_APP_ID:'123456789',
+   META_LOGIN_CONFIG_ID:'234567890',META_APP_SECRET:'mock-platform-secret',PORTAL_ORIGIN:'https://portal.invalid'}},
+  ...owners.map((owner,i)=>({name:'customer-'+i,modules:true,script:customer,compatibilityDate:'2026-11-08',
+   d1Databases:{DB:'customer-'+i},serviceBindings:{META_APP:'meta-app'},
+   bindings:{CUSTOMER_OWNER:owner,PORTAL_ORIGIN:'https://portal.invalid',META_TOKEN_ENCRYPTION_KEY:String(i+1).repeat(64)}}))
+ ]}));
+ try{
+  const clients=await Promise.all([mf.getWorker('customer-0'),mf.getWorker('customer-1')]);
+  const sessions=['a'.repeat(64),'b'.repeat(64)];
+  const call=(i,path,body)=>clients[i].fetch('https://installation.internal'+path,{method:body===undefined?'GET':'POST',
+   headers:{'X-Verdefy-Customer':owners[i],'X-Verdefy-Session':sessions[i],'Content-Type':'application/json'},
+   body:body===undefined?undefined:JSON.stringify(body)});
+  const states=[];
+  for(let i=0;i<2;i++){
+   assert.equal((await(await call(i,'/meta')).json()).configured,true);
+   const start=await call(i,'/meta/start',{});assert.equal(start.status,200);
+   states.push(new URL((await start.json()).redirect).searchParams.get('state'));
+  }
+  assert.equal((await call(1,'/meta/callback',{state:states[0],code:'mock-code'})).status,400);
+  assert.equal((await call(0,'/meta/callback',{state:states[0],code:'mock-code'})).status,200);
+  assert.equal((await call(0,'/meta/callback',{state:states[0],code:'mock-code'})).status,400);
+  assert.equal((await call(1,'/meta/callback',{state:states[1],code:'mock-code'})).status,200);
+ }finally{await mf.dispose();}
+});
