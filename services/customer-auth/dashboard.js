@@ -18,7 +18,8 @@ const copyField = (label, text) => '<div><label>' + label + '<textarea rows="2" 
 
 export async function customerDashboard(env, user, profile, url, form, render, token) {
   const page = (title, content, status = 200) =>
-    render(title, links + content + logout, status, true);
+    render(title, '<aside class="workspace-nav"><strong>Verdefy</strong>' + links + logout + '</aside>' +
+      '<section class="workspace"><h1>' + escape(title) + '</h1>' + content + '</section>', status, true);
   const storeId = url.searchParams.get('store') || '';
   if (url.pathname.startsWith('/conta/meta'))
     return metaPage(env, user, url, form, token, page, escape);
@@ -69,9 +70,11 @@ export async function customerDashboard(env, user, profile, url, form, render, t
     return page('Conectar loja', create + (storeCards ? '<h2>Minhas lojas</h2>' + storeCards : ''));
   }
   const name = typeof profile.name === 'string' ? profile.name.slice(0, 80) : '';
-  const greeting = (name ? '<p>Olá, ' + escape(name) + '.</p>' : '') +
-    (env.AUTH_EMAIL_DELIVERY !== 'true' ? '<p>A posse do seu e-mail ainda não foi verificada.</p>' : '');
-  if (!stores.length) return page('Seu dashboard', greeting + '<p>Cadastre uma loja para começar a acompanhar seus Pix e vendas.</p>');
+  const greeting = name ? '<h2>Olá, ' + escape(name) + '.</h2>' : '';
+  if (!stores.length) return page('Resumo', greeting +
+    '<section class="empty-panel"><h2>Conecte sua primeira loja</h2>' +
+    '<p>Cadastre uma loja para começar a acompanhar seus Pix e vendas.</p>' +
+    '<a class="start-link" href="/conta/lojas">Cadastrar loja</a></section>');
   const selected = storeId || stores[0].id;
   if (!stores.some(store => store.id === selected)) return page('Loja não encontrada', '<a href="/conta">Voltar ao resumo</a>', 404);
   const report = await installationRequest(env, user, '/sales?store=' + encodeURIComponent(selected));
@@ -86,6 +89,6 @@ export async function customerDashboard(env, user, profile, url, form, render, t
     '<p>Aguardando os primeiros pedidos desta loja.</p>';
   const netSummary = net !== null ? 'Líquido confirmado ' + money.format(net / 100) :
     Number.isFinite(estimatedNet) ? 'Líquido estimado ' + money.format(estimatedNet / 100) : 'Líquido indisponível';
-  return page('Seu dashboard', greeting + select + '<p>Vendas pagas: ' + paid + ' · Bruto: ' + money.format(gross / 100) +
+  return page('Resumo', greeting + select + '<p>Vendas pagas: ' + paid + ' · Bruto: ' + money.format(gross / 100) +
     ' · ' + netSummary + '</p>' + body);
 }

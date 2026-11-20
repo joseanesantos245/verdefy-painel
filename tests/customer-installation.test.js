@@ -60,7 +60,10 @@ test('two customer installations isolate stores, trackers, credentials, receipts
     const account = url.endsWith('/signup') ? accounts[Number(input.email[0])] :
       accounts.find(row => options.headers.Authorization === 'Bearer ' + row.token);
     if (!account) return Response.json({}, { status: 401 });
-    if (url.endsWith('/signup')) return Response.json({ user: account, access_token: account.token });
+    if (url.endsWith('/signup')) {
+      account.user_metadata = input.data;
+      return Response.json({ user: account, access_token: account.token });
+    }
     if (options.method === 'PUT') account.user_metadata = input.data;
     return Response.json(account);
   };
@@ -68,7 +71,7 @@ test('two customer installations isolate stores, trackers, credentials, receipts
     customerAuth(new Request(origin + path, { method, headers, body }), env, auth);
   const signup = await Promise.all(accounts.map((_, index) => call('/cadastro', {
     method: 'POST', headers: { Origin: origin },
-    body: new URLSearchParams({ email: index + '@example.invalid', password: 'isolated-password' }),
+    body: new URLSearchParams({ name: 'Cliente ' + index, email: index + '@example.invalid', password: 'isolated-password' }),
   })));
   const cookie = signup.map(response => response.headers.get('Set-Cookie').split(';')[0]);
   const page = (index, path, fields = null) => call(path, fields ?
@@ -78,12 +81,10 @@ test('two customer installations isolate stores, trackers, credentials, receipts
   assert.equal((await call('/conta/lojas', { headers: { 'X-Verdefy-Customer': owners[0] } })).headers.get('Location'), '/login');
   assert.equal((await call('/conta/perfil')).headers.get('Location'), '/login');
   for (const index of [0, 1]) {
-    assert.equal((await page(index, '/conta')).headers.get('Location'), '/boas-vindas');
-    assert.equal((await page(index, '/boas-vindas', { skip: '1' })).headers.get('Location'), '/conta');
     const empty = await (await page(index, '/conta')).text();
-    assert.match(empty, /posse do seu e-mail ainda não foi verificada/);
     assert.match(empty, /Conectar loja/);
     assert.match(empty, /Conectar Meta/);
+    assert.match(empty, new RegExp('Olá, Cliente ' + index));
     const profile = await (await page(index, '/conta/perfil')).text();
     assert.ok(profile.includes(owners[index]));
     assert.ok(!profile.includes(owners[1 - index]));

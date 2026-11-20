@@ -21,7 +21,7 @@ const password = (newPassword = false) => '<label>Senha<input type="password" na
 const code = '<label>Código do e-mail<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" required></label>';
 const forms = {
   '/login': [email + password(), 'Entrar', '<a href="/recuperar-senha">Esqueci minha senha</a><a href="/cadastro">Criar conta</a>'],
-  '/cadastro': [email + password(true), 'Criar conta', '<a href="/confirmar-email">Já tenho um código</a><a href="/login">Voltar para o login</a>'],
+  '/cadastro': ['<label>Seu nome<input name="name" autocomplete="name" maxlength="80" required></label>' + email + password(true), 'Criar conta', '<a href="/confirmar-email">Já tenho um código</a><a href="/login">Voltar para o login</a>'],
   '/confirmar-email': [email + code, 'Confirmar e-mail', '<a href="/login">Voltar para o login</a>'],
   '/recuperar-senha': [email, 'Enviar código', '<a href="/redefinir-senha">Já tenho um código</a><a href="/login">Voltar para o login</a>'],
   '/redefinir-senha': [email + code + password(true), 'Salvar nova senha', '<a href="/recuperar-senha">Pedir outro código</a>'],
@@ -29,8 +29,8 @@ const forms = {
 function render(title, content, status = 200, dashboard = false) {
   return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | Verdefy</title><style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at top right,#285445,#10241d 70%);color:#f4fff9;font:16px system-ui}main{background:#1b342b;border:1px solid #426459;border-radius:22px;padding:clamp(23px,6vw,42px);width:min(100%,440px);box-shadow:0 25px 70px #091c14a0}strong{color:#8ceac5}h1{font-size:clamp(25px,7vw,34px);margin:.5em 0}label{display:grid;gap:6px;margin:16px 0}input,select,button{width:100%;padding:12px;border-radius:8px;font:inherit}input,select{background:#10291f;border:1px solid #607e72;color:#fff}button{background:#81e6bc;color:#0c2a1e;font-weight:700;border:0;cursor:pointer}a{color:#a8f0d2}nav{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-top:22px;font-size:14px}p{line-height:1.45;color:#d1e8de}form+form{margin-top:12px}form+form button{background:#24483a;border:1px solid #668d7c;color:white}:focus-visible{outline:2px solid #adf3d7;outline-offset:3px}
-${dashboard ? 'main{width:min(100%,860px)}textarea{width:100%;min-height:54px;padding:10px;background:#10291f;color:#fff;border:1px solid #607e72;border-radius:8px}details{margin:16px 0;padding:12px;border:1px solid #607e72;border-radius:8px}summary{cursor:pointer}form button+button{margin-top:8px}.check{display:flex;align-items:flex-start}.check input{width:auto}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #607e72}main>form:last-child{margin-top:24px}' : ''}
-</style>${dashboard ? '<link rel="manifest" href="/manifest.webmanifest"><script src="/assets/customer.js" defer></script>' : ''}</head><body><main><strong>Verdefy</strong><h1>${title}</h1>${content}</main></body></html>`, {
+${dashboard ? 'main{width:min(100%,860px)}textarea{width:100%;min-height:54px;padding:10px;background:#10291f;color:#fff;border:1px solid #607e72;border-radius:8px}details{margin:16px 0;padding:12px;border:1px solid #607e72;border-radius:8px}summary{cursor:pointer}form button+button{margin-top:8px}.check{display:flex;align-items:flex-start}.check input{width:auto}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #607e72}body.customer-dashboard{display:block;padding:0;background:#101f1a}.customer-dashboard main{display:grid;grid-template-columns:220px minmax(0,1fr);width:100%;min-height:100vh;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}.workspace-nav{padding:32px 22px;background:#172e25;border-right:1px solid #385749}.workspace-nav nav{display:grid;gap:6px}.workspace-nav nav a{padding:10px 8px;text-decoration:none;border-radius:8px}.workspace-nav nav a:hover{background:#23463a}.workspace-nav form{margin-top:30px}.workspace-nav button{background:#274638;color:#f4fff9}.workspace{padding:clamp(20px,5vw,64px);width:100%;max-width:1240px;margin:auto}.workspace h1{margin-top:0}.empty-panel{margin-top:24px;padding:26px;border:1px solid #426459;border-radius:16px;background:#1b342b}.start-link{display:inline-block;background:#81e6bc;color:#0c2a1e;font-weight:700;text-decoration:none;border-radius:8px;padding:12px 18px}.workspace form:not(:first-child){max-width:520px}@media(max-width:680px){.customer-dashboard main{display:block}.workspace-nav{padding:16px;border-right:0;border-bottom:1px solid #385749}.workspace-nav nav{display:flex;margin-top:8px;gap:4px}.workspace-nav form{margin-top:8px}.workspace-nav button{width:auto;padding:8px 12px}}' : ''}
+</style>${dashboard ? '<link rel="manifest" href="/manifest.webmanifest"><script src="/assets/customer.js" defer></script>' : ''}</head><body${dashboard ? ' class="customer-dashboard"' : ''}><main>${dashboard ? content : '<strong>Verdefy</strong><h1>' + title + '</h1>' + content}</main></body></html>`, {
     status, headers: {...headers, 'Content-Type': 'text/html; charset=utf-8'},
   });
 }
@@ -72,18 +72,6 @@ function session(result, path = '/conta') {
   if (!result.ok || !validToken(token) || !result.data.user?.email_confirmed_at)
     return page('/login', 'Confira o e-mail, a senha e a confirmação da conta.', 401);
   return redirect(path, cookie(accessCookie, token, 3600));
-}
-const sources = ['Instagram', 'YouTube', 'Busca no Google', 'Indicação', 'Outro'];
-const revenues = ['Ainda não faturo', 'Até R$ 5 mil', 'De R$ 5 mil a R$ 20 mil', 'De R$ 20 mil a R$ 100 mil', 'Acima de R$ 100 mil'];
-const options = values => '<option value="">Prefiro não informar</option>' + values.map(value => '<option>' + value + '</option>').join('');
-function welcome(message = '', status = 200) {
-  return render('Vamos conhecer você?', (message ? '<p role="status">' + message + '</p>' : '') +
-    '<p>Três perguntas rápidas para conhecer sua operação.</p><form method="post" action="/boas-vindas">' +
-    '<label>Como podemos chamar você?<input name="name" maxlength="80" autocomplete="given-name"></label>' +
-    '<label>Como você conheceu o Verdefy?<select name="source">' + options(sources) + '</select></label>' +
-    '<label>Qual é seu faturamento mensal?<select name="revenue">' + options(revenues) + '</select></label>' +
-    '<button>Ir para meu dashboard</button></form>' +
-    '<form method="post" action="/boas-vindas"><input type="hidden" name="skip" value="1"><button>Pular por agora</button></form>', status);
 }
 async function formData(request) {
   const reader = request.body?.getReader();
@@ -140,21 +128,8 @@ async function handle(request, env, transport) {
     const result = await auth('user', 'GET', undefined, token);
     if (!result.ok || !result.data.id || !result.data.email_confirmed_at)
       return pushApi ? Response.json({ message: 'Entre no painel.' }, { status: 401, headers }) : redirect('/login', expired(accessCookie));
-    const profile = result.data.user_metadata?.verdefy_profile;
-    if (path === '/boas-vindas' && request.method === 'POST') {
-      const form = await formData(request);
-      if (!form) return welcome('O formulário excede o tamanho permitido.', 413);
-      const skip = form.get('skip') === '1';
-      const name = skip ? '' : (form.get('name') || '').trim();
-      const source = skip ? '' : (form.get('source') || '');
-      const revenue = skip ? '' : (form.get('revenue') || '');
-      if (name.length > 80 || (source && !sources.includes(source)) || (revenue && !revenues.includes(revenue)))
-        return welcome('Confira as respostas e tente de novo.', 400);
-      const saved = await auth('user', 'PUT', {data:{verdefy_profile:{completed:true,name,source,revenue}}}, token);
-      return saved.ok ? redirect('/conta') : welcome('Não foi possível salvar. Tente de novo.', 503);
-    }
-    if (path === '/boas-vindas') return profile?.completed === true ? redirect('/conta') : welcome();
-    if (profile?.completed !== true) return redirect('/boas-vindas');
+    const profile = result.data.user_metadata?.verdefy_profile ?? {};
+    if (path === '/boas-vindas') return redirect('/conta');
     if (pushApi) return notificationsApi(request, env, result.data);
     const form = request.method === 'POST' ? await formData(request) : undefined;
     if (form === null) return render('Solicitação grande demais', '', 413);
@@ -178,12 +153,14 @@ async function handle(request, env, transport) {
     return page(path, 'Confira os campos e tente novamente.', 400);
   if (path === '/login') return session(await auth('token?grant_type=password', 'POST', {email,password}));
   if (path === '/cadastro') {
-    const result = await auth('signup', 'POST', {email,password});
+    const name = (form.get('name') || '').trim();
+    if (!name || name.length > 80) return page(path, 'Informe seu nome no cadastro.', 400, emailDelivery);
+    const result = await auth('signup', 'POST', {email,password,data:{verdefy_profile:{name,completed:true}}});
     if (result.status === 429) return page(path, 'Aguarde alguns minutos para tentar novamente.', 429);
     if (!result.ok && result.data.code !== 'user_already_exists' && result.data.error_code !== 'user_already_exists')
       return page(path, 'Não foi possível concluir o cadastro. Confira os dados e tente novamente.', 400);
     if (!emailDelivery) {
-      if (result.ok && validToken(result.data.access_token)) return session(result, '/boas-vindas');
+      if (result.ok && validToken(result.data.access_token)) return session(result);
       if (result.ok) return page(path, 'A criação de sessão está indisponível. Tente mais tarde.', 503);
       return page('/login', 'Se você já tem conta, entre com sua senha.', 400);
     }

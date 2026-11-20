@@ -8,7 +8,7 @@ const user = {user_metadata:{verdefy_profile:{completed:true}}, id:'isolated-use
 const request = (path, form, cookie = '', origin = env.CUSTOMER_ORIGIN) => new Request(env.CUSTOMER_ORIGIN + path, {
   method: form ? 'POST' : 'GET', headers:{Cookie:cookie, Origin:origin}, body:form && new URLSearchParams(form),
 });
-const fields = {email:'test@example.invalid', password:'isolated-password', code:'123456'};
+const fields = {name:'<b>Ana</b>',email:'test@example.invalid', password:'isolated-password', code:'123456'};
 const call = (path, form, cookie, transport) => customerAuth(request(path, form, cookie), env, transport);
 const json = (data, status = 200) => Response.json(data, {status});
 
@@ -86,11 +86,14 @@ test('recovery hides account existence and updates password only with valid reco
   assert.equal(updates, 1);
 });
 
-test('immediate signup, optional quiz and dashboard are scoped to the authenticated user', async () => {
+test('immediate signup goes straight to the personalized dashboard and sessions are scoped to the authenticated user', async () => {
   const immediate = {...env, AUTH_EMAIL_DELIVERY:'false'};
   const users = new Map([[token, {...user,user_metadata:{}}], ['other.mock.access.token', {...user,id:'other',user_metadata:{}}]]);
   const transport = async (url, options) => {
-    if (url.endsWith('/signup')) return json({user:users.get(token), access_token:token});
+    if (url.endsWith('/signup')) {
+      users.get(token).user_metadata = JSON.parse(options.body).data;
+      return json({user:users.get(token), access_token:token});
+    }
     assert.match(url,/\/user$/);
     const account = users.get(options.headers.Authorization?.slice(7));
     if (!account) return json({},401);
@@ -99,16 +102,13 @@ test('immediate signup, optional quiz and dashboard are scoped to the authentica
   };
   const send = (path, form, cookie) => customerAuth(request(path,form,cookie), immediate, transport);
   const signup = await send('/cadastro',fields);
-  assert.equal(signup.headers.get('Location'),'/boas-vindas');
+  assert.equal(signup.headers.get('Location'),'/conta');
   const cookie = signup.headers.get('Set-Cookie').split(';')[0];
-  assert.match(await (await send('/boas-vindas', null, cookie)).text(), /faturamento mensal/);
-  assert.equal((await send('/boas-vindas', {source:'invalid'}, cookie)).status,400);
-  assert.equal((await send('/boas-vindas', {name:'<b>Ana</b>',source:'Instagram'}, cookie)).headers.get('Location'),'/conta');
+  assert.equal((await send('/boas-vindas', null, cookie)).headers.get('Location'),'/conta');
   const dashboard = await (await send('/conta', null, cookie)).text();
   assert.match(dashboard,/&lt;b&gt;Ana&lt;\/b&gt;/);
   const other = '__Host-verdefy-customer=other.mock.access.token';
-  assert.equal((await send('/conta',null,other)).headers.get('Location'),'/boas-vindas');
-  assert.equal((await send('/boas-vindas',{skip:'1'},other)).headers.get('Location'),'/conta');
+  assert.equal((await send('/conta',null,other)).status,200);
   assert.doesNotMatch(await (await send('/conta',null,other)).text(),/Ana/);
   assert.equal((await send('/recuperar-senha',fields)).status,503);
 });
