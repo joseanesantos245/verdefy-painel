@@ -71,6 +71,14 @@ Reentregas devolvem transaction ID próprio, orderId original, amount, netAmount
 
 Mutações permitidas: actions/orders/ID/route, /attempt e /email. Encaminham para helpers administrativos canônicos com CENTRAL_VERIFIED criado somente após validar JWT, nunca por parâmetro do cliente. As rotas de gerar Pix, estornar e forçar pagamento não são expostas.
 
+## Credenciais de webhook de vendas
+
+Em **Integrações → Webhooks / API**, informe o nome da credencial e copie o token gerado. A emissão cria a origem da integração automaticamente. O valor do token é mostrado uma única vez.
+
+O backend envia os pedidos por `POST /v1/sales`, com `Authorization: Bearer TOKEN` e corpo JSON conforme o contrato da aba. Com um token criado no painel, o campo `source` pode ser omitido. Se o conector já o envia, o valor deve coincidir com a origem do token. O endpoint `GET /v1/connection` permite verificar a conexão com o mesmo token sem enviar pedidos.
+
+Para emitir outro token para uma integração existente, use a opção avançada e escolha a integração. Isso mantém os pedidos na mesma origem. O token anterior continua válido até ser revogado.
+
 ## Conector Meta
 
 Prefixo interno `/api/central-meta/`. accounts, businesses, campaigns, insights, status, permissions, campaign-detail, campaign-update, connect e callback. O painel usa service binding, não credencial no browser.
