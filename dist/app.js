@@ -39,7 +39,7 @@ import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.
     try{
       const next=await api('/dashboard?'+q,undefined,signal);fullDone=true;if(seq!==version)return;
       const retained=next.meta.available===false&&next.meta.retryable!==false
-        ?previousSummary(previous,next.meta.message,next.period):null;
+        ?previousSummary(previous,next.meta.message,next.period,next.funnel):null;
       if(retained){data=retained;render();showFreshness();message('');return;}
       data=next;renderedKey=scopeKey;
       for(const c of next.campaignCatalog||[])if(!catalog.campaigns.some(x=>x.id===c.id&&x.account_id===c.account_id))catalog.campaigns.push(c);
@@ -48,7 +48,7 @@ import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.
       loadHourly(seq,q);
     }catch(e){
       if(seq!==version||e.name==='AbortError')return;
-      const retained=temporaryRefreshFailure(e.status)?previousSummary(previous,e.message):null;
+      const retained=temporaryRefreshFailure(e.status)?previousSummary(previous,e.message,previous?.period,fastSales?.funnel):null;
       if(retained){fullDone=true;data=retained;render();showFreshness();message('');return;}
       await salesTask;if(seq!==version)return;fullDone=true;
       if(fastSales){
@@ -66,7 +66,7 @@ import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.
   function metric(label,value,note='',tone=''){return '<div class="metric"><label>'+esc(label)+'</label><strong class="'+tone+'">'+esc(value)+'</strong><small>'+esc(note)+'</small></div>';}
   function render(){if(!data)return;document.dispatchEvent(new CustomEvent('verdefy:summary',{detail:{revenue:data.stats.revenue}}));const s=data.stats,profitTone=s.profit===null?'':s.profit>=0?'positive':'negative';$('scope').textContent=[$('business').selectedOptions[0]?.textContent,$('account').selectedOptions[0]?.textContent,productPicker.label()].join(' · ');$('funnel-scope').textContent=campaignPicker.label();
     renderDashboard(data);
-    $('funnel').innerHTML=renderFunnel([s.clicks,s.views,s.checkouts,s.pix,s.paid],number,percent);
+    const funnel=data.funnel||{clicks:s.clicks,views:s.views,checkouts:s.checkouts}; $('funnel').innerHTML=renderFunnel([funnel.clicks,funnel.views,funnel.checkouts,funnel.pix??s.pix,funnel.paid??s.paid],number,percent); $('funnel-source').textContent=funnel.message||'Cliques da Meta · Visitas e início de checkout do Verdefy · Pix e aprovações da loja';
     if(view!=='explorer')document.dispatchEvent(new Event('verdefy:boot-ready'));
     if(data.phase==='sales'){renderOrders();renderCampaigns();showFreshness();return;}
     const warnings=[];if(data.meta.exchange)warnings.push('Valores em reais · US$ 1 = R$ '+data.meta.exchange.rate.toLocaleString('pt-BR',{minimumFractionDigits:4})+' · BCB PTAX venda de '+data.meta.exchange.date.split('-').reverse().join('/')+'. Cotação atual aplicada ao período selecionado.');if(data.meta.conversionMessage)warnings.push(data.meta.conversionMessage);if(data.meta.accounts?.length)warnings.push('Métricas Meta seguem o fuso de cada conta. Vendas recebidas seguem America/Fortaleza.');if(data.unattributed)warnings.push(data.unattributed+' pedido(s) sem campanha identificada no período. Filtros de campanha/conta/BM não incluem pedidos sem atribuição.');if(data.unmappedCampaigns&&(catalog.products||[]).length)warnings.push(data.unmappedCampaigns+' campanha(s) sem projeto vinculado: incluídas na visão geral, mas fora do gasto individual por produto. Vincule em Configurações.');if(catalog.businessWarning)warnings.push(catalog.businessWarning);if(catalog.productWarning)warnings.push(catalog.productWarning);if(productPicker.value()!=='all')warnings.push('Produtos filtram pedidos que contêm os itens selecionados; o valor do pedido inclui todos os seus itens. O gasto das campanhas é integral, sem rateio por item.');if((catalog.products||[]).some(p=>productPicker.value().split(',').includes(p.id)&&!p.projects.length))warnings.push('Produto selecionado sem loja conectada: seu catálogo está disponível, mas vendas e rastreio ainda não estão integrados.');$('warnings').textContent=warnings.join(' ');$('warnings').hidden=!data.meta.conversionMessage; $('refresh').title=warnings.join(' ');$('view-title').title=$('scope').textContent;

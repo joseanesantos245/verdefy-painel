@@ -1,5 +1,11 @@
 # Tracking centralizado Verdefy
 
+## Funil e rastreamento da GOKOCO
+
+O funil do Resumo combina cliques da API da Meta, `PageView` e `InitiateCheckout` do coletor Verdefy e Pix/aprovações enviados pelo backend. Para um recorte Meta, o evento do site precisa trazer o `utm_id` exato da campanha. Eventos sem produto permanecem disponíveis por loja e campanha. A tabela `tracking_pixel_sources` vincula cada rastreador à origem de pedidos para os recortes por loja.
+
+O Worker serve um rastreador autocontido que preserva os parâmetros entre as páginas. A GOKOCO usa o mesmo rastreador nas origens HTTPS autorizadas. A confirmação de pagamento mantém o identificador registrado pelo checkout e o `event_id` existente. A Meta pode confirmar o `Purchase` somente após um pagamento legítimo enviado pelo backend.
+
 Direcao confirmada pelo proprietario em05/11/2026: site instala somente script Verdefy; backend da loja envia pagamentos ao Verdefy com sua credencial propria. Configuracao/destino Meta e segredos ficam exclusivamente na infraestrutura central. Conexao Meta Ads nao implica automaticamente permissao de CAPI; validar ativos e acesso no servidor.
 
 Estado: script captura PageView/UTMs e o recebedor aceita Pix gerado, expirado, pago e estornado (ciclo monotonico source+orderId). CAPI central implementado: fila com estados, retry sem reenvio cego, respostas registradas em capi_attempts, destino salvo/ativado por tracker com cutoff e acao de pausa que cancela pendencias (rollback). Purchase leva event_id da origem (loja usa pix_<orderId>, igual ao do Pixel do navegador) somente em confirmacao do gateway; tracking._browser alimenta fbp/fbc/ip/UA/source_url sem salvar esses dados no D1. Migracao Utmify->central e entrega real Meta ainda nao homologadas: destino pausado, zero eventos reais. Nao ativar destino paralelo nem reenviar historico Meta. Eventos de navegador para CAPI so com CAPI_BROWSER_EVENTS=true. CredencialFB_ACCESS_TOKEN da loja nao e a arquitetura final; nao remover enquanto seu papel e rollback nao estiverem analisados.

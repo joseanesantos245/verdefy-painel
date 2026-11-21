@@ -10,12 +10,13 @@ export function temporaryRefreshFailure(status) {
   return status === undefined || status === 429 || status >= 500;
 }
 
-export function previousSummary(previous, message, period = previous?.period) {
+export function previousSummary(previous, message, period = previous?.period, latestFunnel) {
   if (previous?.phase !== 'summary' || !previous.meta.available ||
       previous.period.since !== period?.since || previous.period.until !== period?.until) return null;
 
   return {
     ...previous,
+    ...(latestFunnel ? {funnel:{...latestFunnel,clicks:previous.funnel?.clicks??previous.stats.clicks}} : {}),
     meta: { ...previous.meta, refreshPending: true, refreshMessage: message },
   };
 }
