@@ -96,3 +96,4 @@ button.campaign-pencil {
 button.campaign-pencil:hover, button.campaign-pencil:focus-visible {
   border-color: currentColor;
 }
+#utms .filters{display:flex;flex-wrap:wrap;align-items:end;gap:16px;margin:1rem 0}#utms .filters label{display:grid;gap:6px}#utm-table{width:100%;font-variant-numeric:tabular-nums}#utm-table td,#utm-table th{white-space:nowrap;text-align:right}#utm-table td:first-child,#utm-table th:first-child{text-align:left}#utm-table tr:last-child{font-weight:700}

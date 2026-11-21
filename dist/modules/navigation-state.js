@@ -1,5 +1,5 @@
 const KEY='verdefy.navigation.v1';
-const views=['overview','explorer','orders','campaigns','settings','fees'];
+const views=['overview','explorer','orders','campaigns','settings','utms','fees'];
 const tabs=['ads','webhooks','utms','pixels','tests'];
 const levels=['accounts','campaigns','adsets','ads'];
 const periods=['today','yesterday','last7','month','lastmonth','maximum','custom'];
@@ -17,3 +17,4 @@ export function normalizeNavigation(raw={}){
 }
 export function readNavigation(storage){try{const value=(storage??globalThis.sessionStorage)?.getItem(KEY);return normalizeNavigation(value&&value.length<=64000?JSON.parse(value):{});}catch{return normalizeNavigation();}}
 export function saveNavigation(patch,storage){const next=normalizeNavigation({...readNavigation(storage),...patch});try{(storage??globalThis.sessionStorage)?.setItem(KEY,JSON.stringify(next));}catch{}return next;}
+
