@@ -1,7 +1,472 @@
-# Estado da matriz limpa
+# Estado da instalação Verdefy
 
-Modelo genérico para nova configuração. Não possui domínio real, administrador, credenciais, banco ou conexão ativa. Exemplos usam nomes e IDs fictícios.
+Atualizado em 2026-11-02.
 
-Cada usuário deve ter painel individual, conexões próprias e dados isolados. O código existente usa administrador e conexão gerais por instalação: a maneira compatível hoje é criar instalação exclusiva por usuário. Seguir ASSISTENTE-CONFIGURACAO-E-USUARIOS.md para criar cada instalação independente.
-Relatório de UTMs no painel principal: agrupamentos por parâmetros, vendas do período, mídia por campanha vinculada e CSV. Scripts continuam em Integrações.
-Campanhas → Contas abre com Ativos como filtro inicial (account_status 1 da Meta); Qualquer continua disponível para consulta manual.
+- Base local adaptada para Verdefy; administrador solicitado: wsssfmeng@gmail.com.
+- Sem deploy deste painel. Pasta recebida sem histórico Git.
+- Endereço solicitado: verdefy-ingest.joazinhisonetinho44.workers.dev. Worker existente confirmado pela API; sua função e código ainda precisam ser inspecionados antes de qualquer substituição.
+- Cloudflare Access não habilitado na conta: API retornou access.api.error.not_enabled. Configuração de identidade ainda pendente.
+- Facebook: usuário deseja todas as BMs e contas atualmente acessíveis ao seu perfil. Preparação em modo consulta; app Meta e OAuth pendentes. Nenhuma conexão ou permissão Meta foi criada.
+- Lojas e regras financeiras próprias ainda não definidas. Exemplos locais não são lojas conectadas.
+- Validação: 11 testes centrais e check passaram após alteração de nome/e-mail; 9 testes do conector passaram na verificação inicial. Prévia visual e consultas autenticadas reais ainda pendentes.
+- Nenhum recurso remoto alterado, nenhuma cobrança, contato ou evento Meta criado.
+
+## Avanço confirmado
+- Organização Cloudflare Access Verdefy criada: verdefy-wsss.cloudflareaccess.com. Aplicação/política do painel ainda pendentes.
+- App Meta existente Verdefy: 2618018458634871, em desenvolvimento.
+- Worker existente recebe POST /v1/sales e encaminha ao site verdefy-tracking.briskamber.chatgpt.site/api/v1/sales. Preservar essa rota; nenhuma alteração no Worker realizada.
+
+- Configuração Meta Verdefy Consulta criada e confirmada na UI: 1827886051746095; token de usuário; ads_read e business_management. OAuth ainda não realizado. Organização Access criada, mas política do painel ainda não implantada. Nenhum Worker alterado.
+
+## Substituição autorizada
+- Usuário autorizou substituir o painel existente preservando recebimento de vendas.
+- Sites list_sites retornou vazio para proprietário e editor na conta selecionada. Fonte e banco do site existente não puderam ser acessados pelo plugin.
+- UI existente acessível no navegador; Integrações informa nenhuma conta Meta e 0 projetos ativos. Isso não comprova ausência de histórico no banco.
+- Troca de produção pendente de acesso ao projeto Sites original; Worker de recebimento permanece intacto.
+
+
+## Publicação real em 2026-11-02
+- Pages verdefy-painel publicado em https://verdefy-painel.pages.dev; deployment https://df40b082.verdefy-painel.pages.dev.
+- Conector verdefy-meta publicado, versão 2e451d6b-f854-4e4f-a235-bd807d920a6f, sem hostname público e com POST bloqueado. Migrações 0002/0003 aplicadas no banco próprio.
+- Access permite apenas wsssfmeng@gmail.com via código por e-mail. Sem sessão: domínio retorna 302 para login; API /api/session no deployment alternativo retorna 401.
+- Prévia desktop conferida; 11 testes centrais, 9 testes de referência e check passaram. Mobile e sessão autenticada ainda pendentes.
+- META_APP_SECRET e META_TOKEN_ENCRYPTION_KEY ainda não cadastrados. Facebook ainda não conectado.
+- Lojas fictícias removidas da produção. API de dashboard informa integração pendente, sem números inventados.
+- Projeto antigo não excluído: recebimento e histórico ainda não migrados. Nenhuma cobrança ou evento criado.
+
+
+## Atualização visual
+- Layout inspirado na referência Utmify aberta pelo usuário: paleta azul-escura, menu estreito, filtros agrupados e cards em quatro colunas. Marca Verdefy preservada. Fórmulas mantidas; não há paridade visual/funcional integral com a referência.
+- Desktop e viewport 390x844 conferidos. npm test (11) e check passaram.
+- Deploy confirmado: https://6370c807.verdefy-painel.pages.dev. Atualização autenticada vista no navegador.
+
+
+## Integração Meta em 2026-11-03
+- Card Conectar com Facebook publicado em Integrações, com consulta autenticada de status via /api/meta/status.
+- Deployment https://01f72d7f.verdefy-painel.pages.dev; conector 60a7ff82-d1aa-4d45-9bd6-deb94c5c9945.
+- META_TOKEN_ENCRYPTION_KEY criada e cadastrada diretamente via stdin na Cloudflare, sem arquivo ou saída do valor. META_APP_SECRET ainda ausente.
+- Callback Meta ainda precisa ser conferido/cadastrado; OAuth e listagem real de BMs/contas/campanhas não validados. 11 testes centrais, 9 de referência e check passaram.
+
+
+- 2026-11-03: presença de META_APP_SECRET e META_TOKEN_ENCRYPTION_KEY confirmada por secret list, sem leitura dos valores. Callback https://verdefy-painel.pages.dev/api/meta/callback adicionado na Meta; UI confirmou alterações salvas. OAuth do proprietário e listagem real ainda pendentes.
+
+
+- OAuth retornou exchange_failed após consentimento. Diagnóstico autenticado com client_credentials: HTTP 400, OAuthException, Error validating client secret. Token de usuário não obtido. Diagnóstico temporário removido do código; corrigir META_APP_SECRET na Cloudflare sem resetar chave Meta.
+
+
+## OAuth real confirmado em 2026-11-03
+- Após correção humana de META_APP_SECRET, OAuth retornou meta=connected e UI confirmou Facebook conectado.
+- Catálogo autenticado carregou 3 BMs, 14 contas autorizadas; seletor atual apresenta 7 contas compatíveis com BRL/fusos previstos. Campanhas reais visíveis na lista de vínculos.
+- Validade indicada pela Meta: 2027-01-02. Consulta de Insights e dashboard seguem pendentes: guard de lojas sem integração retorna 503 antes de consultar métricas.
+- Nenhuma alteração de campanha, cobrança ou evento foi realizada.
+
+
+- 2026-11-03: menu lateral expande em hover/focus e pode ser fixado; filtros compactos com Mais filtros. Referência Utmify capturada fora do código. Prévia e publicação verificadas; check passou. Deploy: https://66253d19.verdefy-painel.pages.dev.
+
+
+- 2026-11-03: corrigida ocultação de contas USD no seletor. Catálogo de campanhas agora consulta todas as contas autorizadas. BM Edna validada na UI com 5 contas Escova USD. Consolidação financeira continua restrita a BRL/fusos previstos, sem conversão implícita. 11 testes centrais, 9 de referência e check passaram. Deploy https://8029e642.verdefy-painel.pages.dev.
+
+
+- Busca por nome com lupa adicionada aos seletores de campanhas/produtos, mantendo seleção e consulta ao re-renderizar. Teste em prévia filtrou Loja A; npm test (11) e check passaram. Publicação https://534ed6c2.verdefy-painel.pages.dev. Verificação interativa final em produção limitada por timeout do navegador; import versionado para renovar cache.
+
+
+- 2026-11-03: iniciada preparação de integração direta multi-gateway por webhook/API conforme docs/09-GATEWAYS-DIRETOS.md. MasterFy possui área de API/Webhooks; lista de gateways atuais pendente. Nenhum gateway conectado nem webhook modificado.
+
+
+- Direção revisada: backend da loja confirma pagamento e envia venda ao Verdefy; não conectar cada gateway inicialmente. Código GOKOCO obtido por Git autenticado para inspeção, sem mudanças na loja. Arquitetura/evidência em docs/10-VERDEFY-TRACKING-LOJA.md. Novo recebedor/rastreador/CAPI ainda pendentes.
+
+
+- Uso exclusivo do proprietário confirmado. Publicadas áreas UTMs (gerar/copiar parâmetros Meta) e Taxas (cadastro por gateway protegido por Access/origem, validando percentual e centavos). Configuração de taxas salva no D1; ainda não aplicada a pedidos, pois ingestão/migração pendente. 12 testes centrais e check passaram. Deploy https://38de7e45.verdefy-painel.pages.dev. Prévia iniciada, mas controle do navegador desconectou; QA visual final dessas áreas pendente.
+
+
+
+## Recebimento publicado em 2026-11-03
+
+- Painel: https://dd05fa52.verdefy-painel.pages.dev (produção verdefy-painel.pages.dev).
+- Recebedor: verdefy-sales, POST /v1/sales, D1 verdefy-central; versão inicial 7832fc69-9e1a-4a4e-b31d-5e3579302f6e. SALES_TOKEN foi cadastrado por stdin diretamente na Cloudflare.
+- Loja: commit 9d9b6415fad8bbd556e6a3fc05115449e164fd67 em analuiza214/gokoco-tiktok, deployment https://a9732f01.gokoco-tiktok.pages.dev. VERDEFY_SALES_TOKEN cadastrado na Cloudflare. JS publicado preserva utm_id.
+- Adaptador consulta novamente o gateway e exclui manualPayment/manualExternal e gateways desconhecidos. Estado independente tracking._verdefy com CAS, lease, backoff e retry pela rotina existente; seleção automática limitada a pedidos atualizados nos últimos sete dias. Não equivale a migração histórica completa.
+- Recebedor aceita só BRL/paid da fonte autenticada, limita tamanho, armazena sem cliente/CPF e deduplica por source+orderId. Não atualiza estornos; integração inicial apenas de pagamentos confirmados.
+- Painel lê vendas do D1 e usa taxa cadastrada como estimativa; líquido confirmado não recebe segundo desconto. Sem regra/valor líquido, lucro e líquido ficam indisponíveis. Itens sem ID real permanecem sem ID, sem identidade inventada por posição/nome.
+- Verificações: 15 testes centrais, 9 de integração, 4 do adaptador, teste multisite e check passaram. Build completo da loja passou com avisos de dependências anteriores. Prévia isolada abriu; UTMs conferidas. Produção autenticada mostrou 3 BMs/14 contas e áreas novas. Sem sessão: domínio/API principal 302 para Access, API no deployment alternativo 401, recebedor sem credencial 401; loja HTTP200.
+- Primeira consulta após publicação: zero vendas recebidas. Entrada real ponta a ponta ainda não comprovada. Nenhuma cobrança, contato ou Purchase de teste criado. Envio Utmify/Meta anterior permanece responsável pelos eventos.
+- Pendências: recebimento real/reconciliação, histórico completo, estornos, IDs de produtos e catálogo, rastreador próprio/Pixel/CAPI pelo Verdefy, métricas USD e remoção do projeto antigo após migração validada. Checkout Bella usa backend separado e ainda não tem este adaptador.
+
+- Confirmação posterior: a rotina real importou duas vendas existentes, sem intervenção em pagamentos. Uma venda FlevoPay de 22/10 foi consultada em Máximo: status Pago, sem atribuição, sem líquido/lucro na ausência de taxa; detalhe abriu sem ações de entrega. Não prova migração completa.
+- GitHub Actions publicou Pages com sucesso, mas falhou ao republicar gokoco-payment-reconciler por "No access to the specified service". O Worker existente continua executando e importou vendas; não houve mudança de permissões nem de código da rotina. Corrigir a credencial de publicação da rotina futuramente, sem expor valores.
+
+- Publicação final desta etapa: https://84b293e5.verdefy-painel.pages.dev. Tela Taxas autenticada conferida, incluindo indicação de estimativa e ausência de segundo desconto. Evidência local verdefy-taxas-publicado.png, sem credenciais.
+## Atualização visual e login — 2026-11-03
+- Referência Utmify inspecionada no navegador, incluindo captura visual. Resumo sem tabela inferior de pedidos e sem tabela de campanhas; campanhas ficam em Meta Ads, pedidos na aba própria.
+- Cabeçalho mostra faturamento do período carregado e botão Perfil para nome editável. Nome salvo somente no navegador (localStorage), ainda não sincronizado entre dispositivos.
+- Login /login implementado após Access, ativado por ADMIN_PASSWORD em Pages Production; usa ADMIN_EMAIL existente, cookie assinado HttpOnly/Secure com 12h e limite de tentativas por IP. Access permanece obrigatório também para conectores. Não é substituição integral do Access.
+- Usuário confirmou que cadastrará a senha diretamente na Cloudflare. Nenhuma senha definida pelo agente. A ativação depende do segredo e de publicação com essa configuração.
+- 16 testes centrais, 9 de integração e check passaram. Prévia conferida e publicação confirmada: https://a2df11ad.verdefy-painel.pages.dev. Tela autenticada abriu; não foi realizado login real por senha pois segredo ainda não cadastrado.
+`n- Cabeçalho ajustado conforme imagem: faturamento compacto / meta visual R$ 1M, barra proporcional, PT-BR e avatar com iniciais. Valor acompanha período/filtros, sem promessa de prêmios. Nome continua editável no perfil. Prévia e cabeçalho em produção conferidos; check passou. Deploy https://16286b7a.verdefy-painel.pages.dev.
+
+- 2026-11-03: faturamento/perfil alinhados no extremo direito. Menu do perfil abre Meu perfil e Sair da conta; fecha ao clicar fora/Escape. Logout limpa cookie local e segue para logout Access. 16 testes e check passaram; menu e formulario de perfil conferidos em producao sem alterar nome nem encerrar sessao. Deployment https://82a33071.verdefy-painel.pages.dev.
+
+- Botao PT-BR com bandeira SVG local substitui emoji, conforme referencia enviada. Aparencia apenas; idioma unico portugues mantido. Check, previa e producao conferidos. Deploy https://248b7611.verdefy-painel.pages.dev.
+Tipografia inspecionada na Utmify via estilos computados: UberMove em titulos/controles, valores 24px peso600, titulo19.6px peso500, filtros12px. Aplicada aproximacao Manrope local (Google Fonts, OFL incluida), medidas e espacamento .14px. Check e previa passaram, CSS publicado conferido. Deploy https://907295e5.verdefy-painel.pages.dev.
+Marca SVG original V adicionada: simbolo branco/azul sozinho no menu recolhido, Verdefy aparece em hover/foco/fixado. Previa fechada/expandida e producao conferidas; check passou. Deploy https://6821cb79.verdefy-painel.pages.dev.
+
+- Funil redesenhado com curvas simetricas, colunas, percentuais sobre cliques e contagens inferiores; cores proprias preservadas. 17 testes/check passaram. Consulta D1 pelo plugin confirmou 25 vendas/25 IDs, todas com nome UTM, nenhuma com utm_id. Formato legado nome|ID observado e reconhecido por ID completo em campaignFor (teste prioridade/ID inexistente). Campanhas USD ainda nao entram na consolidacao financeira; nao afirmar atribuicao completa. API D1 via CLI retornou 7403, consulta pelo plugin autorizada funcionou. Deployment https://8e616a79.verdefy-painel.pages.dev.
+
+- Integracoes reorganizadas em Anuncios/Webhooks/UTMs/Pixel, sem projetos/vinculos de campanha. API de credenciais por source (hash no D1, token exibido uma vez), revogacao, preferencias reais de contas e rastreadores publicos por dominio. Rastreador principal criado e instalado na loja; 1 visita real confirmada no painel, nenhum Purchase de teste. Guia docs/11-INTEGRACOES-VERDEFY.md. Receiver 498e620d-ca9e-4cc0-87d1-efb4a6be7fd9, Meta b081b676-34b7-4b18-8e99-23bbbb21a431. Tests centrais21/integracao9/adaptador4/multisite/check passaram. CAPI proprio e USD continuam pendentes.
+
+- Publicacao final Integrações https://198be464.verdefy-painel.pages.dev. Conferencia autenticada: perfil Welliton, 3 BMs/14 contas, Webhooks25 vendas e Pixel1 visita real com ultima visita. API de integracoes no hostname alternativo sem sessao401; loja200. Credenciais criadas/revogadas apenas nos testes isolados, nenhum token novo de producao emitido pelo agente. Fonte existente mantida. Evidencias locais verdefy-integracoes-anuncios.png/verdefy-rastreador.png.
+
+- Refinamento visual moderno: camada modern.css com paineis azul-escuros, bordas e sombras discretas, cantos arredondados, hierarquia tipografica, controles e abas consistentes e icones SVG no menu. Alteracao visual sem formulas/contratos. Check passou; previa e estilos autenticados em producao conferidos. Deployment https://d80019f4.verdefy-painel.pages.dev.
+
+- Login proprio ativado por solicitacao explicita do proprietario. ADMIN_PASSWORD cadastrado como segredo no Pages; SESSION_SIGNING_KEY aleatoria separada no Pages/Meta. Access intersticial substituido por politica bypass apenas apos testes do login/backend; /login publico, API sem sessao401 e assets privados protegidos por sessao assinada. Logout volta para /login. Login real no dominio e status Meta autenticado confirmados.22 testes/9 integracao/check passaram. Deployment b62924ae, Meta71c4b5c2-7dfb-47a9-a207-b50a38dfd4a1. Guia docs/12-LOGIN-PROPRIO.md. Nenhuma senha gravada no repositorio.
+
+- Menu: hamburguer substituido por botao circular junto a marca. Quando fixado (bolinha preenchida), header/main deslocam para a direita; hover continua sobreposto somente no modo nao fixado. Preferencia persiste no navegador. Check passou. Previa confirmou fixar/desfixar e persistencia; producao mediu menuRight238/mainLeft238/headerLeft262, sem sobreposicao. Deployment https://8d520428.verdefy-painel.pages.dev.
+
+- Menu nao fixado agora expande com hover ou foco visivel de teclado, sem manter aberto pelo foco de um clique. Teste real: clicar Pedidos, mover mouse sem clicar fora manteve foco em orders e menu recolheu80px; fixado permaneceu238px. Check passou, previa/producao conferidas. Deploy https://63601133.verdefy-painel.pages.dev.
+
+- Area Campanhas adicionada abaixo de Resumo, com Contas/Campanhas/Conjuntos/Anuncios, filtros e navegacao por IDs exatos. Consultas reais USD na moeda original nesta area, sem conversao implicita nem lucro misturando moedas.24 testes/9 integracao/check passaram. Validacao real14 contas, campanha escolhida4 conjuntos e conjunto3 anuncios; venda recebida atribuida a Img1 por ID. API anonima401. Painel41198974 e conector9b628aa0-1077-4fce-a86d-2ad79b7ba1d8. Guia docs/13-CAMPANHAS-META.md.
+
+- 2026-11-04: publicacao final da area Campanhas confirmada em 41198974; status herdados de campanha/conjunto pausados traduzidos e incluidos no filtro Pausados. Conferencia autenticada no dominio principal.
+
+- 2026-11-04: Resumo libera leitura USD/outros fusos, gastos separados por moeda sem conversão implícita. Campanhas ganhou períodos de até 36 meses, Compras Meta, cores financeiras, interruptor e editor restrito de orçamento. Editor real identificou ausência de ads_management: escrita depende de novo consentimento; nenhuma campanha alterada. Prévia revisou orçamento apenas simulado; 31 testes centrais/9 integração/check passaram, POST sem sessão401. Painel8efbab66, Meta7645b646-6bf7-4e32-a4b7-8ee708fb9529. Guia13 atualizado.
+
+- 2026-11-04: auditoria de conexões confirmou 25 vendas distintas (FlevoPay13, MasterFy8, UniPay2, IronPay1, VenusPay1) e3 visitas reais. Pages GOKOCO preserva UTMIFY_API_TOKEN e VERDEFY_SALES_TOKEN; não possui FB_ACCESS_TOKEN entre os segredos listados. Envio Meta atual depende do fluxo Utmify; não habilitar CAPI paralelo sem validar destino/deduplicação. App Meta tem ads_management disponível para teste, mas login config1827886051746095 solicitava só ads_read/business_management. Terceira opção preparada no editor, sem salvar, aguardando confirmação do proprietário por exigência do controle do navegador para ampliar acesso.
+
+- 2026-11-04: proprietário confirmou salvar ads_management e renovar conexão. Clique em Salvar não trouxe confirmação; ao recarregar, sessão Meta estava expirada. Login do perfil Welliton foi aberto e pede senha; aguardando proprietário entrar, sem pedir senha no chat. Não declarar configuração persistida nem permissão concedida. Inspeção somente leitura da Utmify confirmou Pixel Escova apontando para Meta1542362403143695, Purchase somente vendas aprovadas, valor da venda; nada alterado na Utmify.
+
+- 2026-11-04: após novo login do proprietário, login config1827886051746095 foi salva com ads_management+ads_read+business_management. OAuth renovado no Facebook e3 BMs atuais selecionadas; acesso automático a BMs futuras não selecionado. Servidor /api/permissions confirmou canManage:true. Editor real da campanha10/10 CBO Bid Cap abriu com orçamento diário atual US$5,00 e revisão habilitada. Nenhuma alteração de campanha nem orçamento executada. Evidência verdefy-meta-edicao-autorizada.png. CAPI próprio continua pendente; envio Utmify preservado.
+
+- 2026-11-04: seleção de campanhas e ações em lote (ativar/pausar/orçamento CBO) publicadas66546a2a. Até50, revisão por campanha, ABO ignorada no orçamento e execução sequencial interrompida na primeira falha. Textos Ativo/Pausado removidos ao lado da chave.33 testes/9 integração/check passaram. Produção selecionou3 campanhas USD e abriu editor em lote sem enviar alteração; POST anônimo401. Evidência verdefy-campanhas-lote.png. Nenhum status/orçamento real modificado.
+
+- 2026-11-04: chaves individuais de conjuntos/anúncios e identidade esmeralda publicadas02264ed4; conector69fe60e1-635c-46ee-82f5-5eeebe61b39c.35 testes centrais/9 integração/check passaram. Prévia verde conferida; produção leu editores de conjunto120249651978290694 e anúncio120249652037910694, com status herdado CAMPAIGN_PAUSED informado e sem POST de alteração real. API sem sessão401, login200. Orçamentos/anúncios existentes preservados.
+
+- Publicação final da identidade esmeralda:2ecfe2a5. URLs dos estilos/logo/funil versionadas para atualização nos navegadores que mantinham o tema azul em cache. CSS verde e editores reais de conjunto/anúncio conferidos no domínio principal.
+
+- 2026-11-04: temas Claro/Preto/Esmeralda e acabamento com relevo, luz e sombras publicados em6a74439b. Seletor ao lado do usuário, preferência por navegador aplicada antes do CSS e preservada após recarregar; respeita redução de movimento. Prévia desktop e cabeçalho390px conferidos; produção autenticada conferiu os três temas e persistência Esmeralda. Check passou. Mudança visual, sem alteração de campanhas, vendas ou autenticação. Evidência verdefy-black-esmeralda-temas.png.
+
+- 2026-11-04: proprietário esclareceu que o fluxo desejado inclui confirmação manual do admin existente, enviado hoje à Utmify. Espelho adaptado para source gokoco com confirmationSource=admin/confirmedByProvider=false; automáticos preservam consulta ao gateway. Rastreio manualExternal excluído. Sem reenviar Purchase/contatos pela sincronização. Painel480d9c73, receiver c6e4793e-6310-46f2-869b-acbf2ed3ac6b, loja13a64c6e, commit3a5760d. Atualizações remotas e47bb74/e0e5aba incorporadas via rebase.36 testes centrais/9 integração/5 adaptador/multisite/check passaram; build loja passou. Suíte ampla scripts da loja apresenta falhas preexistentes, incluindo expectativas antigas do reconciliador para rota video; não foi alterada nesta tarefa. Pedido real de hoje identificado, aguardando comprovar espelhamento pela rotina. Não afirmar equivalência com3 vendas/R$77,74 até reconciliar origem e período.
+
+- Confirmação real posterior: rotina recuperou pedidos antes ineligible, incluindo b651bbfe de hoje; D1 confirmou3794 centavos, confirmationSource=admin e UTMs campanha120250073311300694/anúncio120250073349610694 preservadas. Produção autenticada Hoje mostrou faturamentoR$37,94 e1 aprovada. Evidência verdefy-venda-admin-confirmada.png. Publicação final loja da542a5d/commit5e6ae4b; fase Verdefy isolada do fluxo de contatos. Testes específicos do reconciliador2 passaram após atualizar expectativas de rota video já existente e fase nova. Total3/R$77,74 da imagem ainda não reconciliado; não declarar igualdade com Utmify.
+
+- Tokens API: gerador existente tornado explícito em Integrações > Webhooks/API > Criar token de API, com orientação Cloudflare e token mascarado/copiar uma vez. Credencial atual preservada; nenhuma chave de produção criada/rotacionada.36 testes/check passaram. Prévia conferida visualmente (mock de recebimento sem fixture receipt, erro preexistente); produção autenticada mostrou37 vendas recebidas e instruções. Publicação d3e1a936; CAPI próprio ainda pendente. Evidência verdefy-tokens-api.png.
+
+- Migracao Meta solicitada: leitura de metadados Cloudflare confirmou ausencia FB_ACCESS_TOKEN/FB_PIXEL_ID/PURCHASE_DELIVERY_MODE no Pages da loja. Protecao preparada localmente em purchase-tracking.js: nao redirecionar compras com estado Utmify para Meta e corte temporal PURCHASE_MIGRATION_AT.2 testes isolados migracao e5 adaptador passaram. Nao publicado/ativado; aguardando proprietario cadastrar FB_ACCESS_TOKEN diretamente na Cloudflare. Nenhum Purchase enviado. Fluxo Utmify preservado.
+
+- 05/11/2026: validacao privada Meta executada com sessao admin do proprietario, Graph Pixel1542362403143695 retornou codigo100; sem Purchase.38 vendas unicas no D1, historico parcial e taxas ausentes. Diagnostico/protecao migracao publicadosbc4b02f3, commitcbfe7db; Utmify ativa. Relatorio docs/15-VALIDACAO-MIGRACAO.md, evidencia verdefy-validacao-meta.png. Nao homologado como substituicao integral.
+
+- 05/11: corrigido corte de7 dias na fila de espelhamento; busca historica sem corte em lotes3, preservando confirmacao/idempotencia. Publicacao loja5e5b4fbe/commit265478f; D1 avancou38 para44 recebimentos reais. Proprietario informou7,99%+R$1,49 e impostoMeta12%; regras salvas para7 gateways suportados, modelo/textos/testes ajustados a12%.36 testes/check passaram, painel e30d349b. Historico ainda em andamento, Pixelcodigo100 nao resolvido, pendentes/estornos/reentrega ainda sem consolidacao. Utmify preservada.
+
+- 05/11: Pixel1542362403143695 confirmado no Gerenciador de Eventos do proprietario. Diagnostico adicional GET /me confirmou token reconhecido; GET Pixel segue100. Nao interpretar100 como token invalido. Proprietario optou gerar credencial nesse Pixel e substituir segredo pessoalmente por exigencia da politica do navegador. Utmify continua ativa. Fallback financeiro1,99 corrigido1,49;36 testes/check passaram; painel8e081465. Diagnostico loja499bc95a, commit7012a24. Estados pendentes/estornos/reentrega continuam pendentes; nao declarar tudo corrigido.
+
+- Proprietario informou substituicao deFB_ACCESS_TOKEN. Loja republicada a9983d1e para carregar segredos atuais. Contagem fonte84 pedidos espelhados; Utmify permanece ativa. Validacao GET Pixel nao equivale a teste de permissao CAPI; nao solicitar novas rotacoes apenas por codigo100 sem investigar escopo.
+
+- Direcao final: tracking e CAPI centralizados no Verdefy, loja somente script/UTMs/tokenVerdefy. Nao continuar arquitetura comMeta token no backend da loja. Preparada localmente consulta autenticada Pixels por conta viaOAuth existente (/api/meta/pixels), sem alteracao de permissoes nem envio;36 testes/9 integracao/check passaram. Nao publicado ainda. Guia docs/16-TRACKING-CENTRALIZADO.md. Coletor deCheckout/filaCAPI/vinculo de destino e migracao permanecem trabalho a implementar, Utmify ativa.
+
+- Tracking central implementado/publicado: docs/16-TRACKING-CENTRALIZADO.md.39 testes/9 integracao/check passaram; RPC real connected:true,499 vendasD1. Zero destinos/zero eventosCAPI; Utmify ativa. Login do Verdefy no navegador atual solicitado ao proprietario para conferir Pixels porOAuth; configuracao real de destino e aceitacaoMeta pendentes. Site-source remoto avancou d7a40f6 por alteracoes do proprietario; nenhuma alteracao/deploy da loja nesta etapa.
+
+- Sessao autenticada correta localizada no Chrome Wellington(browser4). UI real listou ContaEscova1 e PixelEscovaSecadora1542362403143695 viaOAuth Verdefy. Destino salvo em pausa para rastreador98988e4c-9c44-4d29-afea-9759b20d8604, sem ativar nem enviar evento. Evidencia verdefy-tracking-central-publicado.png. Conexao OAuth central funciona para consulta desse ativo; capacidadeCAPI de escrita segue sem comprovacao real. Utmify preservada.
+
+- 05/11: retomada confirmou 500 vendas no D1, destino central desativado/cutoff0 e fila CAPI vazia. Corrigido localmente uso indevido do hash do pedido como external_id: deduplicacao continua no event_id; identificador de comprador nao e inventado. Tres testes CAPI/check passaram. Correcao ainda nao publicada. Loja limpa, main atrasada12 commits; preservar e atualizar antes de modificar. Remote Desktop Commander indisponivel nesta sessao. Migracao e escrita Meta ainda nao homologadas; Utmify permanece responsavel pelo envio.
+
+- 05/11: correcao external_id publicada no verdefy-sales, versao e2c7457e-4ed1-447c-ad27-7c06154deadb, apos testes CAPI/check e dry-run. Login200, API privada401 e receiver sem credencial401. D1:500 vendas, fila0, destino pausado. Sem escrita Meta/compra ficticia. Migracao ainda depende de preservar dados browser no payload de compra e homologar entrega real; nao desligada Utmify.
+
+- 05/11: pesquisa publica e inspecao real Utmify Webhooks/UTMs/Pixel realizadas sem mudar credenciais ou configuracao da referencia. Publicado painel5ff33fda: seletor de oferta e copia do script Verdefy diretamente em Integracoes>UTMs; mesmo script de captura ja existente, sem segundo carregador. Check passou; sessao autenticada confirmou rastreador principal, snippet correto e botao habilitado. CAPI permanece pausado/nao homologado.
+
+- 05/11: proprietario solicitou explicitamente excluir Worker legado verdefy-ingest. Busca em dist/services/adaptador da loja nao encontrou referencias. Exclusao sem force confirmada Cloudflare; consulta posterior retornou10007 Worker inexistente. Sales c42e997e preservado; Pages/Meta nao alterados. Nao equivale a homologacao CAPI.
+
+- 05/11: ciclo de estados publicado. Recebedor a26e3e2d-d48c-490b-9e8b-423bb5631108 aceita pending(Pix gerado pelo gateway)/expired/paid/refunded com identidade source+orderId, avanco monotonico (pendente atrasado nao reverte pago nem estorno), sem duplicar receita. Nova tabela verdefy_pix_orders; backup D1 anterior fora do Git em Downloads/verdefy-backups. Purchase central usa event_id fornecido pela origem (loja envia pix_<orderId>, mesmo do Pixel do navegador), somente confirmacao do gateway; confirmacoes do admin registram venda sem CAPI (admin_confirmation). Motivos de nao enfileiramento retornados (no_tracker, inactive, before_cutoff, origin_mismatch); capi_attempts registra aceito/recusado/incerto com codigo Meta, sem dados pessoais. Acao deactivate-destination pausa e cancela pendencias (rollback). Eventos de navegador (PageView/InitiateCheckout) so entram na fila com CAPI_BROWSER_EVENTS=true para nao duplicar o fbq sem event_id. Credencial pode ser criada para origem existente (mesma source) sem duplicar pedidos.
+
+- 05/11: funil alimentado por Pix gerados reais pela data de geracao; aprovados pela data de pagamento; estornos marcados sem sumir o registro. Pedido aparece uma unica vez na lista. 47 testes centrais/9 integracao/9 adaptador/check passaram; teste ponta a ponta loja->recebedor->fila coberto em isolado. Painel8e45b3dd, sales a26e3e2d, loja commit0d090d8 deployment95e9a3cb. Sem sessao: / redireciona login, APIs 401, receiver 401/404, tracker.js 200. Cron atualizou capi_health. D1:500 vendas, pix_orders0 (preenche em pedidos reais novos; historico de Pix nao reconstruido), fila CAPI0, destino pausado. Falhas preexistentes da loja (4 em purchase-routes, import em purchase-tracking) inalteradas.
+
+- 05/11: ALERTA - dominio gocoko-tiktok.shop retorna NXDOMAIN sem NS/SOA (1.1.1.1 e resolver local); gokoco-tiktok.pages.dev responde200. Origem do rastreador e campanhas apontam para o dominio proprio: checkout real, script e envio ficam indisponiveis ate o registrador/DNS serem corrigidos pelo proprietario. Fora do codigo; nenhuma alteracao de dominio feita.
+
+- 05/11: CAPI central segue pausado e sem comprovacao de entrega Meta; Utmify permanece o emissor. Corte depende de revisao com o proprietario: modo Utmify desativado, pedidos em andamento, Purchase so apos pagamento, rollback pela nova acao de pausa. Pendentes: comprovacao real apos corte, voltagem de PageView/IC central opcional, mapeamento de estorno da Utmify fora do escopo.
+
+- 05/11: revisao independente confirmou destino CAPI pausado/fila e tentativas vazias,11 Pix(10pendentes/1pago),1sem tracker. Publicada4cd184d6: pagamento preserva UTMs/tracker do Pix anterior somente por source+orderId exatos; nao infere nem corrige historico sem prova.48 testes/check/dry-run passaram; receiver anonimo401. Regra de admin preservada: auto-review bloqueou ampliacao CAPI manual por AGENTS; solicitada decisao explicita. Dominio configurado NXDOMAIN; solicitada grafia do dominio atual. Nenhum eventoMeta enviado.
+
+- 05/11: proprietario confirmou dominio real https://gokoco-tiktok.pages.dev e autorizou explicitamente CAPI para confirmacoes manuais do admin. Receiver6c632cad aplica regra restrita existente gokoco/admin e preserva confirmationSource;48 testes passaram. Backup D1 fora do repositorio; origem do rastreador principal alterada de dominio antigo para pages.dev. Loja commit2e1cbbd ajusta carregador, push realizado; publicacao automatica em verificacao. Destino Meta segue pausado; nenhum evento real enviado.
+
+- Confirmacao: Pages da loja publicou ada2343b/commit2e1cbbd; consulta HTTP200 ao script publico confirmou pagesOrigin=true. Sem geracao de Pix nem evento Purchase de teste.
+
+- 05/11: usuario criou credencial GOKOCO comparacao Verdefy e informou cadastro Cloudflare. Metadados D1 confirmam credencial ativa/source gokoco, sem leitura do token. Republicacao sem mudanca de codigo commit3355dff/deploy99a64032 para carregar segredos atuais, loja/login HTTP200. Destino central pausado para comparacao com Utmify. Nao comprovado novo recebimento autenticado com essa credencial; nao criada compra ficticia.
+
+- 05/11: PWA e notificacoes publicados Pages6edd8c2b/Sales4deaea54. Menu Instalar app, manifest/icones, tela offline sem cache privado, API push com sessao/origem e fila deduplicada para Pix/pago. Chave privada somente Cloudflare.50 testes/9integracao/check; mobile390x844 e assets200/API401 conferidos. Zero dispositivos/nenhum push real. Entrega no celular ainda depende da instalacao/permissao e evento legitimo. Guia17. CAPI Meta pausado. Revisao automatica inicial exigiu auth explicita; implementacao ajustada e aprovada.
+
+- Teste real do proprietario: Pix recebido,1assinatura e1aviso uncertain. Corrigido redirect:error nao suportado em Workers para manual; testes push/check/dry-run passaram. Aviso real reprocessado uma vez: provedor recusou e assinatura foi removida (ramo404/410). Adicionado registro de HTTP/motivo padronizado sem dados sensiveis, Sales02064b43. Zero dispositivos, aviso pendente aguardando reinscricao do mesmo aparelho; solicitada desativacao/reativacao no app. Nao afirmar entrega no celular. Nenhum pagamento alterado/nenhum evento Meta.
+
+- Apos proprietario desativar/reativar notificacoes:1dispositivo reinscrito, aviso do Pix real passou de pending para accepted pelo provedor. Falta confirmacao visual do proprietario no celular; nao reenviar aviso aceito.
+
+- Proprietario confirmou chegada da notificacao no celular. Em seguida solicitou titulo Pix Gerado - Verdefy e corpo Valor:R$ do pedido. Implementado para novos avisos (pagos:Venda Aprovada - Verdefy), centavos inteiros/BRL e formatacao pt-BR testados, sem nomes. Push tests/check/dry-run passaram; Salesf4035c3f/Pages7e06b701 publicados. Nenhum aviso antigo reenviado.
+
+- 06/11: publicado Pages3e3101cc com conversao USD->BRL pela ultima PTAX de venda BCB disponivel (data/taxa explicitas, cotacao atual aplicada ao periodo); contas Meta preservadas, editores de gasto mantem moeda nativa e revisao. Corrigido guard projects.length que ocultava Pix/pendentes do recebedor; reentregas removidas do resumo/catalogo. Lapis abre editor opcional com catalogo da referencia, arraste/setas/largura/remover/salvar/cancelar/redefinir; preferencia local separada desktop/mobile. Fontes ausentes sinalizadas, sem valores inventados.55 testes/9integracao/check; previa desktop/mobile e publicacao autenticada verificadas. Ontem:4iniciadas/3pendentesR$214/1aprovada; gastoBRL/ROI/lucro disponiveis. APIs anonimas401/login200. CAPI seguepausado; loja/anuncios nao alterados. Guia18.
+
+- 06/11 tarde: retomada leu500vendas, ultimo pagamento05/11,13Pixpendentes,3avisos accepted e1aparelho; admin Hoje0pagos e alerta de limitacao temporaria do gateway. Nenhum pagamento gerado/alterado. A pedido do proprietario, removidos subtitulos fixos do resumo/cards/funil, linha de atualizacao e faixa informativa de cambio/fuso; explicacoes preservadas em title dos rotulos/Atualizar, erros e falha cambial continuam visiveis.55testes/check e previaisolada passaram; Pages81b4f091 publicado. CAPI preservadoempausa.
+
+- 06/11: Pages e3e6f067 publicou ordenacao de cabecalhos em Contas/Campanhas/Conjuntos/Anuncios e tabela Meta Ads. Setas alternam crescente/decrescente, valores numericos/datas originais sem parse de moeda formatada, nomes pt-BR naturais, indisponiveis por ultimo e empates estaveis. Estado por tabela preservado durante filtros/refresh da sessao; selecoes e acoes Meta permanecem independentes.57 testes/check; previa validou alternancia alfabetica e indicadores em todos os niveis. Nenhuma alteracao de anuncio ou consulta extra a provedor ao ordenar.
+
+- 06/11: a pedido do proprietario, aparencia limitada a Claro e Escuro. Claro: branco suave/cards brancos/menu verde floresta. Escuro: canvas quase preto/cards grafite/destaques verdes. Opcao Esmeralda removida; preferencia antiga emerald migra para black sem perder layout, light/black preservadas; novos navegadores iniciam Claro. Seletor sol/lua com escolha persistida por navegador e sincronizacao entre abas. Contraste da marca, textos auxiliares, campos e percentuais do funil conferidos.57testes/check, verificacao isolada da migracao e previa desktop390mobile passaram. Pagesffa8c46b publicado; backend/vendas/Meta inalterados.
+
+- 06/11: implementado contraste Verde solido aprovado nas previas Claro/Escuro. Abas Contas/Campanhas/Conjuntos/Anuncios selecionadas usam fundo#087f53/textobranco; nomes clicaveis brancos noEscuro e verdeescuro noClaro, setas de navegacao, linhas alternadas suaves noClaro. Somente CSS/index; nenhuma mudanca de dados ou anuncios. Check e previa dos dois temas conferidos por screenshot/estilo calculado; Pages7f2ba3fb publicado.
+
+- 06/11: contas de anuncio exibem account_status1 como Ativado/bolinha verde e2 como Desativado/bolinha vermelha, nos dois temas. Outros codigos preservados com indicador neutro; ausenteNao informado. Ordenacao usa o novo rotulo. Check/previa passaram, Pages3ed23013 publicado. Sem alteracao de status naMeta.
+
+- 06/11: corrigida divergencia visual apontada pelo proprietario entre a previa Verde solido e o temaEscuro publicado. Superficies antes grafite-esverdeadas agora preto/carvao neutros(canvas#080a09,surface#171a19,top#1d201f), removido brilho verde de fundo/primeirocard, header/sidebar/table ajustados. Verde restrito aos destaques/controles/metricas positivas; Claro preservado. Check e previa conferidos; Pages7cb509d4 publicado.
+
+- 06/11: funil recebeu gradiente Floresta e Tangerina escolhido pelo proprietario: #047857,#16A34A,#65A30D,#D5A312,#F97316 em0/25/50/75/100%. Mesma paleta Claro/Escuro; curvas, percentuais, contagens e filtros preservados. Os100% das imagens eram apenas ilustrativos e nao foram inseridos nos dados. Check e previa dos dois temas conferidos; Pageseec7bb1f publicado.
+
+
+## Editor redimensionavel e lucro horario — 06/11/2026
+- Publicado Pages f25a7e95; conector Meta 4a0f14f7-fd7c-4b33-8d77-464fad4e1d4f. Guia: docs/18-EDITOR-E-CAMBIO.md.
+- Alca inferior direita permite largura e altura por arraste/teclado, com Salvar/Cancelar e migracao compativel do layout. Corrigida aplicacao de ordem/tamanho sob CSP por CSSOM, sem enfraquecer a politica de seguranca.
+- Lucro / Horario conectado aos gastos reais Meta por hora e pagamentos por paid_at; 24 barras, Liquido/Bruto, BRL, imposto 12%, fuso Fortaleza, limite31dias; falhas explicitas. Consulta opcional, apenas para card selecionado.
+- 62 testes centrais,9 integracao,check; previa desktop/mobile e producao autenticada. Hoje/ontem com dados reais; soma das barras de ontem conferiu com gasto R$93,47 e lucro -R$71,29 do resumo. APIs privadas401 sem sessao, login200.
+- CAPI permanece pausado (consulta agregada enabled0), Utmify preservada. Loja/recebedor/segredos/anuncios sem alteracoes. Nenhuma cobranca ou evento ficticio.
+
+
+## Editor livre de cards — 06/11/2026
+- Publicado Pages abcba212; guia docs/18-EDITOR-E-CAMBIO.md atualizado. Somente X no topo; arraste opaco com espaco reservado e reencaixe dos vizinhos.
+- Dimensoes independentes em pixels; redimensionamento continuo, sem saltos por colunas/linhas. Preferencias antigas preservadas no mesmo armazenamento; width/height adicionados ao salvar.
+-66 testes centrais,9 integracao,check45scripts. Previa desktop/toque390x844, salvar/reload/cancelar; producao confirmou passos de1px no funil e card opaco durante movimento. Testes visuais descartados por Cancelar, preservando organizacao do proprietario. Login200/API401 sem sessao.
+- Apenas editor/layout alterados; loja, recebedor, conector Meta, dados financeiros e tracking preservados. Nenhuma cobranca, contato ou evento criado. Previa encerrada.
+
+
+## Correcao do layout durante carregamento — 07/11/2026
+- Publicado Pages015d0d40. HTML/CSS inicial ja apresenta composicao oficial; editor aplica layout salvo antes das APIs. Removido flash de placeholders antigos com funil sobreposto.
+- Dados pendentes/indisponiveis usam travessao, sem zeros inventados; erros preservam cards e medidas. Tema/default e ordem dos modulos inicializados de forma consistente. Personalizacoes mantidas.
+-66testes centrais,9integracao,check45scripts. Previa: antes dos scripts, APIs lentas14s, erro503, mobile390x844 sem colisao. Producao:17cards com posicoes exatamente iguais antes/depois dos dados; login200, APIs privadas401 sem sessao.
+- Apenas frontend/previa e documentacao alterados. Loja/recebedor/conector/segredos/formulas/Meta preservados. Evidencia verdefy-carregamento-organizado.png fora do repositorio. Previa encerrada.
+
+
+## Carregamento progressivo e consultas rápidas — 07/11/2026
+- Publicado Pages056c6a0c e Meta fdc7e1ed-8fdf-44c4-a06d-5b8c1f79f3a5. Guia docs/19-DESEMPENHO-DO-PAINEL.md. Vendas independentes da Meta; catálogo/resumo concorrentes; horário separado e alinhado ao mesmo snapshot de vendas. D1 sem schema repetido e leituras concorrentes.
+- Cache Meta privado no servidor até60s, isolado por conexão/parâmetros após autenticação; horário real visível e Atualizar força consulta. Erros não viram zero; sem persistência privada adicional no navegador.
+- Real: antes8,1s até valores; final vendas215/216ms, resumoMeta3.457ms frio/811ms na reabertura. Atualização forçada confirmada.77testes+9integração+check45scripts; prévia lenta/falha/mobile e APIs401 sem sessão. Evidência verdefy-carregamento-rapido.jpg fora do repositório.
+- Loja/recebedor/segredos/anúncios/CAPI e fórmulas preservados. Utmify permanece ativa. Nenhum evento fictício. Prévia encerrada.
+
+
+## Auditoria de substituição Utmify — 07/11/2026
+- Relatório docs/20-AUDITORIA-PARA-SUBSTITUIR-UTMIFY.md. Leitura autenticada Utmify/Verdefy, configuraçãoCloudflare e agregadosD1; sem alteração de operação/deploy. DestinoMetaenabled0/cutoff0, fila/tentativas vazias;500recebimentos e1credencialativa, rastreadorpages.dev.
+- Bloqueadores: corte/modeVerdefy explícito sem fallback para FB_ACCESS_TOKEN, coberturaVideo separada e rotaslegadas sem validação de pagamento (reprodução isolada, zero chamadas produção), recuperação dafila e prova realPurchase. Diferenças de taxas/ROI documentadas.
+-77centrais+9integração+check passaram; loja15passaram/1falhou por import relativo em dataURL no carregador purchase-tracking.test.mjs. Nenhuma compra/evento/anúncio alterado. Utmify mantida; não homologado para corte definitivo.
+
+
+## Correção pré-troca — etapa1 — 07/11/2026
+- Loja: rotas legadas /video/api/utmify-order e /video/api/fb-purchase encerradas com410/no-store, sem ler credenciais/corpo nem enviar eventos. Handlers protegidos também quando reutilizados. Fluxos canônicos internos permanecem.
+- Corrigidos carregador purchase-tracking, mocks de listagemOR, contextoPRODUCTS, verificação de link de rastreio e configuraçãoSITE_URL nos testes do reconciliador.55testes selecionados passaram; multisite e check central passaram. Nenhuma cobrança ou evento fictício.
+- Antes de publicar, fetch encontrou4commits remotos novos até5a964c4. Integração preservou migraçãoWorkers, imagens e endpoints loja-oficial. Proprietário confirmou que usa https://gokoco-tiktok.loja-oficial.workers.dev nos anúncios. Commits5ca82ee/8d4accc/2ff079b enviados; WorkersBuilds8d4accc publicou versão ccfff6c4-bd06-4578-babc-e8fbaba3934b. Endpoints410, páginas principal/pagamento/tl/video200, admin401 sem sessão. Commit2ff079b somente testes/documentação, nova execução automática acompanhada separadamente.
+- APICloudflare mostrou Worker principal sem segredos de banco/login/gateway; Pages preserva os segredos antigos. Proprietário respondeu Vou cadastrar no Worker, ainda sem confirmação de conclusão. Não afirmar checkout funcional enquanto isso. Não foram lidos/redefinidos valores secretos.
+- Namespace da conta passou para loja-oficial.workers.dev. Verdefy-sales nesse endereço responde200 para tracker válido; hostname joazinhisonetinho44 não conectou. Painel/configuração/scripts ainda têm referências antigas e tracker limitado ao originpages.dev: atualizar e testar no próximo passo antes da migração central. Reconciliador em produção preservado (Pages antigo); não publicou o ajuste remoto que o apontaria ao Worker sem segredos.
+- Utmify ativa, CAPI central não ativado. Etapa1 do bloqueio publicada; corte e compra real continuam pendentes. Relatório da loja CORRECAO-TRACKING-ETAPA-1.md. Evidência verdefy-etapa1-rota-bloqueada.jpg fora doGit. Prévia encerrada.
+
+- Fechamento automático confirmado: WorkersBuilds2ff079b concluiu sucesso; versão b63b2708-4ce9-40d6-88f7-b5f28a18af6f ativa100%. As duas rotas continuam410 com código legacy_purchase_route_disabled.
+
+
+## Credenciais do Worker como Secret — 07/11/2026
+- A pedido explícito do proprietário,20bindings plain_text de credenciais do Worker gokoco-tiktok foram convertidos para secret_text preservando exatamente os valores fornecidos, apenas em memória no conectorCloudflare. Sem valores em arquivos/logs/chat; nenhuma senha/token foi regenerado.
+- Conversão atômica por PATCHsettings, preservando todas as33bindings (20Secrets+11variáveis comuns+ASSETS+PIX_RATELIMIT). URLs/IDs/origem/remetente permanecem variáveis comuns. PUTsecret e PATCHsecrets-bulk recusaram conflito de nome antes da conversão, sem efeitos.
+- Versão ativa100%:2f896b0f-c9fc-46bf-afc3-f94b8d27f9b2. Readback confirmou20Secrets e nenhum nome de credencial selecionado em plain_text. Principal/pagamento200, admin401 sem sessão, atalhos antigos410. Nenhum evento/cobrança/login de cliente foi gerado.
+- Presença das credenciais agora confirmada; valores/autorizações de banco/gateway, origem de tracker e modo central ainda dependem de validação própria. Não se afirma migração completa; Utmify e CAPI central não alterados nesta etapa.
+
+
+## Integração pré-troca — etapa 2 — 07/11/2026
+- Preparação publicada: loja aca823a/versão1542300d, reconciliador375cffd0, Sales1ce34144, Meta84be2f33, Pages1daefbb3. Relatório docs/21-PREPARACAO-DA-TROCA-VERDEFY.md.
+- Diagnóstico privado real autenticado passou seis verificações: login/banco/token/origem/cron/destino. Corrigida comunicação Workers por bindings privados; nenhum token regenerado;20Secrets preservados. OAuth lista o Pixel1542362403143695.
+- Domínio principal do tracker alterado para loja-oficial, aliasPages exato preservado. Filas CAPI/push com lease/retry seguro, SPA e coberturaVideo, modoVerdefy explícito sem fallback preparados. 84centrais+9integração+65loja+check/build/prévia passaram; APIs401/login200/tracker200.
+- Utmify permanece emissor atual; central enabled0/cutoff0, fila e tentativas vazias.500recebimentos/14Pix. Corte coordenado e comprovação de Purchase legítimo ainda pendentes; não homologado para remover Utmify. Limitações financeiras, histórico e browserSDK no relatório. Sem cobrança/evento/anúncio fictício. Prévia encerrada.
+
+Final follow-up: documentation/test-label commit a25cda808c50165c149e335f288b72df9a4b7491 also built successfully (78b79f1b-8703-467d-92b2-7a61aac20383); runtime3f683912-07e1-4044-a9aa-f9016ecdf60f active100%. No functional changes after authenticated six-check verification. Cutover approval requested; pending, no sender switch performed.
+
+
+## Corte autorizado e aplicado - 07/11/2026
+O proprietario autorizou explicitamente trocar o emissor Purchase para Verdefy, apenas pagamentos novos. Configuracao do Worker alterada sem deploy de codigo: PURCHASE_DELIVERY_MODE=verdefy; PURCHASE_MIGRATION_AT=2026-11-07T21:24:18.515Z (18:24:18 America/Fortaleza). Secrets20 e37bindings preservados. Versao e6592636-543b-4a24-ab31-6a35724986e4 ativa100%.
+
+Destino central do rastreador98988e4c-9c44-4d29-afea-9759b20d8604, conta1966409300708807, Pixel1542362403143695 ativado enabled1 com cutoff1794086658515. Ativacao concluiu pelo conectorCloudflare apos travamento da confirmacao no navegador; destino e saude OAuth conferidos antes. Navegador novo confirmou Pixel ativo e diagnostico privado com seis verificacoes positivas/Envio atual:verdefy. Nenhuma chave regenerada ou historico reenviado. Utmify deixou de ser o destino de pagamentos da loja; credenciais e scripts antigos preservados para rollback. PV/IC nativos Meta permanecem.
+
+Consulta apos ativacao: zero pagamentos no D1 desde o corte, filaMeta0/tentativas0. Portanto nao houve recibo no intervalo de configuracao a recuperar e NAO se afirma Purchase aceito pela Meta. Proxima compra legitima confirmada no gateway deve ser acompanhada no Verdefy, push e Meta. Nao gerar cobranca/evento ficticio para provar isso. Cancelar assinatura/remover scriptsUtmify definitivamente ainda nao foi feito.
+
+Rollback: pausar primeiro destino central no painel, confirmar cancelamento das pendencias ainda nao enviadas, depois restaurar PURCHASE_DELIVERY_MODE=utmify. Nao reenviar historico nem eventos uncertain/accepted sem revisao individual. A configuracao usa keep_vars=true para preservar modo/corte em deploys futuros. Evidencias fora doGit: verdefy-envio-central-ativo.png e verdefy-loja-emissor-ativo.png.
+
+
+## Rechecagem apos corte - 07/11/2026
+Verificacao solicitada pelo proprietario para concluir integracoes existentes de pagamentos legitimos. Loja permanece PURCHASE_DELIVERY_MODE=verdefy,20Secrets e bindings privados preservados; destinoMetaenabled1 com cutoff1794086658515. SaudeOAuthconnectedtrue, expiracao2027-01-02. Recebedor registrou2Pix apos o corte, ambos com o tracker correto; nenhuma venda paga recebida apos o corte. Push:5registros accepted no total, o que prova aceitacao pelo servico de push, nao entrega/exibicao garantida no aparelho. Fila e tentativasCAPI vazias; ausencia de Purchase nao significa falha enquanto nao houver pagamento confirmado recebido.
+
+Reexecutados84testes centrais+9integracao+65loja (158) e check45scripts, todos passaram. GETprincipal/pagamento/tl/video200 com loader; script200 com ID/receiver/utm_id corretos; APIs privadasloja/receiver/painel401 semsessao. Nenhuma alteracao de configuracao/codigo/deploy necessaria nesta rechecagem; nenhum evento/cobranca/contato/anuncio gerado. O fluxo de taxa alfandegaria simulada nao foi integrado nem ampliado.
+
+Pendente: compra legitima apos corte para verificar pagamento canonicogateway, valor/UTMs do recibo, aprovacao/push e resposta realMeta. Nao afirmar homologacao total, integracao universal de gateways/checkout, produto multiusuario, SDKunico ou cancelamentoUtmify; limites do relatorio permanecem. Nao reemitir historico para preencher fila de teste.
+
+
+## Taxas configuraveis e status - 07/11/2026
+- Pages e89f8d10 publicado. Rastreio removido do menu/secao; marketing pixel preservado. MetaAds com pontos verdes/vermelhos e rotulosAtivo/Pausado.
+- Nova tela Imposto/Taxas/CustoProdutos e formularios funcionais; regras persistidas, imposto por conta, custos por IDexato/data, lucro e horario conectados. Preservados12%Meta e7taxasgateway7,99%+R$1,49; nenhuma regra/taxa de teste salva emproducao.
+-89centrais+9integracao+check47scripts passaram; previa e producaoautenticada conferidas, APIs401/login200. Detalhes/limites/rollback em docs/22-TAXAS-E-STATUS.md. Sem alteracao loja, anuncios, segredos, tracking ou CAPI. Previa encerrada.
+
+
+## Largura ajustavel das colunas - 07/11/2026
+- Pages a6a6a04c publicado. Modulo table-resize.js integrado ao table-sort para Contas/Campanhas/Conjuntos/Anuncios e tabelaMetaAds. Divisorias verticais independentes da ordenacao; arraste continuo por PointerEvents, limites48-1200px, duplo clique/Home restaura largura natural, setas10px/Shift1px. Outras colunas mantem largura; tabela ganha rolagem horizontal quando necessario.
+- Preferencias locais por tabela em verdefy:table-widths:v1, sem nomes/valores/credenciais. Larguras preservadas em rerender/reload; schemas incompatíveis e dados corrompidos ignorados. CSSOM em folha existente, sem styleinline ou enfraquecerCSP. Nenhuma API de mutacao ou alteracao de anuncio/dados.
+-91testescentrais+9integracao+check48scripts passaram. Previa: arrasteConta503,44->583,44 (+80px), demais colunas identicas; reloadpreservou; ordenacao funcionou sem mudar medidas. Producaoautenticada:5divisorias; Shift+direita536,83->537,83 eHome restaurou536,83, demaiscolunas identicas. APIs401/login200; modulo protegido com303 semsessao. Evidencia verdefy-colunas-redimensionaveis.png fora doGit. Previa encerrada.
+
+
+## Correcao da tabela Meta Ads - 07/11/2026
+- Pages f1034716 publicado. Causa: tabela Meta montada ainda oculta recebia medidas zero, normalizadas para48px, e preferencias podiam perpetuar essa composicao comprimida. Meta-report agora usa larguras iniciais legiveis independentes de visibilidade, total1795px, e namespace proprio campaign-report-readable2 para descartar somente a composicao defeituosa dessa tabela. Preferencias das outras tabelas intactas.
+- Valores e botoes sem quebra de linha, nomes de campanha continuam podendo quebrar normalmente, olho de privacidade com espaco reservado; tabela rola dentro do container. Arraste e ordenacao preservados.92testescentrais+9integracao+check48scripts passaram. Previa e producao mostraram colunas260/110/125/110/... em vez de48px; produto real container1552/tabela1796 com bordas. Ajuste fino260->261 eHome260 confirmado. Nenhum anuncio, APIfinanceira ou dado alterado. Previa encerrada; evidencia verdefy-meta-colunas-corrigidas.png fora doGit.
+
+
+## AbaTestes de integracao - 07/11/2026
+- Pagesa7411a54 eSalesab36b2a4 publicados, guia docs/23-TESTES-DE-INTEGRACAO.md. AbaaposPixel gera linkdeoferta comdiagnostico separado30min; historicodevisitas/checkout/chavesUTMs e saude dasconexoes.
+-96centrais+9integracao+check50scripts passaram; isolamento doendpointpublico confirmado emSQLite. Producaogerou1sessao,0sinais aguardandoabertura. Nenhuma cobranca/compra/email/eventoMeta/push criado; Purchase real continua semcomprovacao. Previa encerrada. BackupD1 previo fora dorepo; credenciais/corte/destinoMeta preservados.
+
+
+## Verificacao do Pixel e teste informado - 08/11/2026
+- Inspecao real na Utmify/AddPixel: cadastro tem nome/tipoMeta, PixelsdaMeta/Adicionar pede IDdoPixelMeta+Token+apelido, regrasLead/AddToCart, IC por texto/CSS/URL/S2S e autodeteccao, Purchase apenasaprovadas oupendentes/aprovadas, valorbruto/comissao, filtroproduto e IP. Nao salvou nem informou token; adicao temporaria da linhaMeta foi fechada, preservando formulario do usuario.
+- Verdefy: destino ativo1542362403143695, ContaEscova1. ConsultaOAuthreadonly listou PixelEscovaSecadora1542362403143695, comprovando leitura/disponibilidade do ativo, nao escritaCAPI. Nao houve alteracao de destino/segredo/regra ou envioMeta.
+- Sessao de diagnostico criada07/11as23:42:48 expirou08/11as00:12:48Fortaleza;0sinaisassociados. UltimoPixreal recebido08/11as00:37:47, R$71,34/ironpay, pendente, produtoEscovaPreta+freteSEDEX, rastreadorVerdefycorreto, utm_sourcepresente/utm_idausente. Push6aceitos no total (ultimo00:37:49), semgarantir exibicaoaparelho. Nenhuma tentativaCAPI; ultimopago05/11. Nao atribuir Pix a sessao apenaspor horario; recibo nao carregaidtestedo servidor. AbaTestes atualnao correlacionageracaoPix; mostra diagnostico e resumo geral do recebedor. Nao afirmar que fluxoPurchase ficouhomologado. Nenhuma cobranca gerada ou paga peloagente.
+- Evidencia fora dorepo: verdefy-verificacao-pixel-meta.png. Sem deploy nesta verificacao. Falta pagamento legitimo/aceiteMeta e clickreal comIDsUTM parahomologacao final.
+
+
+## Ações diretas e seleção Meta — 08/11/2026
+- Pages f732fc4f publicado; guia docs/24-ACOES-E-SELECAO-META.md. Status individual/lote sem confirmação extra; orçamento com um salvar. Proteções do servidor, expected, auditoria e releitura preservadas; bloqueio de duplicados e ausência de repetição automática.
+- Campanhas/conjuntos selecionados persistem entre abas e restringem seus filhos por IDs exatos; múltiplos pais, limpar seleção, troca de conta e erro sem fallback amplo tratados.
+- 101 testes centrais + 9 integração + check52 passaram. Prévia simulou ações individuais e lote; produção autenticada confirmou campanha→4conjuntos→3anúncios e editor sem gravar. Login200/APIs401 sem sessão. Nenhum anúncio real, pagamento, CAPI ou segredo alterado. Prévia encerrada; raiz semGit, site-source limpo.
+
+
+## Pré-carregamento com a logo — 08/11/2026
+- Pages a05f12e9 publicado. boot.css/boot.js e marca SVG existente compõem a abertura com órbita, pulso leve e barra indeterminada, em claro/escuro. A estrutura fica coberta até a primeira renderização de dados ou erro; não há espera mínima artificial nem bloqueio até a Meta terminar.
+- theme-init ativa a proteção antes da montagem. Saída independente após15s evita bloqueio mesmo se o script principal/loader falhar; após6s há aviso de conexão lenta. Erros do dashboard liberam a tela com erro real. prefers-reduced-motion desativa movimentos. Sem novos serviços/dependências, sem alterações em APIs/dados/anúncios/pagamentos.
+- Prévia: espera de duas consultas dashboard, liberação após resposta, falha das duas consultas com erro visível, mobile390x844 sem overflow, movimento reduzido e escape automático15s confirmados. Interceptações temporárias/viewport restaurados; prévia encerrada.
+- 101testescentrais+9integracao+check53scripts passaram. Produção autenticada mostrou a abertura e depois o Resumo com dados; login200/APIs401 semsessão. Captura verdefy-pre-carregamento-publicado.png fora dorepo. Raiz semGit, site-source intacto.
+
+
+## Restaurar página ao atualizar — 09/11/2026
+- Pages c65b892e publicado; docs/25-NAVEGACAO-AO-RECARREGAR.md. Seção e aba interna restauradas antes das consultas, sem voltar ao Resumo. Campanhas preserva conta/período/busca/status/pais selecionados; link da marca leva ao início. Contexto por aba em sessionStorage, sem valores financeiros/credenciais/ações pendentes.
+- Pré-carregamento acompanha o resultado da tela restaurada. Conta indisponível e estado inválido tratados sem ampliar recorte silenciosamente; nada de escrita repetida no refresh.
+- 104centrais+9integração+check54scripts passaram. Corrigido apenas o relógio de um teste antigo de fila para não expirar sua fixture; integração financeira inalterada. Prévia validou múltiplas seções e contexto; produção autenticada confirmou Taxas/UTMs e Anúncios com os mesmos três filhos e pais após reload. Login200/APIs401. Nenhuma mutação real. Prévia encerrada; site-source limpo.
+
+
+## Editor de colunas Meta — 15/11/2026
+- Pages c5d4abae eMeta b24aa0f2-1683-42d2-8fca-2fb1859a1e73 publicados. Editor com75 opções, busca, mostrar/ocultar, ordem, restaurar/cancelar/salvar, preferências locais por tabela; Contas/Campanhas/Conjuntos/Anúncios eMeta Ads. Guia docs/26-COLUNAS-META.md.
+- Vídeo, criação, gasto histórico, lances/limites e métricas de conta ligados a consultas somenteGET, fallback opcional, ausência semzero fictício. Custo deproduto separado sem novo desconto; fórmulas financeiras anteriores preservadas. Cartão/ciclo/ARPU sem fonte disponível continuam indisponíveis. Não foram ampliados acessos.
+- 111centrais+9integração+check58 passaram, dry-run eprévia emclaro/escuro/mobile. Produção autenticada confirmou editor, persistência e126campanhas; consultaaccount comInsights/vendas disponíveis eBRL. Nenhum anúncio/evento/pagamento alterado. Detalhes, limites eevidência noguia. Prévia encerrada; site-source limpo.
+
+
+## Editor de colunas compacto — 15/11/2026
+- Pages67b21367: lista plana em linhas30px, título16px, subtítulos removidos e explicações no tooltip; layout compacto inspirado na referência Utmify aberta. Preferências e catálogo75 preservados.
+- 111centrais+9integração+check58 passaram; prévia claro/escuro/mobile390x844 e produção autenticada conferidas. Login200/APIs401. Nenhum anúncio ou pagamento alterado. Guia docs/26-COLUNAS-META.md.
+
+## Aviso de atualização do Resumo - 19/11/2026
+- Ajuste local: texto genérico do servidor corrigido em UTF-8. Se as vendas carregarem e o Resumo completo falhar, manter as vendas e mostrar o estado da Meta ao lado de Atualizar, com detalhe no tooltip. Quando o Resumo e a consulta de vendas falham, o aviso de erro continua visível.
+- 115 testes centrais, 9 de integração e check de 60 scripts passaram. Sem deploy ou confirmação da causa em produção.
+
+## Cadastro e login de clientes - 19/11/2026
+- Worker isolado local com cadastro e confirmação por código, login por senha, Google PKCE e recuperação de senha por código. Prévia em /login e instruções em docs/27-CADASTRO-E-LOGIN.md.
+- Sessão de cliente com cookie próprio e verificação no provedor. Destino inicial /conta, sem acesso ao painel administrativo. Provisionamento dos dashboards, credenciais dos provedores, envio real e publicação pendentes.
+
+## Verificação de publicação do portal de clientes - 19/11/2026
+- Compilação Wrangler em dry-run confirmada. A conta Cloudflare da instalação foi identificada. O único projeto Supabase acessível é Escova, da operação da loja. A autenticação pública depende de um projeto próprio, provedor Google e remetente transacional verificado.
+- 119 testes centrais, 9 de integração e check passaram. Sem envio de e-mail real, criação de recursos ou deploy. A prévia local exibe os formulários e bloqueia submissões.
+
+## Projeto Supabase do portal - 19/11/2026
+- verdefy-auth ativo na organização independente Verdefy Free (ref pxtpudjyuctbdhhnftku). Site URL https://verdefy-auth.loja-oficial.workers.dev e callback /google/callback salvos e conferidos. Cadastro por e-mail e confirmação estavam habilitados. OTP de oito dígitos, validade reduzida de 3600 para 600 segundos e conferida.
+- Google permanece desabilitado, aguardando cliente OAuth próprio com callback https://pxtpudjyuctbdhhnftku.supabase.co/auth/v1/callback. A UI exige SMTP próprio antes de editar os dois modelos com código. Sem deploy, envio real ou alterações na operação Escova.
+
+## Acesso somente por e-mail - 19/11/2026
+- Removidos botão, rotas e fluxo Google do portal e o callback da lista de redirecionamentos do verdefy-auth. Provedor Google conferido desativado. Cadastro, confirmação por código, login por senha e recuperação preservados.
+- Envio real segue pendente de SMTP próprio e dos modelos de confirmação e recuperação. Sem publicação do portal.
+
+## Acesso imediato e boas-vindas - 19/11/2026
+- Portal local no modo sem envio. Supabase deve desativar Confirm email para devolver sessão no cadastro. Quiz opcional de nome, origem e faixa mensal, salvo no perfil da sessão. /conta é a página inicial do cliente; vendas, campanhas e pixels individuais seguem pendentes.
+- AUTH_EMAIL_DELIVERY=true volta a oferecer confirmação e recuperação por código após restaurar confirmação no Supabase e validar SMTP. Manter o modo sem envio em ambiente separado da operação administrativa. Sem deploy ou mudança remota neste ajuste.
+
+## Portal de clientes publicado - 19/11/2026
+- Worker independente verdefy-auth publicado em https://verdefy-auth.loja-oficial.workers.dev, com Supabase pxtpudjyuctbdhhnftku e modo sem envio. Confirm email desativado por autorização do proprietário. Login e cadastro renderizados no Chrome; /conta sem sessão redirecionou para /login. Quatro testes isolados passaram. Sem cadastro fictício em produção.
+- Push Git pendente: pasta principal sem remoto e conexão GitHub sem repositório disponível. Dashboard inicial segue sem dados das integrações.
+
+## Redução da latência de confirmação e push - 19/11/2026
+- Alteração local: propagação da hora de confirmação ao espelho Verdefy com revalidação do gateway, primeira retentativa elegível em 15 segundos e disparo assíncrono do push recém-enfileirado sem esperar o cron no caminho normal. Cron, lease e deduplicação preservados.
+- Testes principais, de integração e específicos de espelho/push passaram. Sem publicação: sessão Wrangler expirada e servidor de autenticação inacessível nesta execução. Latência em produção ainda não medida.
+
+## Publicação da redução de latência - 19/11/2026
+- Cloudflare confirmou a loja gokoco-tiktok 52bdc7f2-8fac-45fe-beff-db948311927a e verdefy-sales b51524ce-50be-4dd9-9501-979312af5659 a 100%. A loja preservou 37 bindings e o binding de assets. O recebedor preservou 4 bindings e o cron de recuperação por minuto foi registrado novamente após a API mostrar lista vazia.
+- Chrome confirmou carregamento da loja e bloqueio do endpoint de conexão sem credencial. Sem pedido, cobrança ou push de teste em produção. Tempo real de entrega ainda não medido.
+
+## Atualização do painel e publicação - 19/11/2026
+- Preferência do proprietário: publicar e verificar as correções após testes. Ajuste de atualização permanece local: o Worker verdefy ativo fd9a4c1c usa uma distribuição combinada com META_DB e configuração própria, diferente do dist/_worker.js local que espera META_CONNECTOR. A distribuição local não está validada como substituta.
+
+## Portal de clientes e preparação da GOKOCO — 20/11/2026
+- O Worker unificado `verdefy` recebeu os commits `9cc0770` (Resumo) e `55787c2` (push na rota de vendas). Versão ativa `7b1d30ba-3b50-462e-a1be-1e151d1e2d9a`. O binding da loja aponta ao unificado e o cron de minuto foi conferido. A consulta dos estados reais mostrou aceitação pelo serviço tanto para Pix gerado quanto para venda aprovada. Exibição no celular depende de verificação no aparelho.
+- Portal privado no GitHub `analuiza214/verdefy-customer`. O Worker `verdefy-auth` está a 100% na versão `9a97e239-73d7-4271-bc22-b7583671e86a`, commit `551e4ca`. A causa de “Acesso temporariamente indisponível” foi a opção de redirecionamento incompatível com o runtime. A correção foi reproduzida e testada no Workerd antes da publicação. Login/cadastro 200, perfil 303 sem sessão, API de notificações 401 e loja 200.
+- O D1 individual `verdefy-customer-gokoco` recebeu uma cópia conciliada de 504 pagamentos, 29 registros Pix e seis regras financeiras. A origem e o rastreador foram preservados. Até a conferência da conta autenticada, o D1 está separado do portal e sem tráfego da loja. O recebimento segue no Worker unificado.
+- Testes locais: 125 centrais, 9 do conector de referência e check de 92 scripts. Repositório de clientes: 8 testes, 3 testes de integração e prévias em Chrome e Workerd com dois Workers privados e dois D1 locais. Asaas e Meta simulados. Meta para clientes externos depende de revisão e publicação do app.
+- Mapa de serviços, provisionamento, limites e rollback em `docs/28-PLATAFORMA-INDEPENDENTE.md`.
+
+
+## Interface oficial no portal de clientes — 20/11/2026
+- Fonte canônica: `customer-source`, remoto privado `analuiza214/verdefy-customer`. Código publicado do commit `85d2051`, CI com sucesso. Arquivos do painel oficial `55787c2`: perfil, filtros, tabelas, editor, temas, Taxas e UTMs.
+- Portal ativo `9b0ed338-64c6-442a-94f2-d09d5411daf0` a 100%; Worker privado `3795c734-fb3a-4d39-9dc0-2a43283b4071` a 100%, banco individual vazio e cron por minuto.
+- 10 testes, 3 de integração e dois dry-runs passaram. Chrome desktop/mobile e Workerd com dois bancos isolados aprovados. Produção autenticada confirmou nome e controles originais. Login 200, painel sem sessão 303 e APIs 401. Oficial permanece `7b1d30ba-3b50-462e-a1be-1e151d1e2d9a`.
+- OAuth Meta e VAPID próprios ainda exigem configuração nessa instalação. Provisionamento por script; criação automática de recursos no cadastro não implementada. Snapshot GOKOCO separado. Guia `customer-source/docs/29-PARIDADE-DO-PAINEL.md`. O `dist/` da matriz não é a distribuição ativa do portal.
+
+
+## Correção da página de conexão Meta — 20/11/2026
+- Clique real na sessão aberta reproduziu `/conta/meta` sem CSS e com bandeira enorme. CSP dos formulários bloqueava seus próprios estilos/fontes. Corrigido no repositório canônico `customer-source`, commit `65bf8c2`; tema das páginas adicionais separado do boot do dashboard.
+- Portal ativo `f92160df-5084-4331-9c42-618cee34486f` a 100%, layout autenticado conferido. 16 testes, três de integração, três dry-runs, CI e prévia desktop/mobile passaram. Oficial permanece `7b1d30ba-3b50-462e-a1be-1e151d1e2d9a`.
+- OAuth não iniciou: faltam META_APP_ID, META_LOGIN_CONFIG_ID e META_APP_SECRET na instalação/provisionador. Facebook novo não foi conectado. A configuração única do app ainda exige o administrador do Verdefy. CF_API_TOKEN do provisionador também não foi armazenado. Detalhes e evidências em `customer-source/docs/30-PRONTIDAO-PARA-CLIENTES.md`.
+
+
+## Reutilização do app Meta oficial para clientes — 20/11/2026
+- A configuração do app existente foi disponibilizada por ligação privada entre verdefy-meta-app e verdefy, sem copiar secret ou token administrativo. Callback registrado preservado, com relay limitado ao portal para estados de clientes e validação única na instalação individual.
+- Oficial commit265bb2c ativo91b30a35; clientes commit04675b4, portal d8040a0f, app d5074a2b, instalação fafe39c9 e provisionador ec23cb76, todos100%. Bancos, secrets e agendamentos preservados. Guia canônico `customer-source/docs/31-APP-META-CENTRAL.md`.
+- 21 testes de clientes, 119 do oficial mais1skip, integrações, checks e prévias passaram. Sessão real Joseane abriu o OAuth do app existente; Facebook pediu senha de Wyara. Consentimento, retorno e leitura das BMs ainda não comprovados. CF_API_TOKEN do provisionador continua ausente; lançamento geral ainda pendente.
+
+## Credencial única para o webhook administrativo — 20/11/2026
+
+- O Worker `verdefy` serve a versão `6d7b69d2-ca90-4254-8882-11ad7302f688` a 100%, publicada pelo GitHub a partir do commit `3485795` em `analuiza214/verdefy-painel`.
+- Em Integrações → Webhooks / API, o cadastro pede o nome e gera um token de uso no backend. A API identifica a origem por credencial. Conectores já configurados podem continuar enviando a origem correspondente. A emissão para uma integração existente fica nas opções avançadas e preserva a origem dos pedidos.
+- Prévia isolada em Workerd confirmou emissão, consulta de conexão, venda sem `source`, associação e deduplicação. 119 testes centrais e nove de integração passaram, com um teste central já marcado como skip. Check passou. A sessão administrativa real exibiu o novo formulário e os registros existentes. Sem sessão, a API retornou 401. Bindings e cron presentes. Nenhuma credencial ou venda de teste criada em produção.
+
+## Conexão direta Meta via Token e links sem dependência de app para clientes — 21/11/2026
+- Ajustada a integração no portal de clientes (`customer-source`) para permitir conexão direta via Token de Acesso da Meta, sem exigir aplicativo Meta aprovado ou submissão à análise de permissões da Meta.
+- Em `/conta/meta`, o usuário encontra instruções passo a passo com links diretos oficiais para o Gerador de Token da Meta (Graph API Explorer) e Configurações de Usuários do Sistema, com indicação das permissões (`ads_read`, `read_insights`, `ads_management`), campo para colar o Token de Acesso (EAAB...) e botão de conexão com token.
+- Backend valida o token diretamente com a Graph API (`me/adaccounts`), associa a conta e criptografa a credencial em AES-GCM na instalação individual. Caso o usuário queira atualizar ou substituir o token, o formulário permanece disponível na tela de gerenciamento.
+- Testes: 24 testes do cliente (incluindo teste específico de conexão e desconexão via token) e check passaram a 100%. Publicado no GitHub (`analuiza214/verdefy-customer`, commit `df3efee`) e implantado na Cloudflare (`verdefy-customer-shared` versão `cab326ae-1517-4e47-b0b8-db2f83a9a485` e `verdefy-auth` versão `446514ca-d18e-44c0-869a-91b577c8b753`).
+
+## Revisão no painel da Meta — 21/11/2026
+
+- O app Verdefy `2618018458634871` está publicado. A caixa de entrada mostrou o aviso de boas-vindas da API de Marketing e a confirmação de publicação. A tela indicou zero ações necessárias. Nenhuma solicitação de Data Use Checkup apareceu.
+- O OAuth na Web já estava ativo. O callback `https://verdefy-auth.loja-oficial.workers.dev/conta/meta/callback` foi adicionado e confirmado após reabrir a tela. O callback canônico `https://verdefy.loja-oficial.workers.dev/api/meta/callback` continua cadastrado. As URLs de privacidade, termos e instruções de exclusão coincidem com os endereços oficiais do portal.
+- A configuração Verdefy Consulta `1827886051746095` usa token de usuário e lista `ads_management`, `ads_read` e `business_management`. A Meta informa que esse tipo de token não oferece seleção de ativos na configuração.
+- `public_profile` e `ads_read` já estavam no rascunho `2665167877253262`. `email` foi adicionado ao mesmo rascunho. A análise permanece não enviada e sem aprovação de acesso avançado para essas permissões. `read_insights` não apareceu no caso de uso ativo. No rascunho, faltam Uso permitido, Tratamento de dados e Instruções para o analista. A tela das instruções exige o cadastro de uma plataforma para o app.
+- A mudança foi salva diretamente na Meta. Nenhum deploy do Verdefy foi necessário. O login com um perfil externo continua sem validação após essas mudanças.
+
+## Submissão de análise pública da Meta e plataforma Web cadastrada — 22/11/2026
+
+- Plataforma Web ("Site") adicionada no painel da Meta com a URL oficial `https://verdefy-auth.loja-oficial.workers.dev`.
+- Ícone oficial 1024x1024 (`verdefy-icon-1024.png`) gerado e carregado no app da Meta e no catálogo de assets estáticos.
+- Questionário de Tratamento de Dados (Data Handling Questions / compliance) preenchido e validado com sucesso.
+- Instruções de teste, credenciais dedicadas do revisor e dados de plataforma preenchidos no rascunho de análise.
+- O formulário de análise pública (App Review) para `ads_read`, `public_profile` e `email` foi submetido oficialmente para avaliação da equipe da Meta.
+- Durante o período de análise da Meta, novas contas ou contas de teste podem ser adicionadas diretamente na seção de Testadores (`developers.facebook.com/apps/2618018458634871/roles/`) para conexão imediata via botão de 1-clique no portal Verdefy. Todas as 24 suítes de testes em `customer-source` e 121 testes centrais permanecem verdes a 100%.
+
+## Faturamento Bruto e Métricas Acumuladas Permanentes no Painel — 22/11/2026
+
+- **Problema identificado:**
+  1. No endpoint `/api/dashboard` e `/api/catalog`, chamadas ao conector Meta (`accounts`, `campaignsFor`) não tinham tratamento de exceção resiliente. Quando o usuário desconectava o Facebook, trocava de perfil Meta ou ocorria erro de sessão/análise, a API quebrava e o frontend limpava todas as métricas para `"—"` e esvaziava os pedidos.
+  2. O período padrão na inicialização era `preset='today'`, o que fazia o faturamento visualmente "resetar" para zero a cada virada de dia (à meia-noite), ocultando as vendas confirmadas de dias anteriores.
+  3. Não havia cálculo em tempo real do faturamento bruto e vendas aprovadas acumuladas de todo o histórico no painel (`allTimeRevenue` e `allTimePaid`).
+
+- **Solução implementada:**
+  1. **Resiliência total a reconexões e falhas da Meta:** Em `services/customer-installation/panel.js`, as consultas à Meta em `/api/dashboard` e `/api/catalog` foram blindadas com `try/catch`. Caso o Facebook esteja desconectado, em atualização de token ou indisponível, o painel NUNCA falha: as vendas do banco D1 (`verdefy_sales`) são 100% preservadas e carregadas normalmente.
+  2. **Faturamento Acumulado Permanente:** Em `dist/modules/stored-sales.js`, foi adicionada a consulta do total histórico acumulado direto em `verdefy_sales` (`allTimeRevenue` e `allTimePaid`). Em `dist/modules/dashboard-metrics.js` e `dist/dashboard-editor.js`, o card "Faturamento Bruto" exibe permanentemente o faturamento acumulado total da loja, somando a cada nova venda e nunca resetando para zero ou traço.
+  3. **Visão do Período no Subtítulo:** Quando um filtro como "Hoje" ou período específico for selecionado, o subtítulo do card exibe `Hoje: R$ X · Total acumulado`, mantendo a transparência financeira sem perder o acumulado.
+  4. **Período padrão ajustado:** O preset inicial no `dist/app.js` e `dist/index.html` foi configurado para `maximum` por padrão, garantindo que ao abrir o painel o usuário visualize imediatamente todo o histórico de pedidos e vendas da sua operação.
+  5. **Auto-reset de filtro de conta:** Se um usuário reconectar outro perfil do Facebook com novas contas, o filtro `account` é automaticamente reajustado para `all`, evitando que contas antigas escondam as vendas do banco.
+
+- **Validação e Deploys:**
+  - Adicionado teste automatizado específico (`faturamento accumulates across sales and persists even when Meta is disconnected or in error`) comprovando a permanência do faturamento acumulado entre dias e com a Meta desconectada.
+  - Todas as 25 suítes de testes passaram com sucesso (`npm --prefix customer-source test`).
+  - `npm run check` concluído com sucesso em todos os Workers.
+  - Commit `0afb33d` enviado para o GitHub (`analuiza214/verdefy-customer`).
+  - Deploy efetuado na Cloudflare:
+    - `verdefy-customer-5ed9b15944c04e3084d573b6d7226751`: versão `cdb02594-ca7c-4def-9cf1-20389e7a2ef4`.
+    - `verdefy-customer-shared`: versão `6a7cec9f-9410-4ffc-9f11-a64dec42bd2c`.
+    - `verdefy-auth` (`https://verdefy-auth.loja-oficial.workers.dev`): versão `028d966a-d3ab-4559-a1ac-9178d1c23d10`.
