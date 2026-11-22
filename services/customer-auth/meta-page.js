@@ -43,31 +43,36 @@ export async function metaPage(env, user, url, form, token, page, escape) {
   const data = await result.json();
   if (!result.ok && result.status !== 409) return page(heading, '<p role="alert">' + escape(data.message) + '</p>', result.status);
   const oauthStatus = { cancelado: 'Autorização cancelada.', falha: 'Conexão indisponível. Inicie uma nova autorização.',
-    conectado: 'Perfil do Facebook conectado com sucesso via token!',
+    conectado: 'Perfil do Facebook conectado com sucesso!',
     'pixel-verificado': 'A Meta confirmou acesso ao Pixel para consulta. Nenhum evento foi enviado.' };
   const key = url.searchParams.get('status');
   const notice = Object.hasOwn(oauthStatus, key) ? oauthStatus[key] : '';
-  const connect = formStart + button('start', data.connected ? 'Reconectar Meta' : 'Autorizar com a Meta') + '</form>';
-  const disconnect = formStart + button('disconnect', 'Desconectar desta instalação') + '</form>';
+  const connect = formStart + button('start', data.connected ? 'Reconectar Facebook' : 'Conectar com o Facebook') + '</form>';
+  const disconnect = formStart + button('disconnect', 'Desconectar perfil do Facebook') + '</form>';
   if (result.status === 409) return page(heading, '<p>Permissão expirada ou revogada na Meta.</p>' + connect + disconnect);
   const message = notice ? '<p role="status">' + notice + '</p>' : '';
   if (!data.configured) return page(heading, '<p>A conexão Meta da sua instalação ainda precisa ser configurada.</p>');
   if (!data.connected) {
-    const tokenForm = '<div class="meta-token-card">' +
-      '<p>Conecte seus anúncios via <strong>Token de Acesso</strong> direto da Meta (sem necessidade de aplicativo aprovado):</p>' +
-      '<ol style="line-height:1.6;margin:14px 0 16px 20px;">' +
-      '<li>Abra o <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener noreferrer"><strong>Gerador de Token (Graph API Explorer)</strong></a> da Meta ou as <a href="https://business.facebook.com/settings/system-users" target="_blank" rel="noopener noreferrer"><strong>Configurações do Negócio (Usuários do Sistema)</strong></a>.</li>' +
-      '<li>Selecione suas contas e marque as permissões <code>ads_read</code> e <code>read_insights</code> (e <code>ads_management</code> se desejar alterar status/orçamento).</li>' +
-      '<li>Gere e copie o código do <strong>Token de Acesso</strong> (começa com <code>EAAB...</code>).</li>' +
-      '<li>Cole o código abaixo e clique em <strong>Conectar Perfil</strong>:</li>' +
-      '</ol>' +
+    const fbButton = formStart +
+      '<button name="action" value="start" class="btn-facebook" style="background:#1877f2;color:#ffffff;font-size:16px;font-weight:600;padding:12px 28px;border:none;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:10px;box-shadow:0 4px 12px rgba(24,119,242,0.3);">' +
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>' +
+      'Continuar com o Facebook</button></form>';
+    const tokenFallback = '<details style="margin-top:28px;border-top:1px solid #285445;padding-top:16px;"><summary style="cursor:pointer;color:#8ceac5;font-size:13px;">Opções avançadas (Conectar via Token)</summary><div style="margin-top:12px;">' +
+      '<p style="font-size:13px;color:#d1e8de;">Conectar diretamente com Token de Acesso da Meta ou Usuário do Sistema:</p>' +
       formStart +
-      '<label>Token de Acesso da Meta<textarea name="token" rows="3" placeholder="Cole aqui seu Token de Acesso da Meta..." required style="width:100%;font-family:monospace;font-size:13px;padding:8px;"></textarea></label>' +
-      button('connect-token', 'Conectar Perfil com Token') +
-      '</form>' +
-      (data.oauthConfigured ? '<details style="margin-top:20px;"><summary style="cursor:pointer;color:#8ceac5;">Ou conectar com login do Facebook (Requer app Meta aprovado)</summary><div style="margin-top:10px;">' + connect + '</div></details>' : '') +
+      '<label>Token de Acesso da Meta<textarea name="token" rows="3" placeholder="Cole aqui seu Token de Acesso..." required style="width:100%;font-family:monospace;font-size:13px;padding:8px;"></textarea></label>' +
+      button('connect-token', 'Conectar com Token') +
+      '</form></div></details>';
+    const connectCard = '<div class="meta-connect-card" style="text-align:center;padding:32px 20px;background:#132d23;border:1px solid #2d5a49;border-radius:12px;margin:20px 0;">' +
+      '<div style="width:52px;height:52px;background:#1877f2;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;margin-bottom:14px;">' +
+      '<svg width="28" height="28" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg></div>' +
+      '<h2 style="margin:0 0 8px 0;font-size:20px;color:#ffffff;">Conectar perfil do Facebook</h2>' +
+      '<p style="margin:0 0 24px 0;color:#c0ded2;font-size:14px;max-width:440px;margin-left:auto;margin-right:auto;line-height:1.5;">' +
+      'Conecte sua conta do Facebook para sincronizar suas campanhas, métricas de anúncios e gerenciar seus Pixels no Verdefy.</p>' +
+      (data.oauthConfigured ? fbButton : '<p>Conexão com o Facebook indisponível no momento.</p>') +
+      tokenFallback +
       '</div>';
-    return page(heading, message + tokenForm);
+    return page(heading, message + connectCard);
   }
 
   const option = (value, name, selected) => '<option value="' + escape(value) + '"' + (selected ? ' selected' : '') + '>' + escape(name) + '</option>';
@@ -104,12 +109,12 @@ export async function metaPage(env, user, url, form, token, page, escape) {
   }).join('');
   const table = rows ? '<h2>Campanhas · últimos 7 dias</h2><div class="table-wrap"><table><thead><tr><th>Campanha</th><th>Status</th><th>Gasto (' +
     escape(currency) + ')</th><th>Impressões</th><th>Ações</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '';
-  const updateToken = '<details style="margin-top:20px;"><summary style="cursor:pointer;color:#8ceac5;">Atualizar Token de Acesso da Meta</summary><div style="margin-top:12px;">' +
-    '<p>Se o seu token expirou ou se deseja conectar outro perfil:</p>' +
+  const updateToken = '<details style="margin-top:20px;"><summary style="cursor:pointer;color:#8ceac5;font-size:13px;">Opções avançadas (Atualizar Token)</summary><div style="margin-top:12px;">' +
+    '<p style="font-size:13px;color:#d1e8de;">Se você utiliza um Token de Acesso da Meta ou de Usuário do Sistema:</p>' +
     formStart +
     '<label>Novo Token de Acesso<textarea name="token" rows="3" placeholder="Cole aqui o novo token..." required style="width:100%;font-family:monospace;font-size:13px;padding:8px;"></textarea></label>' +
     button('connect-token', 'Atualizar Token') +
     '</form></div></details>';
   return page('Meta Ads', message + accountForm + (data.readPending ? '<p role="status">Algumas consultas Meta estão pendentes. Tente atualizar.</p>' : '') +
-    table + (pixelForm || destinations ? '<h2>Pixel da loja</h2>' + destinations + pixelForm : '') + updateToken + disconnect);
+    table + (pixelForm || destinations ? '<h2>Pixel da loja</h2>' + destinations + pixelForm : '') + connect + disconnect + updateToken);
 }

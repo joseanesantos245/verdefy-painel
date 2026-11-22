@@ -116,6 +116,34 @@ async function handle(request, env, transport, sessionState) {
     });
   `, { headers: { ...headers, 'Content-Type': 'application/javascript; charset=utf-8' } });
   if (path.startsWith('/r/')) return await publicInstallation(request, env, url) || new Response('Not found', { status: 404, headers });
+  if (request.method === 'GET' && path === '/privacidade') {
+    return render('Política de Privacidade',
+      '<div style="line-height:1.6;font-size:14px;color:#d1e8de;">' +
+      '<p>A Verdefy respeita a sua privacidade e protege seus dados de tráfego e campanhas.</p>' +
+      '<h2 style="font-size:16px;color:#8ceac5;margin-top:16px;">1. Informações coletadas</h2>' +
+      '<p>Ao conectar sua conta da Meta (Facebook Ads), coletamos identificadores de contas de anúncios, campanhas, conjuntos de anúncios e métricas de desempenho agregadas para exibição no seu painel.</p>' +
+      '<h2 style="font-size:16px;color:#8ceac5;margin-top:16px;">2. Uso dos dados</h2>' +
+      '<p>Os dados são utilizados exclusivamente para consulta, métricas de ROI e gestão no painel do usuário autenticado. Não compartilhamos nem vendemos seus dados para terceiros.</p>' +
+      '<h2 style="font-size:16px;color:#8ceac5;margin-top:16px;">3. Armazenamento e Segurança</h2>' +
+      '<p>Tokens de acesso são armazenados de forma criptografada em banco de dados isolado e exclusivo de cada instalação.</p>' +
+      '<h2 style="font-size:16px;color:#8ceac5;margin-top:16px;">4. Contato</h2>' +
+      '<p>Dúvidas sobre privacidade podem ser enviadas para o suporte.</p>' +
+      '<p><a href="/login">Voltar ao painel</a></p>' +
+      '</div>');
+  }
+  if (request.method === 'GET' && path === '/exclusao-dados') {
+    return render('Exclusão de Dados do Usuário',
+      '<div style="line-height:1.6;font-size:14px;color:#d1e8de;">' +
+      '<p>De acordo com as diretrizes da Meta e a LGPD, você pode solicitar a exclusão de seus dados do Verdefy a qualquer momento:</p>' +
+      '<h2 style="font-size:16px;color:#8ceac5;margin-top:16px;">Como desconectar e excluir seus dados:</h2>' +
+      '<ol style="padding-left:20px;line-height:1.6;">' +
+      '<li>Acesse seu painel Verdefy e vá em <strong>Integrações &rarr; Meta Ads</strong>.</li>' +
+      '<li>Clique em <strong>Desconectar perfil do Facebook</strong>. Isso remove imediatamente todos os tokens de acesso e vínculos do banco de dados.</li>' +
+      '<li>Alternativamente, no seu Facebook pessoal, acesse <strong>Configurações e privacidade &rarr; Configurações &rarr; Aplicativos e sites</strong>, localize o aplicativo <strong>Verdefy</strong> e clique em <strong>Remover</strong>.</li>' +
+      '</ol>' +
+      '<p><a href="/login">Voltar ao painel</a></p>' +
+      '</div>');
+  }
   const pushApi = ['/api/customer-notifications','/api/push'].includes(path);
   const panelEndpoint = path.startsWith('/api/') && !pushApi;
   const panelAsset = /^\/(?:[\w-]+\.(?:js|css)|modules\/[\w-]+\.js|icons\/[\w.-]+|fonts\/[\w.-]+)$/.test(path);

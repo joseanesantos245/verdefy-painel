@@ -25,6 +25,12 @@ test('customer pages provide signup, login and recovery; admin routes stay separ
   assert.equal((await customerAuth(request('/login', fields, '', 'https://foreign.invalid'), env)).status, 403);
   assert.equal((await call('/cadastro')).headers.get('Referrer-Policy'), 'same-origin');
   assert.equal((await call('/conta/meta/callback')).headers.get('Referrer-Policy'), 'no-referrer');
+  const privacy = await call('/privacidade');
+  assert.equal(privacy.status, 200);
+  assert.match(await privacy.text(), /Política de Privacidade/);
+  const deletion = await call('/exclusao-dados');
+  assert.equal(deletion.status, 200);
+  assert.match(await deletion.text(), /Exclusão de Dados do Usuário/);
 });
 
 test('auth provider redirects are rejected without forwarding credentials', async () => {
