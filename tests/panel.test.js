@@ -77,14 +77,14 @@ test('faturamento accumulates across sales and persists even when Meta is discon
  assert.equal(values.revenue,15000);
  assert.equal(values.paid,2);
 
- // Querying preset=today still preserves accumulated revenue
+ // Querying preset=today respects the period for the cards while preserving lifetime allTimeRevenue
  const resToday=await customerPanel(req('preset=today'),env);
  assert.equal(resToday.status,200);
  const dataToday=await resToday.json();
- assert.equal(dataToday.stats.allTimeRevenue,15000);
+ assert.equal(dataToday.stats.allTimeRevenue,15000); // Lifetime revenue for the header progress bar
  const valuesToday=dashboardValues(dataToday);
- assert.equal(valuesToday.revenue,15000); // Does NOT reset to 5000!
- assert.equal(valuesToday.periodRevenue,5000); // Today's revenue tracked separately
+ assert.equal(valuesToday.revenue,5000); // Card shows today's revenue correctly!
+ assert.equal(valuesToday.paid,1); // Card shows today's paid count correctly!
 
  // Add Sale 3: R$ 25,00
  await storeOrder(env.CENTRAL_DB,{source:'store-1',orderId:'ord-3',status:'paid',confirmedByProvider:true,amount:2500,
