@@ -36,7 +36,11 @@ export function dashboardValues(data){const s=data.stats,rows=data.orders.filter
  const conversationAliases=['onsite_conversion.messaging_conversation_started_7d','onsite_conversion.total_messaging_connection'];
  const sumAliases=(names)=>(data.metricInsights||[]).reduce((total,r)=>total+Number(names.map(n=>r.actions?.find(a=>a.action_type===n)).find(Boolean)?.value||0),0);
  const leads=data.meta.available?sumAliases(leadAliases):null,conversations=data.meta.available?sumAliases(conversationAliases):null;
- return {...s,cpa:s.paid&&s.spend!=null?s.spend/s.paid:null,approval:count?s.paid/count:null,refundRate:count?s.refunded/count:null,leads,conversations,costLead:leads&&s.spend!=null?s.spend/leads:null,costConversation:conversations&&s.spend!=null?s.spend/conversations:null,paidOrders:paid};}
+ const allTimeRevenue=s.allTimeRevenue!=null?s.allTimeRevenue:(data.period?.preset==='maximum'?s.revenue:null);
+ const allTimePaid=s.allTimePaid!=null?s.allTimePaid:(data.period?.preset==='maximum'?s.paid:null);
+ const revenue=allTimeRevenue!=null&&allTimeRevenue>s.revenue?allTimeRevenue:s.revenue;
+ const paidCount=allTimePaid!=null&&allTimePaid>s.paid?allTimePaid:s.paid;
+ return {...s,revenue,periodRevenue:s.revenue,allTimeRevenue,paid:paidCount,periodPaid:s.paid,allTimePaid,cpa:s.paid&&s.spend!=null?s.spend/s.paid:null,approval:count?s.paid/count:null,refundRate:count?s.refunded/count:null,leads,conversations,costLead:leads&&s.spend!=null?s.spend/leads:null,costConversation:conversations&&s.spend!=null?s.spend/conversations:null,paidOrders:paid};}
 export function chartRows(id,paid){const map=new Map(),week=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
  const add=(key,value=1)=>map.set(key,(map.get(key)||0)+value);
  for(const o of paid){const t=o.paid_at||o.created_at,d=new Date(t-10800000);if(id==='products'){for(const i of o.items||[])add(i.title||'Produto sem nome',Number(i.quantity)||1);}else if(id==='sources')add((o.attribution?.last||o.attribution?.first)?.utm_source||'Sem origem');else if(id==='hours')add(String(d.getUTCHours()).padStart(2,'0')+'h');else if(id==='weekdays')add(week[d.getUTCDay()]);}

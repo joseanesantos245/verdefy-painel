@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {customerPanel} from '../services/customer-installation/panel.js';
 import {panelApi,panelDocument} from '../services/customer-auth/panel.js';
-import {initSales} from '../services/sales/order-storage.js';
+import {initSales,storeOrder} from '../services/sales/order-storage.js';
+import {dashboardValues} from '../dist/modules/dashboard-metrics.js';
 import {readFile} from 'node:fs/promises';
 
 function database(){
@@ -48,4 +49,48 @@ test('official document and empty installation APIs use the authenticated custom
  assert.equal(data.meta.available,false);
  assert.equal(data.stats.spend,null);
  assert.deepEqual(data.orders,[]);
+});
+test('faturamento accumulates across sales and persists even when Meta is disconnected or in error',async()=>{
+ const env={CENTRAL_DB:database(),CUSTOMER_STORES:[{id:'store-1',source:'store-1',name:'Loja 1',origin:'https://example.com'}],
+  CUSTOMER_META_CONNECTED:false,CUSTOMER_OWNER:crypto.randomUUID(),ADMIN_EMAIL:'owner@example.invalid',
+  META_CONNECTOR:{fetch:async()=>{return new Response(JSON.stringify({message:'Meta disconnected'}),{status:503});}}};
+ await initSales(env.CENTRAL_DB);
+ const req=query=>new Request('https://installation.internal/api/dashboard?'+query,{
+  method:'GET',headers:{Origin:'https://installation.internal','Content-Type':'application/json'}});
+
+ // Sale 1: R$ 100,00 yesterday
+ await storeOrder(env.CENTRAL_DB,{source:'store-1',orderId:'ord-1',status:'paid',confirmedByProvider:true,amount:10000,
+  paidAt:'2026-11-20T12:00:00Z',createdAt:'2026-11-20T12:00:00Z'});
+ // Sale 2: R$ 50,00 today
+ const today=new Date().toISOString();
+ await storeOrder(env.CENTRAL_DB,{source:'store-1',orderId:'ord-2',status:'paid',confirmedByProvider:true,amount:5000,
+  paidAt:today,createdAt:today});
+
+ // Even though Meta connector returns 503 error, dashboard must return 200 with all sales
+ const res=await customerPanel(req('preset=maximum'),env);
+ assert.equal(res.status,200);
+ const data=await res.json();
+ assert.equal(data.meta.available,false);
+ assert.equal(data.stats.allTimeRevenue,15000);
+ assert.equal(data.stats.allTimePaid,2);
+ const values=dashboardValues(data);
+ assert.equal(values.revenue,15000);
+ assert.equal(values.paid,2);
+
+ // Querying preset=today still preserves accumulated revenue
+ const resToday=await customerPanel(req('preset=today'),env);
+ assert.equal(resToday.status,200);
+ const dataToday=await resToday.json();
+ assert.equal(dataToday.stats.allTimeRevenue,15000);
+ const valuesToday=dashboardValues(dataToday);
+ assert.equal(valuesToday.revenue,15000); // Does NOT reset to 5000!
+ assert.equal(valuesToday.periodRevenue,5000); // Today's revenue tracked separately
+
+ // Add Sale 3: R$ 25,00
+ await storeOrder(env.CENTRAL_DB,{source:'store-1',orderId:'ord-3',status:'paid',confirmedByProvider:true,amount:2500,
+  paidAt:today,createdAt:today});
+ const resAfter=await customerPanel(req('preset=maximum'),env);
+ const dataAfter=await resAfter.json();
+ assert.equal(dataAfter.stats.allTimeRevenue,17500);
+ assert.equal(dashboardValues(dataAfter).revenue,17500);
 });
