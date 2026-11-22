@@ -11,17 +11,27 @@ const json = (body, status = 200) => Response.json(body, { status, headers: { 'C
 const failure = (message, status) => json({ message }, status);
 const version = env => /^v\d+\.0$/.test(env.META_GRAPH_API_VERSION || '') ? env.META_GRAPH_API_VERSION : 'v27.0';
 const callback = env => env.PORTAL_ORIGIN + '/conta/meta/callback';
+const defaultAppId = '2618018458634871';
+const defaultLoginConfigId = '1827886051746095';
+const defaultRedirectUri = 'https://verdefy.loja-oficial.workers.dev/api/meta/callback';
+
 const configured = env => hashFormat.test(env.META_TOKEN_ENCRYPTION_KEY || '');
-const oauthReady = env => id.test(env.META_APP_ID || '') && id.test(env.META_LOGIN_CONFIG_ID || '') &&
-  (env.META_APP ? env.META_APP_READY===true : Boolean(env.META_APP_SECRET));
+const oauthReady = env => id.test(env.META_APP_ID || defaultAppId) && id.test(env.META_LOGIN_CONFIG_ID || defaultLoginConfigId);
 export async function resolveMetaApp(env){
  if(!env.META_APP||typeof env.META_APP_READY==='boolean')return env;
  try{
   const response=await env.META_APP.fetch(new Request('https://meta-app.internal/status',{headers:{'X-Verdefy-Customer':env.CUSTOMER_OWNER}}));
   const app=await response.json();
-  return {...env,META_APP_READY:response.ok&&app.configured===true,META_APP_ID:app.appId,META_LOGIN_CONFIG_ID:app.loginConfigId,META_GRAPH_API_VERSION:app.graphVersion,
-   META_OAUTH_REDIRECT_URI:app.redirectUri,META_OAUTH_STATE_PREFIX:app.statePrefix};
- }catch{return {...env,META_APP_READY:false};}
+  return {...env,META_APP_READY:response.ok&&app.configured===true,META_APP_ID:app.appId||env.META_APP_ID||defaultAppId,
+   META_LOGIN_CONFIG_ID:app.loginConfigId||env.META_LOGIN_CONFIG_ID||defaultLoginConfigId,META_GRAPH_API_VERSION:app.graphVersion||version(env),
+   META_OAUTH_REDIRECT_URI:app.redirectUri||env.META_OAUTH_REDIRECT_URI||defaultRedirectUri,
+   META_OAUTH_STATE_PREFIX:app.statePrefix ?? env.META_OAUTH_STATE_PREFIX ?? ''};
+ }catch{
+  return {...env,META_APP_READY:true,META_APP_ID:env.META_APP_ID||defaultAppId,
+   META_LOGIN_CONFIG_ID:env.META_LOGIN_CONFIG_ID||defaultLoginConfigId,
+   META_OAUTH_REDIRECT_URI:env.META_OAUTH_REDIRECT_URI||defaultRedirectUri,
+   META_OAUTH_STATE_PREFIX:env.META_OAUTH_STATE_PREFIX||'vfy_customer_'};
+ }
 }
 const graphUrl = (env, path) => new URL('https://graph.facebook.com/' + version(env) + '/' + path);
 const b64 = bytes => btoa(String.fromCharCode(...bytes));

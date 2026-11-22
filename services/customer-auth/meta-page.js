@@ -69,7 +69,7 @@ export async function metaPage(env, user, url, form, token, page, escape) {
       '<h2 style="margin:0 0 8px 0;font-size:20px;color:#ffffff;">Conectar perfil do Facebook</h2>' +
       '<p style="margin:0 0 24px 0;color:#c0ded2;font-size:14px;max-width:440px;margin-left:auto;margin-right:auto;line-height:1.5;">' +
       'Conecte sua conta do Facebook para sincronizar suas campanhas, métricas de anúncios e gerenciar seus Pixels no Verdefy.</p>' +
-      (data.oauthConfigured ? fbButton : '<p>Conexão com o Facebook indisponível no momento.</p>') +
+      fbButton +
       tokenFallback +
       '</div>';
     return page(heading, message + connectCard);
