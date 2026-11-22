@@ -116,6 +116,17 @@ async function handle(request, env, transport, sessionState) {
     });
   `, { headers: { ...headers, 'Content-Type': 'application/javascript; charset=utf-8' } });
   if (path.startsWith('/r/')) return await publicInstallation(request, env, url) || new Response('Not found', { status: 404, headers });
+  if (request.method === 'GET' && path === '/termos') {
+    return render('Termos de Serviço',
+      '<div style="line-height:1.6;font-size:14px;color:#d1e8de;">' +
+      '<p>Ao utilizar o Verdefy, você concorda com os termos de uso do serviço para gestão e acompanhamento de anúncios.</p>' +
+      '<h2 style="font-size:16px;color:#8ceac5;margin-top:16px;">1. Uso do serviço</h2>' +
+      '<p>O Verdefy é uma plataforma de gestão e análise de métricas de anúncios e vendas online.</p>' +
+      '<h2 style="font-size:16px;color:#8ceac5;margin-top:16px;">2. Responsabilidade do usuário</h2>' +
+      '<p>O usuário é responsável pela veracidade das informações e pela conformidade com as políticas de publicidade da Meta.</p>' +
+      '<p><a href="/login">Voltar ao painel</a></p>' +
+      '</div>');
+  }
   if (request.method === 'GET' && path === '/privacidade') {
     return render('Política de Privacidade',
       '<div style="line-height:1.6;font-size:14px;color:#d1e8de;">' +
