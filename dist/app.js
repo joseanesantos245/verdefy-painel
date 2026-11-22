@@ -64,7 +64,7 @@ import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.
     }finally{if(seq===version){loading=false;$('refresh').disabled=false;$('apply-view').disabled=false;}}
   }
   function metric(label,value,note='',tone=''){return '<div class="metric"><label>'+esc(label)+'</label><strong class="'+tone+'">'+esc(value)+'</strong><small>'+esc(note)+'</small></div>';}
-  function render(){if(!data)return;document.dispatchEvent(new CustomEvent('verdefy:summary',{detail:{revenue:data.stats.revenue}}));const s=data.stats,profitTone=s.profit===null?'':s.profit>=0?'positive':'negative';$('scope').textContent=[$('business').selectedOptions[0]?.textContent,$('account').selectedOptions[0]?.textContent,productPicker.label()].join(' · ');$('funnel-scope').textContent=campaignPicker.label();
+  function render(){if(!data)return;const allTime=(data.stats?.allTimeRevenue!=null&&data.stats.allTimeRevenue>0)?data.stats.allTimeRevenue:(data.stats?.revenue||0);document.dispatchEvent(new CustomEvent('verdefy:summary',{detail:{revenue:allTime,allTimeRevenue:data.stats?.allTimeRevenue,periodRevenue:data.stats?.revenue}}));const s=data.stats,profitTone=s.profit===null?'':s.profit>=0?'positive':'negative';$('scope').textContent=[$('business').selectedOptions[0]?.textContent,$('account').selectedOptions[0]?.textContent,productPicker.label()].join(' · ');$('funnel-scope').textContent=campaignPicker.label();
     renderDashboard(data);
     $('funnel').innerHTML=renderFunnel([s.clicks,s.views,s.checkouts,s.pix,s.paid],number,percent);
     if(view!=='explorer')document.dispatchEvent(new Event('verdefy:boot-ready'));
