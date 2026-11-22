@@ -178,7 +178,7 @@ export default {
         });
       }
       if (url.pathname === '/meta' && request.method === 'GET' ||
-          /^\/meta\/(?:start|callback|disconnect|select-account|select-pixel|test-pixel|pause-pixel|campaign-update)$/.test(url.pathname) && request.method === 'POST') {
+          /^\/meta\/(?:start|callback|disconnect|connect-token|select-account|select-pixel|test-pixel|pause-pixel|campaign-update)$/.test(url.pathname) && request.method === 'POST') {
         const payload = request.method === 'POST' ? await readJson(request, 4096).catch(() => null) : {};
         if (!payload) return message(400, 'Solicitação inválida.');
         return await metaOperation(url, env, request.method, request.headers.get('X-Verdefy-Session'), payload);

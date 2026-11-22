@@ -11,8 +11,9 @@ const json = (body, status = 200) => Response.json(body, { status, headers: { 'C
 const failure = (message, status) => json({ message }, status);
 const version = env => /^v\d+\.0$/.test(env.META_GRAPH_API_VERSION || '') ? env.META_GRAPH_API_VERSION : 'v27.0';
 const callback = env => env.PORTAL_ORIGIN + '/conta/meta/callback';
-const configured = env => id.test(env.META_APP_ID || '') && id.test(env.META_LOGIN_CONFIG_ID || '') &&
-  (env.META_APP ? env.META_APP_READY===true : Boolean(env.META_APP_SECRET)) && hashFormat.test(env.META_TOKEN_ENCRYPTION_KEY || '');
+const configured = env => hashFormat.test(env.META_TOKEN_ENCRYPTION_KEY || '');
+const oauthReady = env => id.test(env.META_APP_ID || '') && id.test(env.META_LOGIN_CONFIG_ID || '') &&
+  (env.META_APP ? env.META_APP_READY===true : Boolean(env.META_APP_SECRET));
 export async function resolveMetaApp(env){
  if(!env.META_APP||typeof env.META_APP_READY==='boolean')return env;
  try{
@@ -30,7 +31,12 @@ const invalidSession = () => failure('Reconecte sua conta Meta.', 409);
 const cleanName = value => String(value ?? '').slice(0, 160);
 
 async function encryptionKey(env, usage) {
-  const bytes = Uint8Array.from(env.META_TOKEN_ENCRYPTION_KEY.match(/../g), pair => parseInt(pair, 16));
+  let hex = env.META_TOKEN_ENCRYPTION_KEY;
+  if (!hashFormat.test(hex || '')) {
+    const digest = await crypto.subtle.digest('SHA-256', encode('verdefy-meta-token-key:' + env.CUSTOMER_OWNER));
+    hex = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+  }
+  const bytes = Uint8Array.from(hex.match(/../g), pair => parseInt(pair, 16));
   return crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, [usage]);
 }
 
@@ -122,6 +128,7 @@ async function exchange(env, code, transport) {
 
 async function start(env, session) {
   if (!hashFormat.test(session || '')) return failure('Sessão inválida.', 401);
+  if (!oauthReady(env)) return failure('Login com Facebook não configurado. Conecte seu perfil diretamente pelo Token de Acesso.', 400);
   const state = crypto.randomUUID().replaceAll('-', '') + crypto.randomUUID().replaceAll('-', '');
   await env.DB.batch([
     env.DB.prepare('DELETE FROM customer_meta_state WHERE expires_at<=? OR session=?').bind(Date.now(), session),
@@ -155,17 +162,51 @@ async function finish(env, session, data, transport) {
   return saved.meta.changes ? json({ ok: true }) : invalidSession();
 }
 
+async function connectToken(env, session, data, transport) {
+  if (!hashFormat.test(session || '')) return failure('Sessão inválida.', 401);
+  const token = typeof data.token === 'string' ? data.token.trim() : '';
+  if (!token || token.length < 20 || token.length > 4096)
+    return failure('Informe um token de acesso válido da Meta.', 400);
+
+  const testUrl = graphUrl(env, 'me/adaccounts');
+  testUrl.search = new URLSearchParams({ fields: 'id,name,currency', limit: '20' }).toString();
+  let response;
+  try {
+    response = await transport(testUrl, {
+      headers: { Authorization: 'Bearer ' + token },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch {
+    return failure('A Meta não pôde ser consultada. Verifique a conexão e tente novamente.', 503);
+  }
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok || !Array.isArray(body.data)) {
+    const errorMsg = body?.error?.message || 'Token inválido ou sem permissão ads_read na Meta.';
+    return failure('Falha ao validar token na Meta: ' + errorMsg, 400);
+  }
+
+  let firstAccount = body.data.length > 0 ? String(body.data[0].id).replace(/^act_/, '') : null;
+  const encrypted = await encrypt(env, token);
+  await env.DB.batch([
+    ...resetDestinations(env.DB),
+    env.DB.prepare('INSERT OR REPLACE INTO customer_meta_connection (id,revision,token_cipher,expires_at,account_id) VALUES (1,?,?,NULL,?)')
+      .bind(crypto.randomUUID(), encrypted, firstAccount),
+  ]);
+  return json({ ok: true, account: firstAccount, accounts: body.data.map(r => ({ id: String(r.id).replace(/^act_/, ''), name: cleanName(r.name), currency: cleanName(r.currency) })) });
+}
+
 async function overview(env, current, account, permitted) {
   const db = env.DB;
   const selected = current.account_id;
   const destinations = (await db.prepare('SELECT tracker_id,account_id,pixel_id,enabled FROM capi_destinations').all()).results;
-  if (!account) return json({ configured: true, connected: true, accounts: permitted, selected, destinations });
+  if (!account) return json({ configured: true, oauthConfigured: oauthReady(env), connected: true, accounts: permitted, selected, destinations });
   const eligible = permitted.find(row => row.id === account);
   if (!eligible) return failure('Conta não autorizada.', 403);
   const asset = 'act_' + account;
   const pixelsTask = pixels(current.graph, account);
   if (selected !== account)
-    return json({ configured: true, connected: true, accounts: permitted, selected, destinations, pixels: await pixelsTask });
+    return json({ configured: true, oauthConfigured: oauthReady(env), connected: true, accounts: permitted, selected, destinations, pixels: await pixelsTask });
   const campaignTask = list(current.graph, asset + '/campaigns', 'id,name,account_id,status,daily_budget,lifetime_budget');
   const insightsTask = list(current.graph, asset + '/insights', 'campaign_id,account_id,spend,impressions',
     { level: 'campaign', date_preset: 'last_7d' });
@@ -181,19 +222,20 @@ async function overview(env, current, account, permitted) {
       return { id: row.id, name: cleanName(row.name), status: cleanName(row.status),
         budget: field ? { field, value: Number(row[field]) } : null, metrics: metrics.get(row.id) ?? null };
     }) : [];
-  return json({ configured: true, connected: true, accounts: permitted, selected, destinations, canManage, campaigns: campaignRows,
+  return json({ configured: true, oauthConfigured: oauthReady(env), connected: true, accounts: permitted, selected, destinations, canManage, campaigns: campaignRows,
     pixels: availablePixels.status === 'fulfilled' ? availablePixels.value : [],
     readPending: [availablePixels, campaigns, insights].some(result => result.status === 'rejected') });
 }
 
 export async function metaOperation(url, env, method, session, input, transport = fetch) {
   env=await resolveMetaApp(env);
-  if (!configured(env)) return method === 'GET' ? json({ configured: false }) : failure('Conexão Meta em configuração.', 503);
+  if (!configured(env)) return method === 'GET' ? json({ configured: false, oauthConfigured: false }) : failure('Conexão Meta em configuração.', 503);
   await initialize(env.DB);
   try {
     if (method === 'POST') {
       if (url.pathname === '/meta/start') return await start(env, session);
       if (url.pathname === '/meta/callback') return await finish(env, session, input, transport);
+      if (url.pathname === '/meta/connect-token') return await connectToken(env, session, input, transport);
       if (url.pathname === '/meta/disconnect') {
         await env.DB.batch([...resetDestinations(env.DB), env.DB.prepare('DELETE FROM customer_meta_connection'),
           env.DB.prepare('DELETE FROM customer_meta_state')]);
@@ -201,7 +243,7 @@ export async function metaOperation(url, env, method, session, input, transport 
       }
     }
     const current = await connection(env, transport);
-    if (!current) return method === 'GET' ? json({ configured: true, connected: false }) : invalidSession();
+    if (!current) return method === 'GET' ? json({ configured: true, oauthConfigured: oauthReady(env), connected: false }) : invalidSession();
     const permitted = await accounts(current.graph);
     if (method === 'GET') return await overview(env, current, url.searchParams.get('account') || current.account_id, permitted);
     if (!permitted.some(row => row.id === input.account)) return failure('Conta não autorizada.', 403);

@@ -349,3 +349,48 @@ test('Asaas webhook verifies the store token and canonical Pix before recording 
   assert.equal((await (await internal('/sales?store=' + store)).json()).paid, 0);
   assert.equal(calls, 4);
 });
+
+test('customer Meta connects directly via access token without Meta app and loads ad accounts', async () => {
+  const env = {
+    DB: database(), PORTAL_ORIGIN: 'https://customer.example.invalid', CUSTOMER_OWNER: crypto.randomUUID(),
+    META_TOKEN_ENCRYPTION_KEY: 'cd'.repeat(32), META_CAMPAIGN_WRITES: 'true',
+  };
+  const token = 'mock-direct-user-token-12345';
+  const graph = async (url, options) => {
+    assert.equal(url.origin, 'https://graph.facebook.com');
+    const path = url.pathname.replace(/^\/v\d+\.0\//, '');
+    assert.equal(options.headers.Authorization, 'Bearer ' + token);
+    if (path === 'me/adaccounts') return Response.json({ data: [{ id: 'act_777888', name: 'Conta Token Direto', currency: 'BRL' }] });
+    if (path === 'act_777888') return Response.json({ id: 'act_777888', currency: 'BRL' });
+    if (path === 'act_777888/adspixels') return Response.json({ data: [{ id: '888999', name: 'Pixel Token' }] });
+    if (path === 'act_777888/campaigns') return Response.json({ data: [{ id: '999000', account_id: '777888', name: 'Campanha Token', status: 'ACTIVE' }] });
+    if (path === 'act_777888/insights') return Response.json({ data: [{ campaign_id: '999000', account_id: '777888', spend: '45.00', impressions: '500' }] });
+    assert.fail('unexpected Meta path: ' + path);
+  };
+  const session = '04'.repeat(32);
+  const op = (path, data) => metaOperation(new URL('https://installation.internal' + path), env, data ? 'POST' : 'GET', session, data || {}, graph);
+
+  const initial = await (await op('/meta')).json();
+  assert.equal(initial.configured, true);
+  assert.equal(initial.connected, false);
+
+  const bad = await op('/meta/connect-token', { token: 'short' });
+  assert.equal(bad.status, 400);
+
+  const res = await op('/meta/connect-token', { token });
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.ok, true);
+  assert.equal(data.account, '777888');
+
+  const overview = await (await op('/meta?account=777888')).json();
+  assert.equal(overview.connected, true);
+  assert.equal(overview.accounts[0].name, 'Conta Token Direto');
+  assert.equal(overview.campaigns[0].name, 'Campanha Token');
+  assert.equal(overview.campaigns[0].metrics.spend, 45.00);
+
+  const disc = await op('/meta/disconnect', {});
+  assert.equal(disc.status, 200);
+  const after = await (await op('/meta')).json();
+  assert.equal(after.connected, false);
+});

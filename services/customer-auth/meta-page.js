@@ -1,6 +1,6 @@
 import { installationRequest } from './installations.js';
 
-const actions = new Set(['start', 'disconnect', 'select-account', 'select-pixel', 'test-pixel', 'pause-pixel', 'campaign-update']);
+const actions = new Set(['start', 'disconnect', 'connect-token', 'select-account', 'select-pixel', 'test-pixel', 'pause-pixel', 'campaign-update']);
 const statusName = { ACTIVE: 'Ativa', PAUSED: 'Pausada' };
 
 export async function metaPage(env, user, url, form, token, page, escape) {
@@ -24,6 +24,7 @@ export async function metaPage(env, user, url, form, token, page, escape) {
       status: form.get('status'), field: form.get('field'), value: form.get('value'),
       expected: form.get('expected'), operationId: form.get('operationId'),
       activate: form.get('activate') === '1',
+      token: form.get('token'),
     };
     const result = await installationRequest(env, user, '/meta/' + action, payload, sessionHash);
     if (!result) return redirect('/conta/meta');
@@ -31,6 +32,7 @@ export async function metaPage(env, user, url, form, token, page, escape) {
     if (!result.ok && callback) return redirect('/conta/meta?status=falha');
     if (!result.ok) return page(heading, '<p role="alert">' + escape(data.message) + '</p>', result.status);
     if (action === 'start') return redirect(data.redirect);
+    if (action === 'connect-token') return redirect('/conta/meta?status=conectado');
     if (callback) return redirect('/conta?view=settings');
     if (action === 'test-pixel') return redirect('/conta/meta?status=pixel-verificado');
     return redirect('/conta/meta');
@@ -41,6 +43,7 @@ export async function metaPage(env, user, url, form, token, page, escape) {
   const data = await result.json();
   if (!result.ok && result.status !== 409) return page(heading, '<p role="alert">' + escape(data.message) + '</p>', result.status);
   const oauthStatus = { cancelado: 'Autorização cancelada.', falha: 'Conexão indisponível. Inicie uma nova autorização.',
+    conectado: 'Perfil do Facebook conectado com sucesso via token!',
     'pixel-verificado': 'A Meta confirmou acesso ao Pixel para consulta. Nenhum evento foi enviado.' };
   const key = url.searchParams.get('status');
   const notice = Object.hasOwn(oauthStatus, key) ? oauthStatus[key] : '';
@@ -49,7 +52,23 @@ export async function metaPage(env, user, url, form, token, page, escape) {
   if (result.status === 409) return page(heading, '<p>Permissão expirada ou revogada na Meta.</p>' + connect + disconnect);
   const message = notice ? '<p role="status">' + notice + '</p>' : '';
   if (!data.configured) return page(heading, '<p>A conexão Meta da sua instalação ainda precisa ser configurada.</p>');
-  if (!data.connected) return page(heading, message + '<p>Autorize o Verdefy a consultar suas contas de anúncios.</p>' + connect);
+  if (!data.connected) {
+    const tokenForm = '<div class="meta-token-card">' +
+      '<p>Conecte seus anúncios via <strong>Token de Acesso</strong> direto da Meta (sem necessidade de aplicativo aprovado):</p>' +
+      '<ol style="line-height:1.6;margin:14px 0 16px 20px;">' +
+      '<li>Abra o <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener noreferrer"><strong>Gerador de Token (Graph API Explorer)</strong></a> da Meta ou as <a href="https://business.facebook.com/settings/system-users" target="_blank" rel="noopener noreferrer"><strong>Configurações do Negócio (Usuários do Sistema)</strong></a>.</li>' +
+      '<li>Selecione suas contas e marque as permissões <code>ads_read</code> e <code>read_insights</code> (e <code>ads_management</code> se desejar alterar status/orçamento).</li>' +
+      '<li>Gere e copie o código do <strong>Token de Acesso</strong> (começa com <code>EAAB...</code>).</li>' +
+      '<li>Cole o código abaixo e clique em <strong>Conectar Perfil</strong>:</li>' +
+      '</ol>' +
+      formStart +
+      '<label>Token de Acesso da Meta<textarea name="token" rows="3" placeholder="Cole aqui seu Token de Acesso da Meta..." required style="width:100%;font-family:monospace;font-size:13px;padding:8px;"></textarea></label>' +
+      button('connect-token', 'Conectar Perfil com Token') +
+      '</form>' +
+      (data.oauthConfigured ? '<details style="margin-top:20px;"><summary style="cursor:pointer;color:#8ceac5;">Ou conectar com login do Facebook (Requer app Meta aprovado)</summary><div style="margin-top:10px;">' + connect + '</div></details>' : '') +
+      '</div>';
+    return page(heading, message + tokenForm);
+  }
 
   const option = (value, name, selected) => '<option value="' + escape(value) + '"' + (selected ? ' selected' : '') + '>' + escape(name) + '</option>';
   const accountForm = data.accounts.length ? formStart + '<label>Conta de anúncios<select name="account">' +
@@ -85,6 +104,12 @@ export async function metaPage(env, user, url, form, token, page, escape) {
   }).join('');
   const table = rows ? '<h2>Campanhas · últimos 7 dias</h2><div class="table-wrap"><table><thead><tr><th>Campanha</th><th>Status</th><th>Gasto (' +
     escape(currency) + ')</th><th>Impressões</th><th>Ações</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '';
+  const updateToken = '<details style="margin-top:20px;"><summary style="cursor:pointer;color:#8ceac5;">Atualizar Token de Acesso da Meta</summary><div style="margin-top:12px;">' +
+    '<p>Se o seu token expirou ou se deseja conectar outro perfil:</p>' +
+    formStart +
+    '<label>Novo Token de Acesso<textarea name="token" rows="3" placeholder="Cole aqui o novo token..." required style="width:100%;font-family:monospace;font-size:13px;padding:8px;"></textarea></label>' +
+    button('connect-token', 'Atualizar Token') +
+    '</form></div></details>';
   return page('Meta Ads', message + accountForm + (data.readPending ? '<p role="status">Algumas consultas Meta estão pendentes. Tente atualizar.</p>' : '') +
-    table + (pixelForm || destinations ? '<h2>Pixel da loja</h2>' + destinations + pixelForm : '') + connect + disconnect);
+    table + (pixelForm || destinations ? '<h2>Pixel da loja</h2>' + destinations + pixelForm : '') + updateToken + disconnect);
 }
