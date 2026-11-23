@@ -4,8 +4,9 @@
   let done=false;
   // Túnel de estrelas em vórtice desenhado em canvas; para sozinho quando a abertura termina.
   const canvas=loader.querySelector('.boot-warp');
-  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if(canvas&&canvas.getContext&&!reduced){
+  // A pedido do proprietário a abertura anima sempre; com "reduzir movimento" o túnel fica mais calmo.
+  const calm=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0.55:1;
+  if(canvas&&canvas.getContext){
     const ctx=canvas.getContext('2d'),light=root.dataset.theme==='light';
     let w=0,h=0,stars=[];const start=performance.now();
     const spawn=(s,far)=>{s.x=(Math.random()*2-1)*w;s.y=(Math.random()*2-1)*h;s.z=far?w:Math.random()*w;s.pz=s.z;s.hue=148+Math.random()*28;return s;};
@@ -13,7 +14,7 @@
     resize();window.addEventListener('resize',resize);
     const frame=now=>{
       if(done||!loader.isConnected){window.removeEventListener('resize',resize);return;}
-      const t=(now-start)/1000,cx=w/2,cy=h/2,f=w*0.55,speed=w*(0.006+Math.min(t,4)*0.004)*(1+0.35*Math.sin(t*1.7)),twist=t*0.35;
+      const t=(now-start)/1000,cx=w/2,cy=h/2,f=w*0.55,speed=w*(0.006+Math.min(t,4)*0.004)*(1+0.35*Math.sin(t*1.7))*calm,twist=t*0.35*calm;
       ctx.fillStyle=light?'rgba(228,243,234,0.32)':'rgba(1,6,4,0.30)';ctx.fillRect(0,0,w,h);
       const c=Math.cos(twist),s=Math.sin(twist);
       for(const st of stars){
