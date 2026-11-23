@@ -482,3 +482,8 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Publicado a 100%: `verdefy-customer-5ed9b15944c04e3084d573b6d7226751` `a9bbd9f6-1a83-4ceb-8606-d88537ee1ef7` (cron por minuto preservado), `verdefy-customer-shared` `70131cd8-4dba-47d6-8dcc-96711d7491a4` e `verdefy-provisioner` `c298b429-2e52-474f-8cd2-1601e38e6ab7` (runtime de novas instalações recompilado). `verdefy-auth` não mudou.
 - 31 testes do portal (incluindo Resumo com 14 contas → uma leitura de Insights e uma de campanhas), 4 de integração e os quatro dry-runs passaram. Sem sessão: login 200, /conta 303, API 401.
 - Não verificado com sessão real de cliente no portal (sem login disponível nesta execução). No painel oficial, o funil autenticado mostrou 152/138/19/22/9 em 22/11.
+
+## Harmonia visual e tabela de Campanhas compacta — 22/11/2026
+- Painel oficial: camada `dist/harmony.css` + `dist/harmony.js` (commits `7fa78e6` e `4fc8244`). Um verde de destaque, contraste mais confortável no tema escuro, só linhas horizontais suaves, zeros e traços apagados, botões em lote neutros sem seleção. Sem seta após o nome da campanha, orçamento em uma linha com o lápis à esquerda (coluna padrão de 175px) e sem a frase de consulta/câmbio acima da tabela (mensagens de erro continuam aparecendo). Somente aparência.
+- Prévias B (cinza com degradê) e C (preto com degradê verde) foram recusadas pelo proprietário; a versão A foi a escolhida.
+- 127 testes + 1 skip e check passaram. Produção autenticada conferida em Campanhas (Conta Escova 1): linha de ~69px, orçamento cabe na célula. O portal de clientes ainda usa o visual anterior.
