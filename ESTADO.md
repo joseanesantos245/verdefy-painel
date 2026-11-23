@@ -470,3 +470,9 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
     - `verdefy-customer-5ed9b15944c04e3084d573b6d7226751`: versão `cdb02594-ca7c-4def-9cf1-20389e7a2ef4`.
     - `verdefy-customer-shared`: versão `6a7cec9f-9410-4ffc-9f11-a64dec42bd2c`.
     - `verdefy-auth` (`https://verdefy-auth.loja-oficial.workers.dev`): versão `028d966a-d3ab-4559-a1ac-9178d1c23d10`.
+
+## Funil e gasto sumindo com várias contas Meta — 22/11/2026
+- Causa confirmada em produção: `/api/dashboard` retornava `meta.available=false` com "Too many subrequests by single Worker invocation". O Resumo consultava Insights e campanhas conta a conta (token, cache, Graph e gravação por conta); com 14 contas o limite de subrequests do Worker estourava, e Cliques, Vis. Página, ICs, gasto, lucro e ROI ficavam "—".
+- Correção: `services/meta/src/batch-read.js` lê todas as contas numa única requisição Graph Batch (até 50 por requisição), com paginação por conta, campos mínimos quando a Meta recusa os estendidos e falha explícita se qualquer conta falhar (sem zero inventado). `insights`, `campaigns` e `hourly` aceitam `accounts=`/`ranges=` e o painel faz uma leitura de cada tipo por Resumo. Cache de 60 s preservado.
+- Testes: `tests/meta-batch.test.js` (14 contas → 1 Graph, paginação, fallback, erro, divisão em 50, Resumo com funil preenchido). 127 centrais + 1 skip, 9 de integração e check passaram.
+- Pendente/observação: `pixels?account=` em Integrações continua por conta. O portal de clientes (`customer-source`) tem a mesma estrutura por conta e pode precisar da mesma correção.
