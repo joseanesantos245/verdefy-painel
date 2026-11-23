@@ -43,3 +43,7 @@ html[data-theme=black] :is(.explorer-data,.table-wrap table) tbody tr:has(input[
 html[data-theme=black] :is(.explorer-data,.table-wrap table) tbody tr:has(input[data-bulk-id]:checked):hover>td{background:#28e2a43d}
 :is(.explorer-data,.table-wrap table) tbody tr:has(input[data-bulk-id]:checked)>td:first-child{box-shadow:inset 3px 0 0 #28e2a4}
 html[data-theme=light] :is(.explorer-data,.table-wrap table) tbody tr:has(input[data-bulk-id]:checked)>td{background:#c6efd9}
+/* TESTE negrito (pedido do proprietário): tabelas de contas/campanhas/conjuntos/anúncios com fonte mais grossa. Remover este bloco para voltar. */
+:is(.explorer-data,.table-wrap table) :is(td,td *):not(svg,path){font-weight:600}
+:is(.explorer-data,.table-wrap table) :is(th,th *):not(svg,path){font-weight:700}
+:is(.explorer-data,.table-wrap table) :is(.explorer-name,td strong){font-weight:700}
