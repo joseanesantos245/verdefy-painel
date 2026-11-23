@@ -16,3 +16,20 @@ html[data-theme] .bulk-toolbar .bulk-count{margin-right:auto;background:transpar
 html[data-theme] .bulk-toolbar .bulk-count:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
 html[data-theme] .bulk-toolbar .bulk-count[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 16%,transparent);border-color:var(--accent);color:var(--accent)}
 html[data-theme] .bulk-toolbar .bulk-count:disabled{cursor:default;border-color:transparent;color:var(--subtle);opacity:1;padding-left:0}
+/* Selo do Funil clicável e lista das campanhas selecionadas */
+html[data-theme] :has(> #funnel-scope){position:relative}
+html[data-theme] button#funnel-scope.pill{font-family:inherit;line-height:1.2;cursor:default}
+html[data-theme] button#funnel-scope.pill:not(:disabled){cursor:pointer}
+html[data-theme] button#funnel-scope.pill:not(:disabled)::after{content:' ▾';font-size:11px}
+html[data-theme] button#funnel-scope.pill:not(:disabled):hover,html[data-theme] button#funnel-scope.pill[aria-expanded=true]{background:color-mix(in srgb,var(--accent) 26%,transparent)}
+html[data-theme] button#funnel-scope.pill:disabled{opacity:1;color:var(--accent)}
+html[data-theme] .funnel-scope-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:40;width:min(360px,86vw);max-height:340px;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;background:var(--surface,#171a19);border:1px solid var(--edge,#383d3b);box-shadow:0 18px 40px #00000066;color:var(--ink)}
+html[data-theme] .funnel-scope-menu[hidden]{display:none}
+html[data-theme] .funnel-scope-menu>strong{font-size:13px}
+html[data-theme] .funnel-scope-list{overflow:auto;display:flex;flex-direction:column;gap:2px}
+html[data-theme] .funnel-scope-list label{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;font-size:12.5px;cursor:pointer;margin:0;color:var(--ink)}
+html[data-theme] .funnel-scope-list label:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+html[data-theme] .funnel-scope-list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-theme] .funnel-scope-list input{accent-color:var(--accent);margin:0;flex:none}
+html[data-theme] .funnel-scope-actions{display:flex;gap:8px;justify-content:flex-end}
+html[data-theme] .funnel-scope-actions button{font-size:12px;padding:7px 12px}
