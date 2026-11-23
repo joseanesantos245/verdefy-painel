@@ -1,4 +1,4 @@
-import {configureMetricTable,openColumnEditor} from './column-editor.js?v=harmony8';
+import {configureMetricTable,openColumnEditor} from './column-editor.js?v=harmony9';
 import {matchesStatus,statusLabels} from './modules/column-metrics.js';
 import {selectedColumns} from './modules/column-preferences.js';
 import {readNavigation,saveNavigation} from './modules/navigation-state.js';
