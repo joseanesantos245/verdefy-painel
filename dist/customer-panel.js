@@ -1,5 +1,5 @@
 import './app.js?v=customer-panel2';
-import './dashboard-layout.js?v=stable-boot1';
+import './dashboard-layout.js?v=harmony9';
 const panel=document.querySelector('[data-integration-panel="ads"]');
 if(panel){
  const article=document.createElement('article');article.className='panel';

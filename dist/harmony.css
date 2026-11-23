@@ -38,3 +38,6 @@ html[data-theme=black] :is(.explorer-data,.table-wrap table) tbody tr:nth-child(
 html[data-theme=black] :is(.explorer-data,.table-wrap table) tbody tr:hover>td{background:#28e2a40f}
 html[data-theme=light] :is(.explorer-data,.table-wrap table) tbody tr:nth-child(even)>td{background:#f3f6f4}
 html[data-theme=light] :is(.explorer-data,.table-wrap table) tbody tr:hover>td{background:#e8f3ec}
+/* Campanhas marcadas ficam com o mesmo tom do hover */
+html[data-theme=black] :is(.explorer-data,.table-wrap table) tbody tr:has(input[data-bulk-id]:checked)>td{background:#28e2a40f}
+html[data-theme=light] :is(.explorer-data,.table-wrap table) tbody tr:has(input[data-bulk-id]:checked)>td{background:#e8f3ec}
