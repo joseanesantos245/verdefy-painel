@@ -49,7 +49,7 @@ async function handleRequest(request,env){
   const url=new URL(request.url);
   const canonical=env.CANONICAL_ORIGIN||'https://verdefy-painel.pages.dev';
   if(url.hostname==='gestao-antiga.example.com'&&!url.pathname.startsWith('/api/'))return Response.redirect(canonical+url.pathname+url.search,302);
-  if(['/manifest.webmanifest','/sw.js','/offline.html','/icons/app-192.png','/icons/app-512.png'].includes(url.pathname)&&request.method==='GET')return env.ASSETS.fetch(request);
+  if(['/manifest.webmanifest','/sw.js','/offline.html','/icons/app-192.png','/icons/app-512.png','/favicon.ico','/icons/favicon.svg'].includes(url.pathname)&&request.method==='GET')return env.ASSETS.fetch(request);
   // All assets and APIs require a cryptographically valid Access token.
   if(!(env.ADMIN_PASSWORD&&env.SESSION_SIGNING_KEY)&&!await verifyAccess(request,env)){if(url.pathname.startsWith('/api/'))return response({message:'Entre com a conta autorizada na Cloudflare.'},401);if(url.origin!==canonical)return Response.redirect(canonical,302);return new Response('NÃ£o foi possÃ­vel validar a sessÃ£o Cloudflare. Saia em /cdn-cgi/access/logout e entre novamente com a conta administrativa.',{status:401,headers:{'Content-Type':'text/plain;charset=utf-8','Cache-Control':'no-store'}});}
   const gate=await loginGate(request,env);if(gate)return gate;
