@@ -11,3 +11,8 @@ html[data-theme] .explorer-data tr.row-idle td:not(:has(.explorer-name,.explorer
 html[data-theme] .explorer-data tr.row-idle :is(.explorer-name,td strong){opacity:.8}
 /* Campanha selecionada no Funil do Resumo em destaque */
 html[data-theme] #funnel-scope.pill{background:color-mix(in srgb,var(--accent) 16%,transparent);border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);color:var(--accent);font-size:12.5px;font-weight:700;padding:6px 14px;border-radius:999px;max-width:min(60%,420px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 8%,transparent)}
+/* Contador de selecionadas: clique filtra só as campanhas marcadas */
+html[data-theme] .bulk-toolbar .bulk-count{margin-right:auto;background:transparent;border:1px solid var(--edge,#383d3b);color:var(--ink);font-size:13px;font-weight:700;padding:6px 14px;border-radius:999px;cursor:pointer;box-shadow:none}
+html[data-theme] .bulk-toolbar .bulk-count:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+html[data-theme] .bulk-toolbar .bulk-count[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 16%,transparent);border-color:var(--accent);color:var(--accent)}
+html[data-theme] .bulk-toolbar .bulk-count:disabled{cursor:default;border-color:transparent;color:var(--subtle);opacity:1;padding-left:0}
