@@ -43,7 +43,22 @@ html[data-theme=black] :is(.explorer-data,.table-wrap table) tbody tr:has(input[
 html[data-theme=black] :is(.explorer-data,.table-wrap table) tbody tr:has(input[data-bulk-id]:checked):hover>td{background:#28e2a43d}
 :is(.explorer-data,.table-wrap table) tbody tr:has(input[data-bulk-id]:checked)>td:first-child{box-shadow:inset 3px 0 0 #28e2a4}
 html[data-theme=light] :is(.explorer-data,.table-wrap table) tbody tr:has(input[data-bulk-id]:checked)>td{background:#c6efd9}
-/* TESTE negrito (pedido do proprietário): tabelas de contas/campanhas/conjuntos/anúncios com fonte mais grossa. Remover este bloco para voltar. */
+/* Negrito nas tabelas de contas/campanhas/conjuntos/anúncios (aprovado pelo proprietário). */
 :is(.explorer-data,.table-wrap table) :is(td,td *):not(svg,path){font-weight:600}
 :is(.explorer-data,.table-wrap table) :is(th,th *):not(svg,path){font-weight:700}
 :is(.explorer-data,.table-wrap table) :is(.explorer-name,td strong){font-weight:700}
+/* Tabela mais limpa: setas só na coluna ordenada (ou ao passar o mouse), linhas mais baixas, números alinhados */
+th .table-sort:not(.is-sorted) .sort-arrow{opacity:0;transition:opacity .15s}
+th:hover .table-sort:not(.is-sorted) .sort-arrow,th .table-sort:focus-visible .sort-arrow{opacity:.55}
+html[data-theme] .explorer-data td{padding-top:7px;padding-bottom:7px;font-variant-numeric:tabular-nums}
+html[data-theme] .explorer-data th{padding-top:11px;padding-bottom:11px}
+:is(.explorer-data,.table-wrap table) td{font-variant-numeric:tabular-nums}
+/* Cabeçalho e totais fixos: a tabela rola por dentro e o cabeçalho/total ficam sempre visíveis */
+#explorer-table,#campaign-list .table-wrap{max-height:calc(100vh - 150px);overflow:auto}
+:is(#explorer-table,#campaign-list .table-wrap) thead th{position:sticky;top:0;z-index:3}
+:is(#explorer-table,#campaign-list .table-wrap) tfoot tr.totals-row td{position:sticky;bottom:0;z-index:2;padding-top:10px;padding-bottom:10px;white-space:nowrap}
+tr.totals-row td small{display:inline!important;margin:0 0 0 8px!important}
+html[data-theme=black] tr.totals-row td{background:#17302a!important;color:#eff8f3;border-top:2px solid #28e2a4!important;font-weight:700}
+html[data-theme=light] tr.totals-row td{background:#dff2e7!important;color:#14392a;border-top:2px solid #087f53!important;font-weight:700}
+tr.totals-row td.positive{color:var(--green,#2bd38b)!important}
+tr.totals-row td.negative{color:var(--red,#ff5b69)!important}
