@@ -1,4 +1,4 @@
-import './app.js?v=customer-panel2';
+import './app.js?v=harmony9';
 import './dashboard-layout.js?v=harmony9';
 const panel=document.querySelector('[data-integration-panel="ads"]');
 if(panel){

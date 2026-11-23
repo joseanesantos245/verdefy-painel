@@ -36,8 +36,9 @@ export async function panelDocument(request,env,user){
  const profile=user.user_metadata?.verdefy_profile||{};
  html=html.replace('<body>','<body data-customer-name="'+escape(profile.name)+'">')
    .replace(/<div class="owner">[\s\S]*?<\/div>/,'')
-   .replace('src="/app.js?v=dashboard-refresh1"','src="/app.js?v=customer-panel2"');
- html=html.replace('</body>','<script type="module" src="/customer-panel.js?v=3"></script></body>');
+   // O customer-panel.js já importa o app.js: remove a tag do index para ele rodar uma vez só, qualquer que seja a versão.
+   .replace(/<script type="module" src="\/app\.js\?v=[^"]*"><\/script>/,'');
+ html=html.replace('</body>','<script type="module" src="/customer-panel.js?v=4"></script></body>');
  return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
   'Referrer-Policy':'same-origin','X-Content-Type-Options':'nosniff',
   'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}});
