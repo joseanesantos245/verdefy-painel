@@ -1,4 +1,4 @@
-import {configureMetricTable,openColumnEditor} from './column-editor.js?v=campaign-drag1';
+import {configureMetricTable,openColumnEditor} from './column-editor.js?v=harmony2';
 import {matchesStatus,statusLabels} from './modules/column-metrics.js';
 import {selectedColumns} from './modules/column-preferences.js';
 import {readNavigation,saveNavigation} from './modules/navigation-state.js';
