@@ -1,5 +1,5 @@
 import {directStatus,withAdAction,actionMessage} from './modules/ad-action.js';
-import {configureMetricTable,openColumnEditor} from './column-editor.js?v=harmony3';
+import {configureMetricTable,openColumnEditor} from './column-editor.js?v=harmony8';
 export function renderCampaignTable(rows,catalog,{esc,money,number,percent,multiple}){
   const tone=n=>n==null?'':n<0?'negative':'positive';
   const cell=(v,cls='')=>'<td class="'+cls+'">'+v+'</td>';
