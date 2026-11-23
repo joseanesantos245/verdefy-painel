@@ -501,3 +501,4 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Resumo sem os horários "Vendas/Meta"; o texto só aparece para "Atualizando…", "Meta indisponível" ou "Atualização pendente".
 - Campanhas: linhas sem gasto no período esmaecidas (opacidade 0,6; nome 0,8); com gasto, cores normais. Nome da campanha em verde de destaque.
 - Oficial commit `c73099a`, conferido autenticado: ROI de hoje 1,98 (lucro R$ 156,10 / gasto R$ 159,00), 2 de 129 campanhas com gasto destacadas. Portal commit `61978cc`: instalação `d3822fa7`, compartilhado `c74a99b7`, provisionador `48fd7944`, auth `7281f1fd`, todos a 100%. 127+1 skip / 31 testes e checks passaram.
+- 22/11/2026: destaque movido para o selo da campanha no Funil do Resumo (`#funnel-scope`, pílula verde); nomes na tabela de Campanhas voltaram à cor original. Oficial `44e51e8` conferido; portal `ae68bc2`, auth `2b776949`.
