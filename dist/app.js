@@ -3,12 +3,12 @@ import {readNavigation,saveNavigation} from './modules/navigation-state.js';
 import {alignHourlySales} from './modules/hourly-profit.js';
 import './dashboard-layout.js?v=stable-boot1';
 import {renderDashboard,renderDashboardState,needsHourlyData} from './dashboard-editor.js?v=stable-boot1';
-import './explorer-ui.js?v=campaign-drag1';
+import './explorer-ui.js?v=harmony2';
 import {renderIntegrationAccounts} from './integration-ui.js?v=unified-sales1';
 import {renderFunnel} from './funnel.js?v=forest-tangerine1';
 import {MultiSelect} from './multiselect.js?v=search-1';
 import {applyPrivacy} from './privacy.js';
-import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.js?v=campaign-drag1';
+import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.js?v=harmony2';
 (()=>{
   'use strict';
   const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]),money=v=>v===null||v===undefined?'—':(v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),number=v=>v===null||v===undefined?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:1}),multiple=v=>v===null||v===undefined?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'×',percent=v=>v===null||v===undefined?'—':(v*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%',date=v=>new Date(v).toLocaleString('pt-BR');

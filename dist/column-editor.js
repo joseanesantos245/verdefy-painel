@@ -8,7 +8,7 @@ export function configureMetricTable(table,{scope,rows,baseIds,report={},onReord
  if(!table?.tHead||!table.tBodies[0]||table.tBodies[0].rows.length!==rows.length)return;
  const defs=definitions(scope),map=new Map(defs.map(d=>[d.id,d])),ids=[...(baseIds[0]==='__select'?['__select']:[]),...selectedColumns(scope)];
  const tr=table.tHead.rows[0],original=[...table.tBodies[0].rows].map(r=>new Map([...r.cells].map((c,i)=>[baseIds[i],c]))),values=rows.map(r=>metricValues(r,r.metricReport||report));
- tr.replaceChildren(...ids.map(id=>{const d=map.get(id),th=el('th',d?.label||'');th.dataset.columnId=id;th.dataset.preferredWidth=String(id==='name'?260:id==='__select'?48:id==='status'?100:d?.type==='date'?165:d?.type==='text'?180:125);th.title=d?.note||'';if(id==='__select'){const prior=table.querySelector('#bulk-all');if(prior)th.append(prior);}return th;}));
+ tr.replaceChildren(...ids.map(id=>{const d=map.get(id),th=el('th',d?.label||'');th.dataset.columnId=id;th.dataset.preferredWidth=String(id==='name'?260:id==='__select'?48:id==='status'?100:id==='budget'?175:d?.type==='date'?165:d?.type==='text'?180:125);th.title=d?.note||'';if(id==='__select'){const prior=table.querySelector('#bulk-all');if(prior)th.append(prior);}return th;}));
  // The select-all control belongs to the old header, so recreate it when needed.
  if(ids[0]==='__select'&&!tr.cells[0].firstChild){const input=el('input');input.type='checkbox';input.id='bulk-all';input.setAttribute('aria-label','Selecionar itens visíveis');input.checked=rows.length>0&&original.every(c=>c.get('__select')?.querySelector('input')?.checked);tr.cells[0].append(input);}
  for(const [index,row]of [...table.tBodies[0].rows].entries())row.replaceChildren(...ids.map(id=>{
