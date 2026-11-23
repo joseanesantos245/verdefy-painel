@@ -38,4 +38,5 @@ html[data-theme=light] .boot-status{color:#63796b}
 @keyframes boot-shine{0%{background-position:100% 0}100%{background-position:0 0}}
 @keyframes boot-rise{from{opacity:0;transform:translateY(12px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
 @keyframes boot-progress{from{transform:translateX(-110%)}to{transform:translateX(330%)}}
-@media(prefers-reduced-motion:reduce){.boot-loader,.boot-aurora,.boot-emblem,.boot-core,.boot-core:before,.boot-ring,.boot-tile:after,.boot-wordmark,.boot-status,.boot-track>span{animation:none!important;transition:none!important}.boot-warp{display:none}.boot-track>span{width:100%}.boot-wordmark{color:inherit;background:none}}
+/* A pedido do proprietário, a abertura anima sempre; com "reduzir movimento" ela fica apenas mais lenta. */
+@media(prefers-reduced-motion:reduce){.boot-aurora{animation-duration:18s}.boot-emblem{animation-duration:9s}.boot-core{animation-duration:7s}.boot-ring.r1{animation-duration:5s}.boot-ring.r2{animation-duration:7s}.boot-ring.r3{animation-duration:11s}}
