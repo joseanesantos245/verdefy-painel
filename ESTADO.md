@@ -495,3 +495,9 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 ## Cores originais restauradas — 22/11/2026
 - A pedido do proprietário, a paleta e as linhas da tabela voltaram ao tema anterior (canvas `#080a09`, verde `#087f53`, bordas verticais `#383d3b`). `harmony.js` (zeros apagados) removido. Mantidos só os ajustes de layout: linhas compactas, orçamento em uma linha com lápis à esquerda, sem seta no nome e sem a frase de consulta/câmbio.
 - Oficial commit `a5e28f5` (conferido autenticado em Campanhas). Portal commit `af7403b`, `verdefy-auth` `f8d4bc05-cc79-48e0-aebe-929b37a0ad94`. 127+1 skip / 31 testes e checks passaram.
+
+## ROI no padrão Utmify e ajustes de leitura — 22/11/2026
+- ROI = faturamento líquido (após taxas, imposto Meta e custos) ÷ gasto com anúncios = 1 + lucro/gasto, como na Utmify (acima de 1 = lucro). Antes: lucro ÷ (gasto + imposto). Verde a partir de 1, vermelho abaixo. ROAS/ROI sem "×". Testes de ROI atualizados.
+- Resumo sem os horários "Vendas/Meta"; o texto só aparece para "Atualizando…", "Meta indisponível" ou "Atualização pendente".
+- Campanhas: linhas sem gasto no período esmaecidas (opacidade 0,6; nome 0,8); com gasto, cores normais. Nome da campanha em verde de destaque.
+- Oficial commit `c73099a`, conferido autenticado: ROI de hoje 1,98 (lucro R$ 156,10 / gasto R$ 159,00), 2 de 129 campanhas com gasto destacadas. Portal commit `61978cc`: instalação `d3822fa7`, compartilhado `c74a99b7`, provisionador `48fd7944`, auth `7281f1fd`, todos a 100%. 127+1 skip / 31 testes e checks passaram.
