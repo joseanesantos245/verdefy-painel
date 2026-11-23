@@ -7,8 +7,9 @@ export async function exchangeQuote(send=fetch,now=Date.now()){
  const start=new Date(Date.parse(today+'T12:00:00Z')-10*86400000).toISOString().slice(0,10);
  const url=new URL('https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarPeriodo(dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)');
  url.search=new URLSearchParams({'@dataInicial':"'"+fmt(start)+"'",'@dataFinalCotacao':"'"+fmt(today)+"'",'$format':'json','$orderby':'dataHoraCotacao desc','$top':'1','$select':'cotacaoVenda,dataHoraCotacao'}).toString().replaceAll('+','%20');
- const r=await send(url,{signal:AbortSignal.timeout(10000),redirect:'manual'});
- if(!r.ok)throw Error('Cotacao BCB indisponivel.');
+ // Tenta duas vezes; se o BCB falhar, usa a última cotação válida de até 4 dias (marcada como stale).
+ let r=null;for(let attempt=0;attempt<2&&!r?.ok;attempt++){try{r=await send(url,{signal:AbortSignal.timeout(6000),redirect:'manual'});}catch{r=null;}}
+ if(!r?.ok){if(cached&&now-cached.fetchedAt<4*86400000)return {...cached,stale:true};throw Error('Cotacao BCB indisponivel.');}
  const row=(await r.json()).value?.[0],rate=Number(row?.cotacaoVenda);
  if(!Number.isFinite(rate)||rate<=0||!/^\d{4}-\d{2}-\d{2}/.test(row?.dataHoraCotacao||'')||row.dataHoraCotacao.slice(0,10)>today||row.dataHoraCotacao.slice(0,10)<start)throw Error('Cotacao BCB invalida.');
  return cached={day:today,rate,date:row.dataHoraCotacao.slice(0,10),timestamp:row.dataHoraCotacao,source:'BCB PTAX venda',fetchedAt:now,previousDay:row.dataHoraCotacao.slice(0,10)!==today};
