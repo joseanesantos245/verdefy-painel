@@ -2,12 +2,18 @@ import {metaReadCache} from './read-cache.js';
 import {readHourly} from './hourly.js';
 import {exploreMeta} from './explorer.js';
 import {campaignManagement} from './central-campaigns.js';
+import {batchItems,runBatch} from './batch-read.js';
 
 const json=(d,s=200)=>Response.json(d,{status:s,headers:{'Cache-Control':'no-store'}});
 export async function centralMeta(request,env,connection,oauth={}){
   if(request.method!=='GET'&&!(request.method==='POST'&&new URL(request.url).pathname.endsWith('/campaign-update')))return json({message:'Somente leitura.'},405);
 
   const url=new URL(request.url),kind=url.pathname.split('/').pop(),account=url.searchParams.get('account');
+  if(['insights','campaigns'].includes(kind)&&url.searchParams.has('accounts')||kind==='hourly'&&url.searchParams.has('ranges')){
+    const built=batchItems(kind,url);if(built.error)return json({message:built.error},400);
+    const {token}=await connection();if(!token)return json({message:'Conecte seu Facebook em Integrações para carregar BMs, contas e campanhas.'},503);
+    return metaReadCache(request,env,token,()=>runBatch(env,token,kind,built.items));
+  }
   if(kind==='hourly'){const c=await connection();return metaReadCache(request,env,c.token,()=>readHourly(url,env,async()=>c));}
   if(kind==='explorer')return exploreMeta(request,env,connection);
   if(['permissions','campaign-detail','campaign-update'].includes(kind))return campaignManagement(request,env,connection);
