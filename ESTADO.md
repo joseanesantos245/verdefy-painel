@@ -487,3 +487,7 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Painel oficial: camada `dist/harmony.css` + `dist/harmony.js` (commits `7fa78e6` e `4fc8244`). Um verde de destaque, contraste mais confortável no tema escuro, só linhas horizontais suaves, zeros e traços apagados, botões em lote neutros sem seleção. Sem seta após o nome da campanha, orçamento em uma linha com o lápis à esquerda (coluna padrão de 175px) e sem a frase de consulta/câmbio acima da tabela (mensagens de erro continuam aparecendo). Somente aparência.
 - Prévias B (cinza com degradê) e C (preto com degradê verde) foram recusadas pelo proprietário; a versão A foi a escolhida.
 - 127 testes + 1 skip e check passaram. Produção autenticada conferida em Campanhas (Conta Escova 1): linha de ~69px, orçamento cabe na célula. O portal de clientes ainda usa o visual anterior.
+
+## Harmonia visual no portal de clientes — 22/11/2026
+- Mesma camada do painel oficial levada ao portal (`analuiza214/verdefy-customer`, commit `3b74c28`); `verdefy-auth` `a946e3f3-fc1b-4d29-92fd-812d16ffbd84` a 100%.
+- 31 testes e quatro dry-runs passaram. Documento do portal confirmado localmente com `harmony.css`, `harmony.js` e `app.js?v=harmony2` sob CSP `script-src self`. Sem sessão: login 200, assets 303, API 401. Não conferido com sessão real de cliente.
