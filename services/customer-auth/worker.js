@@ -29,12 +29,12 @@ const forms = {
   '/redefinir-senha': [email + code + password(true), 'Salvar nova senha', '<a href="/recuperar-senha">Pedir outro código</a>'],
 };
 function render(title, content, status = 200, dashboard = false) {
-  if(dashboard)return new Response('<!doctype html><html lang="pt-BR" data-theme="black"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' | Verdefy</title>'+
+  if(dashboard)return new Response('<!doctype html><html lang="pt-BR" data-theme="black"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' | Verdefy</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">'+
     '<link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/dashboard-theme.css"><link rel="stylesheet" href="/modern.css"><link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="/customer-setup.css"><script src="/theme-preference.js"></script><script src="/assets/customer.js" defer></script></head><body class="sidebar-fixed">'+content+'</body></html>',
     {status,headers:{...headers,'Content-Type':'text/html; charset=utf-8',
       'Content-Security-Policy':"default-src 'none'; script-src 'self'; worker-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self'; font-src 'self'; style-src 'self'; form-action 'self' https://www.facebook.com; frame-ancestors 'none'; base-uri 'none'"}});
 
-  return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | Verdefy</title><style>
+  return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | Verdefy</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="/icons/favicon.svg"><style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at top right,#285445,#10241d 70%);color:#f4fff9;font:16px system-ui}main{background:#1b342b;border:1px solid #426459;border-radius:22px;padding:clamp(23px,6vw,42px);width:min(100%,440px);box-shadow:0 25px 70px #091c14a0}strong{color:#8ceac5}h1{font-size:clamp(25px,7vw,34px);margin:.5em 0}label{display:grid;gap:6px;margin:16px 0}input,select,button{width:100%;padding:12px;border-radius:8px;font:inherit}input,select{background:#10291f;border:1px solid #607e72;color:#fff}button{background:#81e6bc;color:#0c2a1e;font-weight:700;border:0;cursor:pointer}a{color:#a8f0d2}nav{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-top:22px;font-size:14px}p{line-height:1.45;color:#d1e8de}form+form{margin-top:12px}form+form button{background:#24483a;border:1px solid #668d7c;color:white}:focus-visible{outline:2px solid #adf3d7;outline-offset:3px}
 </style></head><body><main><strong>Verdefy</strong><h1>${title}</h1>${content}</main></body></html>`, {
     status, headers: {...headers, 'Content-Type': 'text/html; charset=utf-8'},
@@ -100,6 +100,7 @@ async function handle(request, env, transport, sessionState) {
   const path = url.pathname === '/' ? '/conta' : url.pathname;
   const asset = notificationAsset(path, request, env, headers);
   if (asset) return asset;
+  if (request.method === 'GET' && ['/favicon.ico','/icons/favicon.svg'].includes(path) && env.ASSETS) return env.ASSETS.fetch(request);
   if (path === '/assets/customer.js' && request.method === 'GET') return new Response(`
     document.addEventListener('click', async event => {
       const button = event.target.closest('[data-copy]');
