@@ -491,3 +491,7 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 ## Harmonia visual no portal de clientes — 22/11/2026
 - Mesma camada do painel oficial levada ao portal (`analuiza214/verdefy-customer`, commit `3b74c28`); `verdefy-auth` `a946e3f3-fc1b-4d29-92fd-812d16ffbd84` a 100%.
 - 31 testes e quatro dry-runs passaram. Documento do portal confirmado localmente com `harmony.css`, `harmony.js` e `app.js?v=harmony2` sob CSP `script-src self`. Sem sessão: login 200, assets 303, API 401. Não conferido com sessão real de cliente.
+
+## Cores originais restauradas — 22/11/2026
+- A pedido do proprietário, a paleta e as linhas da tabela voltaram ao tema anterior (canvas `#080a09`, verde `#087f53`, bordas verticais `#383d3b`). `harmony.js` (zeros apagados) removido. Mantidos só os ajustes de layout: linhas compactas, orçamento em uma linha com lápis à esquerda, sem seta no nome e sem a frase de consulta/câmbio.
+- Oficial commit `a5e28f5` (conferido autenticado em Campanhas). Portal commit `af7403b`, `verdefy-auth` `f8d4bc05-cc79-48e0-aebe-929b37a0ad94`. 127+1 skip / 31 testes e checks passaram.
