@@ -81,8 +81,9 @@ function session(result, path = '/conta') {
   if (!result.ok || !validToken(token) || !result.data.user?.email_confirmed_at)
     return page('/login', 'Confira o e-mail, a senha e a confirmação da conta.', 401);
   // Primeira abertura após entrar: abertura de pelo menos 3 s (cookie de uso único lido pelo boot.js).
-  return redirect(path, 'verdefy_welcome=1; Path=/; Max-Age=120; Secure; SameSite=Lax', cookie(accessCookie, token, 3600),
-    validRefresh(result.data.refresh_token)?cookie(refreshCookie,result.data.refresh_token,2592000):expired(refreshCookie));
+  return redirect(path, cookie(accessCookie, token, 3600),
+    validRefresh(result.data.refresh_token)?cookie(refreshCookie,result.data.refresh_token,2592000):expired(refreshCookie),
+    'verdefy_welcome=1; Path=/; Max-Age=120; Secure; SameSite=Lax');
 }
 async function formData(request) {
   const reader = request.body?.getReader();
