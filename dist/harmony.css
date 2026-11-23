@@ -38,6 +38,8 @@ html[data-theme=black] :is(.explorer-data,.table-wrap table) tbody tr:nth-child(
 html[data-theme=black] :is(.explorer-data,.table-wrap table) tbody tr:hover>td{background:#28e2a40f}
 html[data-theme=light] :is(.explorer-data,.table-wrap table) tbody tr:nth-child(even)>td{background:#f3f6f4}
 html[data-theme=light] :is(.explorer-data,.table-wrap table) tbody tr:hover>td{background:#e8f3ec}
-/* Campanhas marcadas ficam com o mesmo tom do hover */
-html[data-theme=black] :is(.explorer-data,.table-wrap table) tbody tr:has(input[data-bulk-id]:checked)>td{background:#28e2a40f}
-html[data-theme=light] :is(.explorer-data,.table-wrap table) tbody tr:has(input[data-bulk-id]:checked)>td{background:#e8f3ec}
+/* Campanhas marcadas: verde mais vivo que o hover e faixa na esquerda */
+html[data-theme=black] :is(.explorer-data,.table-wrap table) tbody tr:has(input[data-bulk-id]:checked)>td{background:#28e2a430}
+html[data-theme=black] :is(.explorer-data,.table-wrap table) tbody tr:has(input[data-bulk-id]:checked):hover>td{background:#28e2a43d}
+:is(.explorer-data,.table-wrap table) tbody tr:has(input[data-bulk-id]:checked)>td:first-child{box-shadow:inset 3px 0 0 #28e2a4}
+html[data-theme=light] :is(.explorer-data,.table-wrap table) tbody tr:has(input[data-bulk-id]:checked)>td{background:#c6efd9}
