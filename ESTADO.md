@@ -476,3 +476,9 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Correção: `services/meta/src/batch-read.js` lê todas as contas numa única requisição Graph Batch (até 50 por requisição), com paginação por conta, campos mínimos quando a Meta recusa os estendidos e falha explícita se qualquer conta falhar (sem zero inventado). `insights`, `campaigns` e `hourly` aceitam `accounts=`/`ranges=` e o painel faz uma leitura de cada tipo por Resumo. Cache de 60 s preservado.
 - Testes: `tests/meta-batch.test.js` (14 contas → 1 Graph, paginação, fallback, erro, divisão em 50, Resumo com funil preenchido). 127 centrais + 1 skip, 9 de integração e check passaram.
 - Pendente/observação: `pixels?account=` em Integrações continua por conta. O portal de clientes (`customer-source`) tem a mesma estrutura por conta e pode precisar da mesma correção.
+
+## Consulta Meta em lote também no portal de clientes — 22/11/2026
+- Mesma correção do painel oficial aplicada ao portal (`analuiza214/verdefy-customer`, commit `875fe56`): Insights, campanhas e lucro por hora de todas as contas do cliente numa única requisição Graph Batch (`services/meta/src/batch-read.js`).
+- Publicado a 100%: `verdefy-customer-5ed9b15944c04e3084d573b6d7226751` `a9bbd9f6-1a83-4ceb-8606-d88537ee1ef7` (cron por minuto preservado), `verdefy-customer-shared` `70131cd8-4dba-47d6-8dcc-96711d7491a4` e `verdefy-provisioner` `c298b429-2e52-474f-8cd2-1601e38e6ab7` (runtime de novas instalações recompilado). `verdefy-auth` não mudou.
+- 31 testes do portal (incluindo Resumo com 14 contas → uma leitura de Insights e uma de campanhas), 4 de integração e os quatro dry-runs passaram. Sem sessão: login 200, /conta 303, API 401.
+- Não verificado com sessão real de cliente no portal (sem login disponível nesta execução). No painel oficial, o funil autenticado mostrou 152/138/19/22/9 em 22/11.
