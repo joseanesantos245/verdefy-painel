@@ -1,29 +1,8 @@
-/* Harmonia visual: um verde só, contraste confortável e tabelas mais leves. Somente aparência. */
-:root[data-theme=black]{--canvas:#0b0f0d;--surface:#131917;--surface-top:#171e1b;--surface-inset:#0f1412;--edge:#26302c;--ink:#dfe8e3;--subtle:#93a39b;--accent:#3ccf91;--accent-solid:#0f8a5f;--green:#3ccf91;--red:#f27a87;--glow:#3ccf910a;--zero:#5f6e67;--row-line:#1f2824}
-:root[data-theme=light]{--zero:#9aaba1;--row-line:#e3ece6}
-
-/* Um único verde para ações e estados ativos */
-html[data-theme] :is(button.primary,#explorer-refresh,.explorer-toolbar button:not(.secondary):not(:disabled),.bulk-toolbar button:not(:disabled)){background:var(--accent-solid);border-color:var(--accent-solid);color:#fff}
-html[data-theme] .explorer-toggle[aria-checked=true]{background:var(--accent-solid)}
-html[data-theme=black] .explorer-toggle:not([aria-checked=true]){background:#3a4641}
-html[data-theme] .explorer-tabs button.selected{background:var(--accent-solid);border-color:var(--accent-solid);color:#fff}
-html[data-theme] .explorer-name{color:var(--ink);font-weight:600}
-html[data-theme] .explorer-name:hover{color:var(--accent);cursor:pointer}
+/* Ajustes de layout da tabela de Campanhas. Cores e linhas da tabela seguem o tema original. */
 html[data-theme] .explorer-name[data-explorer-account]::after,html[data-theme] .explorer-name[data-explorer-drill]::after{content:none}
+html[data-theme] .explorer-name:hover{cursor:pointer}
 html[data-theme] #explorer-message:empty{display:none}
-
-/* Botões em lote neutros enquanto nada está selecionado */
-html[data-theme] .bulk-toolbar button:disabled{background:transparent;border:1px solid var(--edge);color:var(--subtle);opacity:.65;cursor:not-allowed;box-shadow:none}
-
-/* Tabela: só linhas horizontais suaves, linhas mais compactas */
-html[data-theme] .explorer-data :is(td,th){border-right-color:transparent!important;border-left-color:transparent!important}
-html[data-theme] .explorer-data td{border-top:0;border-bottom:1px solid var(--row-line);padding-top:10px;padding-bottom:10px}
-html[data-theme] .explorer-data th{border-bottom:1px solid var(--edge)}
-html[data-theme] .explorer-data tbody tr:hover td{background:var(--glow)}
+html[data-theme] .explorer-data td{padding-top:10px;padding-bottom:10px}
 html[data-theme] .explorer-data td.budget-cell{white-space:nowrap}
-html[data-theme] .explorer-data td.budget-cell small{display:inline;margin:0 0 0 6px;color:var(--subtle)}
-html[data-theme] .explorer-data td.budget-cell .campaign-pencil{display:inline-flex;vertical-align:middle;margin:0 6px 0 0;padding:0;opacity:.7}
-html[data-theme] .explorer-data td.budget-cell .campaign-pencil:hover{opacity:1}
-
-/* Zeros e traços apagados para o que tem resultado se destacar */
-html[data-theme] .explorer-data td.is-empty{color:var(--zero)}
+html[data-theme] .explorer-data td.budget-cell small{display:inline;margin:0 0 0 6px}
+html[data-theme] .explorer-data td.budget-cell .campaign-pencil{display:inline-flex;vertical-align:middle;margin:0 6px 0 0;padding:0}
