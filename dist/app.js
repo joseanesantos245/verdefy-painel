@@ -3,7 +3,7 @@ import {readNavigation,saveNavigation} from './modules/navigation-state.js';
 import {alignHourlySales} from './modules/hourly-profit.js';
 import './dashboard-layout.js?v=stable-boot1';
 import {renderDashboard,renderDashboardState,needsHourlyData} from './dashboard-editor.js?v=harmony3';
-import './explorer-ui.js?v=harmony4';
+import './explorer-ui.js?v=harmony6';
 import {renderIntegrationAccounts} from './integration-ui.js?v=central4';
 import {renderFunnel} from './funnel.js?v=forest-tangerine1';
 import {MultiSelect} from './multiselect.js?v=search-1';
@@ -61,7 +61,7 @@ import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.
       }
       showFreshness();message(fastSales?'':e.message,!fastSales);
       if(fastSales)freshness.title=e.message;
-      if(view!=='explorer')document.dispatchEvent(new Event('verdefy:boot-ready'));
+      if(view!=='explorer'){document.dispatchEvent(new Event('verdefy:boot-ready'));document.dispatchEvent(new Event('verdefy:data-complete'));}
     }finally{if(seq===version){loading=false;$('refresh').disabled=false;$('apply-view').disabled=false;}}
   }
   function metric(label,value,note='',tone=''){return '<div class="metric"><label>'+esc(label)+'</label><strong class="'+tone+'">'+esc(value)+'</strong><small>'+esc(note)+'</small></div>';}
@@ -69,6 +69,7 @@ import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.
     renderDashboard(data);
     $('funnel').innerHTML=renderFunnel([s.clicks,s.views,s.checkouts,s.pix,s.paid],number,percent);
     if(view!=='explorer')document.dispatchEvent(new Event('verdefy:boot-ready'));
+    if(view!=='explorer'&&data.phase!=='sales')document.dispatchEvent(new Event('verdefy:data-complete'));
     if(data.phase==='sales'){renderOrders();renderCampaigns();showFreshness();return;}
     const warnings=[];if(data.meta.exchange)warnings.push('Valores em reais · US$ 1 = R$ '+data.meta.exchange.rate.toLocaleString('pt-BR',{minimumFractionDigits:4})+' · BCB PTAX venda de '+data.meta.exchange.date.split('-').reverse().join('/')+'. Cotação atual aplicada ao período selecionado.');if(data.meta.conversionMessage)warnings.push(data.meta.conversionMessage);if(data.meta.accounts?.length)warnings.push('Métricas Meta seguem o fuso de cada conta. Vendas recebidas seguem America/Fortaleza.');if(data.unattributed)warnings.push(data.unattributed+' pedido(s) sem campanha identificada no período. Filtros de campanha/conta/BM não incluem pedidos sem atribuição.');if(data.unmappedCampaigns&&(catalog.products||[]).length)warnings.push(data.unmappedCampaigns+' campanha(s) sem projeto vinculado: incluídas na visão geral, mas fora do gasto individual por produto. Vincule em Configurações.');if(catalog.businessWarning)warnings.push(catalog.businessWarning);if(catalog.productWarning)warnings.push(catalog.productWarning);if(productPicker.value()!=='all')warnings.push('Produtos filtram pedidos que contêm os itens selecionados; o valor do pedido inclui todos os seus itens. O gasto das campanhas é integral, sem rateio por item.');if((catalog.products||[]).some(p=>productPicker.value().split(',').includes(p.id)&&!p.projects.length))warnings.push('Produto selecionado sem loja conectada: seu catálogo está disponível, mas vendas e rastreio ainda não estão integrados.');$('warnings').textContent=warnings.join(' ');$('warnings').hidden=!data.meta.conversionMessage; $('refresh').title=warnings.join(' ');$('view-title').title=$('scope').textContent;
     renderOrders();renderCampaigns();renderSettings();
