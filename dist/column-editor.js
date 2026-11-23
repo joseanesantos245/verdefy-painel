@@ -2,6 +2,7 @@ import {definitions,defaultColumns,selectedColumns,storeColumns} from './modules
 import {metricValues,formatMetric} from './modules/column-metrics.js';
 import {attachCampaignScrollbar,attachColumnReorder} from './modules/campaign-table-interaction.js';
 import {attachTableSort} from './modules/table-sort.js';
+import {metricTotals} from './modules/column-totals.js';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
 const normal=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 export function configureMetricTable(table,{scope,rows,baseIds,report={},onReorder}){
@@ -13,11 +14,11 @@ export function configureMetricTable(table,{scope,rows,baseIds,report={},onReord
  if(ids[0]==='__select'&&!tr.cells[0].firstChild){const input=el('input');input.type='checkbox';input.id='bulk-all';input.setAttribute('aria-label','Selecionar itens visíveis');input.checked=rows.length>0&&original.every(c=>c.get('__select')?.querySelector('input')?.checked);tr.cells[0].append(input);}
  for(const [index,row]of [...table.tBodies[0].rows].entries())row.replaceChildren(...ids.map(id=>{
   if(['name','status','budget','__select','open','accountStatus'].includes(id)&&original[index].has(id))return original[index].get(id);
-  const d=map.get(id),value=values[index][id],td=el('td',formatMetric(id,value));td.dataset.columnId=id;td.title=value==null?(d?.note||'Dado indisponível.'):(d?.note||'');
-  if(['profit','margin'].includes(id)&&value!=null&&value!==0)td.className=value>0?'positive':'negative';if(['roas','roasMeta','roi'].includes(id)&&value!=null&&value!==1)td.className=value>1?'positive':'negative';return td;
+  return metricCell(map,id,values[index][id]);
  }));
  for(const [index,row]of [...table.tBodies[0].rows].entries())row.classList.toggle('row-idle',!(Number(values[index]?.spend)>0));
  for(const cell of table.tFoot?.querySelectorAll('[colspan]')||[])cell.colSpan=ids.length;
+ if(scope!=='accounts')addTotalsRow(table,ids,map,values,scope);
  const lookup=new Map(rows.map((r,i)=>[r,values[i]]));attachTableSort(table,{key:scope==='meta-report'?'campaign-report':'explorer-'+scope,rows,columns:ids.map(id=>['__select','open'].includes(id)?null:r=>lookup.get(r)[id])});
  if(scope!=='accounts'&&onReorder){
   attachCampaignScrollbar(table);
@@ -31,6 +32,23 @@ export function configureMetricTable(table,{scope,rows,baseIds,report={},onReord
    if(current)current.scrollLeft=position;
   });
  }
+}
+function metricCell(map,id,value,tag='td'){
+ const d=map.get(id),td=el(tag,formatMetric(id,value));td.dataset.columnId=id;
+ td.title=value==null?(d?.note||'Dado indisponível.'):d?.type==='date'?new Date(value).toLocaleString('pt-BR')+(d.note?' · '+d.note:''):(d?.note||'');
+ if(['profit','margin'].includes(id)&&value!=null&&value!==0)td.className=value>0?'positive':'negative';if(['roas','roasMeta','roi'].includes(id)&&value!=null&&value!==1)td.className=value>1?'positive':'negative';return td;
+}
+// Linha de totais fixa no rodapé: soma das linhas visíveis (filtro, busca ou "só selecionadas").
+function addTotalsRow(table,ids,map,values,scope){
+ table.querySelector('tr.totals-row')?.remove();if(!values.length)return;
+ const totals=metricTotals(values),noun=scope==='adsets'?'conjunto':scope==='ads'?'anúncio':'campanha',tr=el('tr',null,'totals-row');
+ tr.append(...ids.map(id=>{
+  if(id==='__select'||id==='status')return el('td','');
+  if(id==='name'){const td=el('td');td.append(el('strong','Total'),el('small',values.length+' '+noun+(values.length===1?'':'s')));td.dataset.columnId=id;return td;}
+  if(!(id in totals)){const td=el('td','—');td.dataset.columnId=id;td.title='Não somável entre linhas.';return td;}
+  const td=metricCell(map,id,totals[id]);td.title=(map.get(id)?.label||'')+' somado das linhas visíveis'+(['money','number'].includes(map.get(id)?.type)?'.':', recalculado a partir das somas.');return td;
+ }));
+ (table.tFoot||table.createTFoot()).prepend(tr);
 }
 export function openColumnEditor(scope,onSave){
  document.getElementById('column-editor')?.remove();const defs=definitions(scope),map=new Map(defs.map(c=>[c.id,c]));let draft=selectedColumns(scope).slice(),dragging=null;
