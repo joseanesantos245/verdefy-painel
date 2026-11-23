@@ -1,4 +1,4 @@
-import {renderDashboardState} from './dashboard-editor.js?v=harmony8';
+import {renderDashboardState} from './dashboard-editor.js?v=harmony9';
 const $=id=>document.getElementById(id);
 const header=document.querySelector('header');
 const title=document.createElement('div');title.className='dashboard-heading';title.textContent='Dashboard - Principal';header.prepend(title);

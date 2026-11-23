@@ -14,7 +14,7 @@ export function configureMetricTable(table,{scope,rows,baseIds,report={},onReord
  for(const [index,row]of [...table.tBodies[0].rows].entries())row.replaceChildren(...ids.map(id=>{
   if(['name','status','budget','__select','open','accountStatus'].includes(id)&&original[index].has(id))return original[index].get(id);
   const d=map.get(id),value=values[index][id],td=el('td',formatMetric(id,value));td.dataset.columnId=id;td.title=value==null?(d?.note||'Dado indisponível.'):(d?.note||'');
-  if(['profit','margin','roi'].includes(id)&&value!=null&&value!==0)td.className=value>0?'positive':'negative';if(['roas','roasMeta'].includes(id)&&value!=null&&value!==1)td.className=value>1?'positive':'negative';return td;
+  if(['profit','margin'].includes(id)&&value!=null&&value!==0)td.className=value>0?'positive':'negative';if(['roas','roasMeta','roi'].includes(id)&&value!=null&&value!==1)td.className=value>1?'positive':'negative';return td;
  }));
  for(const [index,row]of [...table.tBodies[0].rows].entries())row.classList.toggle('row-idle',!(Number(values[index]?.spend)>0));
  for(const cell of table.tFoot?.querySelectorAll('[colspan]')||[])cell.colSpan=ids.length;
