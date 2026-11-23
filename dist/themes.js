@@ -1,4 +1,4 @@
-import './dashboard-layout.js?v=stable-boot1';
+import './dashboard-layout.js?v=harmony9';
 function initThemes(){
  const box=document.querySelector('.account-box');if(!box)return;
  const wrap=document.createElement('div');wrap.className='theme-picker';
