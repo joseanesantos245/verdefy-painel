@@ -3,7 +3,7 @@ import {readNavigation,saveNavigation} from './modules/navigation-state.js';
 import {alignHourlySales} from './modules/hourly-profit.js';
 import './dashboard-layout.js?v=stable-boot1';
 import {renderDashboard,renderDashboardState,needsHourlyData} from './dashboard-editor.js?v=harmony3';
-import './explorer-ui.js?v=harmony3';
+import './explorer-ui.js?v=harmony4';
 import {renderIntegrationAccounts} from './integration-ui.js?v=central4';
 import {renderFunnel} from './funnel.js?v=forest-tangerine1';
 import {MultiSelect} from './multiselect.js?v=search-1';
