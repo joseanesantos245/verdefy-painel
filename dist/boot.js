@@ -2,8 +2,36 @@
   const root=document.documentElement,loader=document.getElementById('boot-loader');
   if(!loader||!root.classList.contains('app-booting'))return;
   let done=false;
+  // Túnel de estrelas em vórtice desenhado em canvas; para sozinho quando a abertura termina.
+  const canvas=loader.querySelector('.boot-warp');
+  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if(canvas&&canvas.getContext&&!reduced){
+    const ctx=canvas.getContext('2d'),light=root.dataset.theme==='light';
+    let w=0,h=0,stars=[];const start=performance.now();
+    const spawn=(s,far)=>{s.x=(Math.random()*2-1)*w;s.y=(Math.random()*2-1)*h;s.z=far?w:Math.random()*w;s.pz=s.z;s.hue=148+Math.random()*28;return s;};
+    const resize=()=>{const dpr=Math.min(2,window.devicePixelRatio||1);w=canvas.clientWidth||innerWidth;h=canvas.clientHeight||innerHeight;canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);stars=Array.from({length:Math.min(420,Math.round(w*h/2600))},()=>spawn({},false));};
+    resize();window.addEventListener('resize',resize);
+    const frame=now=>{
+      if(done||!loader.isConnected){window.removeEventListener('resize',resize);return;}
+      const t=(now-start)/1000,cx=w/2,cy=h/2,f=w*0.55,speed=w*(0.006+Math.min(t,4)*0.004)*(1+0.35*Math.sin(t*1.7)),twist=t*0.35;
+      ctx.fillStyle=light?'rgba(228,243,234,0.32)':'rgba(1,6,4,0.30)';ctx.fillRect(0,0,w,h);
+      const c=Math.cos(twist),s=Math.sin(twist);
+      for(const st of stars){
+        st.pz=st.z;st.z-=speed;
+        if(st.z<1){spawn(st,true);continue;}
+        const rx=st.x*c-st.y*s,ry=st.x*s+st.y*c;
+        const x=cx+rx/st.z*f,y=cy+ry/st.z*f,px=cx+rx/st.pz*f,py=cy+ry/st.pz*f;
+        if(x<-50||x>w+50||y<-50||y>h+50){spawn(st,true);continue;}
+        const depth=1-st.z/w;
+        ctx.strokeStyle='hsla('+st.hue+','+(light?'70%,32%,':'90%,'+(55+depth*25)+'%,')+(0.15+depth*0.85)+')';
+        ctx.lineWidth=0.4+depth*2.6;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(x,y);ctx.stroke();
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
   const slow=setTimeout(()=>{const status=document.getElementById('boot-status');if(status)status.textContent='Sua conexão está demorando um pouco...';},6000);
-  const finish=()=>{if(done)return;done=true;clearTimeout(slow);document.removeEventListener('verdefy:boot-ready',finish);requestAnimationFrame(()=>{root.classList.remove('app-booting');loader.classList.add('is-leaving');setTimeout(()=>loader.remove(),240);});};
+  const finish=()=>{if(done)return;done=true;clearTimeout(slow);document.removeEventListener('verdefy:boot-ready',finish);requestAnimationFrame(()=>{root.classList.remove('app-booting');loader.classList.add('is-leaving');setTimeout(()=>loader.remove(),520);});};
   document.addEventListener('verdefy:boot-ready',finish,{once:true});
   window.addEventListener('pageshow',event=>{if(event.persisted)finish();});
 })();
