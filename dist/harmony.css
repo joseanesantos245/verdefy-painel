@@ -6,3 +6,9 @@ html[data-theme] .explorer-data td{padding-top:10px;padding-bottom:10px}
 html[data-theme] .explorer-data td.budget-cell{white-space:nowrap}
 html[data-theme] .explorer-data td.budget-cell small{display:inline;margin:0 0 0 6px}
 html[data-theme] .explorer-data td.budget-cell .campaign-pencil{display:inline-flex;vertical-align:middle;margin:0 6px 0 0;padding:0}
+/* Campanhas sem gasto no período: levemente esmaecidas. Com gasto: cores normais. */
+html[data-theme] .explorer-data tr.row-idle td:not(:has(.explorer-name,.explorer-toggle,.campaign-toggle,input,strong)){opacity:.6}
+html[data-theme] .explorer-data tr.row-idle :is(.explorer-name,td strong){opacity:.8}
+/* Nome da campanha em destaque */
+html[data-theme] .explorer-data :is(.explorer-name,td .privacy-cell-content strong){color:var(--accent);font-weight:700;font-size:12.5px}
+html[data-theme] .explorer-data .explorer-name:hover{text-decoration:underline}
