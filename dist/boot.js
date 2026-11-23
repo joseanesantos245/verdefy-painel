@@ -36,7 +36,10 @@
   const welcome=/(?:^|;\s*)verdefy_welcome=1/.test(document.cookie),bootStart=performance.now();
   if(welcome)document.cookie='verdefy_welcome=; Path=/; Max-Age=0; Secure; SameSite=Lax';
   const finish=()=>{if(done)return;done=true;clearTimeout(slow);document.removeEventListener('verdefy:boot-ready',finish);requestAnimationFrame(()=>{root.classList.remove('app-booting');loader.classList.add('is-leaving');setTimeout(()=>loader.remove(),520);});};
-  const ready=()=>{const wait=welcome?Math.max(0,3000-(performance.now()-bootStart)):0;if(wait)setTimeout(finish,wait);else finish();};
-  document.addEventListener('verdefy:boot-ready',ready,{once:true});
+  // Pós-login: sai só com pelo menos 3 s E o painel completo (vendas + Meta) já montado por trás; limite de 8 s.
+  let shown=false,complete=false,timer=0;
+  const check=()=>{if(done||!shown)return;clearTimeout(timer);if(!welcome)return finish();const elapsed=performance.now()-bootStart;if((elapsed>=3000&&complete)||elapsed>=8000)return finish();timer=setTimeout(check,elapsed<3000?3000-elapsed:200);};
+  document.addEventListener('verdefy:data-complete',()=>{complete=true;check();},{once:true});
+  document.addEventListener('verdefy:boot-ready',()=>{shown=true;check();},{once:true});
   window.addEventListener('pageshow',event=>{if(event.persisted)finish();});
 })();
