@@ -32,7 +32,11 @@
     requestAnimationFrame(frame);
   }
   const slow=setTimeout(()=>{const status=document.getElementById('boot-status');if(status)status.textContent='Sua conexão está demorando um pouco...';},6000);
+  // Logo após o login (cookie de uso único), a abertura fica pelo menos 3 s; nas próximas aberturas segue a velocidade normal.
+  const welcome=/(?:^|;\s*)verdefy_welcome=1/.test(document.cookie),bootStart=performance.now();
+  if(welcome)document.cookie='verdefy_welcome=; Path=/; Max-Age=0; Secure; SameSite=Lax';
   const finish=()=>{if(done)return;done=true;clearTimeout(slow);document.removeEventListener('verdefy:boot-ready',finish);requestAnimationFrame(()=>{root.classList.remove('app-booting');loader.classList.add('is-leaving');setTimeout(()=>loader.remove(),520);});};
-  document.addEventListener('verdefy:boot-ready',finish,{once:true});
+  const ready=()=>{const wait=welcome?Math.max(0,3000-(performance.now()-bootStart)):0;if(wait)setTimeout(finish,wait);else finish();};
+  document.addEventListener('verdefy:boot-ready',ready,{once:true});
   window.addEventListener('pageshow',event=>{if(event.persisted)finish();});
 })();

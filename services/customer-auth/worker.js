@@ -36,7 +36,8 @@ function render(title, content, status = 200, dashboard = false) {
 
   return new Response(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} | Verdefy</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="/icons/favicon.svg"><style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at top right,#285445,#10241d 70%);color:#f4fff9;font:16px system-ui}main{background:#1b342b;border:1px solid #426459;border-radius:22px;padding:clamp(23px,6vw,42px);width:min(100%,440px);box-shadow:0 25px 70px #091c14a0}strong{color:#8ceac5}h1{font-size:clamp(25px,7vw,34px);margin:.5em 0}label{display:grid;gap:6px;margin:16px 0}input,select,button{width:100%;padding:12px;border-radius:8px;font:inherit}input,select{background:#10291f;border:1px solid #607e72;color:#fff}button{background:#81e6bc;color:#0c2a1e;font-weight:700;border:0;cursor:pointer}a{color:#a8f0d2}nav{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-top:22px;font-size:14px}p{line-height:1.45;color:#d1e8de}form+form{margin-top:12px}form+form button{background:#24483a;border:1px solid #668d7c;color:white}:focus-visible{outline:2px solid #adf3d7;outline-offset:3px}
-</style></head><body><main><strong>Verdefy</strong><h1>${title}</h1>${content}</main></body></html>`, {
+body{background:radial-gradient(ellipse at 50% 45%,#06241a 0%,#030c08 48%,#010302 100%)!important;overflow:hidden}.login-warp{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none}.login-aurora{position:fixed;left:50%;top:50%;width:900px;height:900px;margin:-450px 0 0 -450px;border-radius:50%;background:conic-gradient(from 0deg,#28e2a400,#28e2a455,#19b98400,#3df5c255,#0b6b4a00,#28e2a455,#28e2a400);filter:blur(70px);opacity:.45;mix-blend-mode:screen;pointer-events:none;z-index:0;animation:login-aurora 12s linear infinite}@keyframes login-aurora{to{transform:rotate(360deg)}}main{position:relative;z-index:1;background:rgba(18,40,31,.62)!important;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid #28e2a44d!important;box-shadow:0 28px 90px #000b,0 0 60px #28e2a426,inset 0 1px 0 #ffffff14!important;animation:login-in .9s cubic-bezier(.2,.8,.2,1) both}@keyframes login-in{from{opacity:0;transform:translateY(18px) scale(.97);filter:blur(6px)}}
+</style></head><body><main><strong>Verdefy</strong><h1>${title}</h1>${content}</main><script src="/login-fx.js?v=1" defer></script></body></html>`, {
     status, headers: {...headers, 'Content-Type': 'text/html; charset=utf-8'},
   });
 }
@@ -79,7 +80,8 @@ function session(result, path = '/conta') {
   const token = result.data.access_token;
   if (!result.ok || !validToken(token) || !result.data.user?.email_confirmed_at)
     return page('/login', 'Confira o e-mail, a senha e a confirmação da conta.', 401);
-  return redirect(path, cookie(accessCookie, token, 3600),
+  // Primeira abertura após entrar: abertura de pelo menos 3 s (cookie de uso único lido pelo boot.js).
+  return redirect(path, 'verdefy_welcome=1; Path=/; Max-Age=120; Secure; SameSite=Lax', cookie(accessCookie, token, 3600),
     validRefresh(result.data.refresh_token)?cookie(refreshCookie,result.data.refresh_token,2592000):expired(refreshCookie));
 }
 async function formData(request) {
@@ -100,7 +102,7 @@ async function handle(request, env, transport, sessionState) {
   const path = url.pathname === '/' ? '/conta' : url.pathname;
   const asset = notificationAsset(path, request, env, headers);
   if (asset) return asset;
-  if (request.method === 'GET' && ['/favicon.ico','/icons/favicon.svg'].includes(path) && env.ASSETS) return env.ASSETS.fetch(request);
+  if (request.method === 'GET' && ['/favicon.ico','/icons/favicon.svg','/login-fx.js'].includes(path) && env.ASSETS) return env.ASSETS.fetch(request);
   if (path === '/assets/customer.js' && request.method === 'GET') return new Response(`
     document.addEventListener('click', async event => {
       const button = event.target.closest('[data-copy]');
