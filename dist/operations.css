@@ -1,0 +1,59 @@
+/* Telas Relatórios e Despesas */
+.report-panel .section-heading{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-content:space-between}
+.report-panel .section-heading p,.expense-grid .section-heading p{margin:4px 0 0;font-size:13px;opacity:.75;max-width:560px}
+.report-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.report-switch{display:inline-flex;border:1px solid var(--edge,#2c3a33);border-radius:10px;overflow:hidden}
+.report-switch button{border:0;border-radius:0;background:transparent;color:inherit;padding:8px 14px;font-weight:700;box-shadow:none}
+.report-switch button.selected{background:#087f53;color:#fff}
+#report-message:empty,#report-note:empty{display:none}
+#report-message{margin:12px 0 0;font-weight:600}
+.report-insights{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:16px 0 6px}
+.report-insights:empty{display:none}
+.report-insights .insight{border:1px solid var(--edge,#2c3a33);border-radius:12px;padding:10px 14px;background:#28e2a40a}
+.report-insights .insight small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.4px;opacity:.7;margin-bottom:4px}
+.report-insights .insight strong{font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+.report-insights .insight.is-bad{background:#ef44440d}
+.report-chart{margin:12px 0;overflow-x:auto}
+.report-chart:empty{display:none}
+.report-chart svg{display:block;width:100%;min-width:320px;height:190px}
+.report-chart text{font-size:9px;fill:currentColor;opacity:.65}
+.report-chart .bar-revenue{fill:#28e2a4}
+.report-chart .bar-spend{fill:#7f948a;opacity:.7}
+.report-chart .dot-up{fill:#22c55e}.report-chart .dot-down{fill:#ef4444}
+.report-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;opacity:.85;margin-bottom:6px}
+.report-legend span:before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.report-legend .lg-revenue:before{background:#28e2a4}.report-legend .lg-spend:before{background:#7f948a}.report-legend .lg-profit:before{background:linear-gradient(90deg,#22c55e 50%,#ef4444 50%);border-radius:50%}
+#report-table{max-height:calc(100vh - 200px);overflow:auto}
+.report-table,.expense-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.report-table th,.expense-table th{position:sticky;top:0;z-index:2;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px;padding:10px 12px;white-space:nowrap;font-weight:700}
+.report-table td,.expense-table td{padding:8px 12px;border-top:1px solid var(--edge,#2c3a33);white-space:nowrap;font-weight:600;font-size:13px}
+.report-table td:not(:first-child),.report-table th:not(:first-child){text-align:right}
+.report-table td.positive{color:var(--green,#22c55e)}.report-table td.negative{color:var(--red,#ef4444)}
+.report-table tr.row-idle td{opacity:.55}
+.report-table tfoot td{position:sticky;bottom:0;font-weight:700}
+html[data-theme=black] .report-table tfoot td{background:#17302a;border-top:2px solid #28e2a4}
+html[data-theme=light] .report-table tfoot td{background:#dff2e7;border-top:2px solid #087f53}
+html[data-theme=black] :is(.report-table,.expense-table) tbody tr:nth-child(even)>td{background:#ffffff08}
+html[data-theme=light] :is(.report-table,.expense-table) tbody tr:nth-child(even)>td{background:#f3f6f4}
+html[data-theme=black] :is(.report-table,.expense-table) tbody tr:hover>td{background:#28e2a40f}
+html[data-theme=light] :is(.report-table,.expense-table) tbody tr:hover>td{background:#e8f3ec}
+.expense-grid{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;align-items:start}
+@media(max-width:980px){.expense-grid{grid-template-columns:1fr}}
+.expense-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.expense-stat{border:1px solid var(--edge,#2c3a33);border-radius:12px;padding:10px 12px}
+.expense-stat small{display:block;font-size:11px;opacity:.7}
+.expense-stat strong{font-size:17px;font-variant-numeric:tabular-nums}
+.expense-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.expense-form label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700}
+.expense-form label:first-of-type{grid-column:1/-1}
+.expense-form label[hidden]{display:none}
+.expense-form input,.expense-form select{width:100%}
+.expense-form-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+#expense-feedback{grid-column:1/-1;margin:0;font-size:13px}
+#expense-feedback:empty{display:none}
+.expense-actions{display:flex;gap:6px;justify-content:flex-end}
+.expense-actions button{padding:5px 10px;font-size:12px}
+.expense-actions .danger{color:#ef4444}
+#expense-list .empty{padding:18px;opacity:.75}
+.flow-real{display:block;margin-top:3px;font-style:normal;font-size:11px;font-weight:700;color:#28e2a4;cursor:help}
+html[data-theme=light] .flow-real{color:#087f53}

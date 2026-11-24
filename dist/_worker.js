@@ -2,7 +2,7 @@ import {restoreDevice} from './modules/remember-device.js';
 import {columnSales} from './modules/column-sales.js';
 import {integrationTests} from './modules/integration-tests.js';
 import {readFinance,metaRate} from './modules/finance-rules.js';
-import {hourlyRange,hourlyProfit} from './modules/hourly-profit.js';
+import {hourlyRange,hourlyProfit} from './modules/hourly-profit.js';import {siteFunnel} from './modules/site-funnel.js';import {expensesApi,readExpenses,withExpenses} from './modules/expenses.js';
 import {exchangeQuote,convertInsights} from './modules/exchange.js';
 import {pushSettings} from './modules/push-settings.js';
 import {sessionToken} from './modules/app-session.js';
@@ -62,6 +62,7 @@ async function handleRequest(request,env){
   if(url.pathname==='/api/integrations')return integrationSettings(request,env.CENTRAL_DB,()=>accounts(request,env),async id=>(await metaSource(request,env,'pixels?account='+id)).data);
   if(url.pathname==='/api/integration-tests'){await initIntegrations(env.CENTRAL_DB);return integrationTests(request,env.CENTRAL_DB);}
   if(url.pathname==='/api/fees')return feeSettings(request,env.CENTRAL_DB);
+  if(url.pathname==='/api/expenses')return expensesApi(request,env.CENTRAL_DB);
   if(['/api/campaign-detail','/api/campaign-update','/api/permissions'].includes(url.pathname)){if(url.pathname==='/api/campaign-update'&&request.method!=='POST'||url.pathname!=='/api/campaign-update'&&request.method!=='GET')return response({message:'Método inválido.'},405);const body=request.method==='POST'?await request.text():undefined;if(body?.length>3000)return response({message:'Solicitação grande demais.'},413);return env.META_CONNECTOR.fetch(new Request('https://meta.internal/api/central-meta/'+url.pathname.slice(5)+url.search,{method:request.method,headers:{'Cf-Access-Jwt-Assertion':request.headers.get('Cf-Access-Jwt-Assertion'),'Content-Type':'application/json',Origin:url.origin},body}));}
   if(url.pathname==='/api/meta/pixels'&&request.method==='GET'){const id=url.searchParams.get('account');const list=await accounts(request,env);if(!list.some(a=>a.id===id))return response({message:'Conta nao autorizada.'},403);return response(await metaSource(request,env,'pixels?account='+encodeURIComponent(id)));}
   if(url.pathname==='/api/meta/accounts'&&request.method==='GET')return response({accounts:await accounts(request,env)});
@@ -131,11 +132,13 @@ async function handleRequest(request,env){
     }
 
 
+    const site=await siteFunnel(env.CENTRAL_DB,p,filters,data.campaigns);
     const stats={...summarize(data.orders,data.insights,financialAvailable,fees),allTimeRevenue:store.allTimeRevenue||0,allTimePaid:store.allTimePaid||0},projectResults=panelProjects.filter(p=>matchesSelection(filters.project,p.id)).map(project=>({project:project.id,name:project.name,stats:summarize(data.orders.filter(o=>o.project===project.id),data.insights.filter(r=>mapping.results.some(m=>m.project_id===project.id&&m.account_id===r.account_id&&m.campaign_id===r.campaign_id)),financialAvailable,fees.filter(f=>f.project===project.id))}));
+    Object.assign(stats,withExpenses(stats,await readExpenses(env.CENTRAL_DB).catch(()=>[]),p,filters));
     const reports=campaignReport(data.campaigns,data.orders,data.insights,financialAvailable,fees.map(f=>({...f,campaign:campaignFor(f,campaigns)})));
     for(const r of reports){const native=selected.find(a=>a.id===r.account_id)?.currency;r.metaAccount=selected.find(a=>a.id===r.account_id);r.currency='BRL';r.nativeCurrency=native;r.budgetRate=native==='BRL'?1:native==='USD'?exchange?.rate:null;}
     const unmapped=campaigns.filter(c=>!mapping.results.some(m=>m.account_id===c.account_id&&m.campaign_id===c.id));
-    return response({phase:'summary',salesUpdatedAt:Date.now(),period:p,filters,stats,...(hourly?{hourly}:{}),projectResults,campaignReports:reports,orders:data.orders.sort((a,b)=>b.created_at-a.created_at),unattributed:data.unattributed,unmappedCampaigns:unmapped.length,campaignCatalog:campaigns,metricInsights:data.insights.map(r=>({actions:r.actions||[]})),meta:{available,retryable:!insightResult.error?.metaStatus||insightResult.error.metaStatus===429||insightResult.error.metaStatus>=500,conversionAvailable,exchange,conversionMessage,displayCurrency:'BRL',message:metaMessage,spendByCurrency:available?spendByCurrency:null,accounts:selected.map(a=>({id:a.id,currency:a.currency,timezone:a.timezone_name})),updatedAt:available?(insightTimes.length?Math.min(...insightTimes):Date.now()):null,reused:insightHits.some(Boolean),maxAgeSeconds:60},projects:panelProjects,salesCoverage:'pix-generated-paid-refunded'});
+    return response({phase:'summary',salesUpdatedAt:Date.now(),period:p,filters,stats,site,...(hourly?{hourly}:{}),projectResults,campaignReports:reports,orders:data.orders.sort((a,b)=>b.created_at-a.created_at),unattributed:data.unattributed,unmappedCampaigns:unmapped.length,campaignCatalog:campaigns,metricInsights:data.insights.map(r=>({actions:r.actions||[]})),meta:{available,retryable:!insightResult.error?.metaStatus||insightResult.error.metaStatus===429||insightResult.error.metaStatus>=500,conversionAvailable,exchange,conversionMessage,displayCurrency:'BRL',message:metaMessage,spendByCurrency:available?spendByCurrency:null,accounts:selected.map(a=>({id:a.id,currency:a.currency,timezone:a.timezone_name})),updatedAt:available?(insightTimes.length?Math.min(...insightTimes):Date.now()):null,reused:insightHits.some(Boolean),maxAgeSeconds:60},projects:panelProjects,salesCoverage:'pix-generated-paid-refunded'});
   }
   return response({message:'Rota não encontrada.'},404);
 }
