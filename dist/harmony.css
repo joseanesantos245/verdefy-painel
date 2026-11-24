@@ -62,3 +62,13 @@ html[data-theme=black] tr.totals-row td{background:#17302a!important;color:#eff8
 html[data-theme=light] tr.totals-row td{background:#dff2e7!important;color:#14392a;border-top:2px solid #087f53!important;font-weight:700}
 tr.totals-row td.positive{color:var(--green,#2bd38b)!important}
 tr.totals-row td.negative{color:var(--red,#ff5b69)!important}
+/* Coluna Veiculação: pílula com bolinha (verde Ativo, vermelho Desativado, âmbar outros) */
+.delivery-pill{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:9px;border:1px solid #ffffff1f;background:#ffffff08;white-space:nowrap;font-size:12px;font-weight:700}
+.delivery-pill i{width:9px;height:9px;border-radius:50%;flex:none}
+.delivery-pill.is-on i{background:#22c55e;box-shadow:0 0 8px #22c55e99}
+.delivery-pill.is-off i{background:#ef4444;box-shadow:0 0 8px #ef444499}
+.delivery-pill.is-warn i{background:#f59e0b;box-shadow:0 0 8px #f59e0b99}
+.delivery-pill.is-on span{color:#4ade80}.delivery-pill.is-off span{color:#f87171}.delivery-pill.is-warn span{color:#fbbf24}
+html[data-theme=light] .delivery-pill{border-color:#d5e3da;background:#fff}
+html[data-theme=light] .delivery-pill.is-on span{color:#15803d}html[data-theme=light] .delivery-pill.is-off span{color:#dc2626}html[data-theme=light] .delivery-pill.is-warn span{color:#b45309}
+td[data-column-id=delivery]{text-align:center}

@@ -5,6 +5,8 @@ export const metrics = [
     entry('spend', 'Gastos com anúncios', 'Geral', 'money', 'spend', 'Gasto Meta convertido para reais; cotação indicada nos filtros.'),
     entry('roas', 'ROAS', 'Geral', 'ratio', 'roas', 'Faturamento bruto ÷ gasto em anúncios.'),
     entry('profit', 'Lucro', 'Geral', 'money', 'profit', 'Líquido − anúncios − imposto Meta configurado.'),
+  entry('realProfit', 'Lucro real', 'Geral', 'money', 'realProfit', 'Lucro − despesas da operação (tela Despesas). Aparece com todas as campanhas e produtos; com filtro fica —.'),
+  entry('expenses', 'Despesas', 'Geral', 'money', 'expenses', 'Despesas da operação no período: mensais rateadas por dia + avulsas.'),
     entry('net', 'Faturamento Líquido', 'Geral', 'money', 'net', 'Bruto menos taxas do gateway. Estimativa quando não há líquido real.'),
     entry('products', 'Vendas / Produto', 'Geral', 'chart'), entry('pendingRevenue', 'Vendas Pendentes', 'Geral', 'money', 'pendingRevenue', 'Valor de pedidos aguardando pagamento, gerados no período.'),
     entry('roi', 'ROI', 'Geral', 'ratio', 'roi', 'Faturamento líquido (após taxas, imposto Meta e custos) ÷ gasto com anúncios. Acima de 1 = lucro.'), entry('margin', 'Margem de Lucro', 'Geral', 'percent', 'margin', 'Lucro ÷ faturamento líquido.'),
@@ -29,7 +31,7 @@ export const metrics = [
     ...['MRR', 'ARR', 'ARPU (Recorrência)', 'Taxa de Churn', 'Take Rate de Plano', 'Assinantes Ativos'].map((label, i) => entry('recurring' + i, label, 'Métricas de recorrência', 'unavailable', '', 'A loja não envia contratos e ciclos de assinatura; métrica disponível para configuração futura.')),
     entry('paid', 'Vendas aprovadas', 'Operação'), entry('pix', 'Vendas iniciadas', 'Operação'), entry('refused', 'Pedidos recusados', 'Operação')
 ];
-export const defaultLayout = [...['revenue', 'spend', 'roi', 'profit', 'net', 'pendingRevenue', 'margin', 'paid'].map(id => ({ id, size: 1 })), { id: 'funnel', size: 2 }, ...['tax', 'fees', 'approval', 'refused', 'refundRevenue'].map(id => ({ id, size: 1 }))];
+export const defaultLayout = [...['revenue', 'spend', 'roi', 'profit', 'realProfit', 'expenses', 'net', 'pendingRevenue', 'margin', 'paid'].map(id => ({ id, size: 1 })), { id: 'funnel', size: 2 }, ...['tax', 'fees', 'approval', 'refused', 'refundRevenue'].map(id => ({ id, size: 1 }))];
 export function normalizeLayout(value) { if (!Array.isArray(value)) return defaultLayout.map(x => ({ ...x })); const seen = new Set(); return value.filter(x => x && metrics.some(m => m.id === x.id) && !seen.has(x.id) && seen.add(x.id)).slice(0, metrics.length).map(x => ({ id: x.id, size: [1, 2, 3, 4].includes(x.size) ? x.size : 1, ...(Number.isInteger(x.rows) && x.rows >= 1 && x.rows <= 8 ? { rows: Math.max(x.id === 'funnel' || metrics.find(m => m.id === x.id)?.kind === 'chart' ? 2 : 1, x.rows) } : {}), ...(Number.isFinite(x.width) && x.width >= 100 && x.width <= 4000 ? { width: x.width } : {}), ...(Number.isFinite(x.height) && x.height >= 100 && x.height <= 1600 ? { height: x.height } : {}) })); }
 export function dashboardValues(data) {
     const s = data.stats, rows = data.orders.filter(o => o.paidInPeriod !== false), count = rows.length, paid = rows.filter(o => o.payment_status === 'PAID');

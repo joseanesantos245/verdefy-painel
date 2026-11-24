@@ -1,5 +1,5 @@
 import {definitions,defaultColumns,selectedColumns,storeColumns} from './modules/column-preferences.js';
-import {metricValues,formatMetric} from './modules/column-metrics.js';
+import {metricValues,formatMetric,statusLabels} from './modules/column-metrics.js';
 import {attachCampaignScrollbar,attachColumnReorder} from './modules/campaign-table-interaction.js';
 import {attachTableSort} from './modules/table-sort.js';
 import {metricTotals} from './modules/column-totals.js';
@@ -9,11 +9,12 @@ export function configureMetricTable(table,{scope,rows,baseIds,report={},onReord
  if(!table?.tHead||!table.tBodies[0]||table.tBodies[0].rows.length!==rows.length)return;
  const defs=definitions(scope),map=new Map(defs.map(d=>[d.id,d])),ids=[...(baseIds[0]==='__select'?['__select']:[]),...selectedColumns(scope)];
  const tr=table.tHead.rows[0],original=[...table.tBodies[0].rows].map(r=>new Map([...r.cells].map((c,i)=>[baseIds[i],c]))),values=rows.map(r=>metricValues(r,r.metricReport||report));
- tr.replaceChildren(...ids.map(id=>{const d=map.get(id),th=el('th',d?.label||'');th.dataset.columnId=id;th.dataset.preferredWidth=String(id==='name'?260:id==='__select'?48:id==='status'?100:id==='budget'?175:d?.type==='date'?165:d?.type==='text'?180:125);th.title=d?.note||'';if(id==='__select'){const prior=table.querySelector('#bulk-all');if(prior)th.append(prior);}return th;}));
+ tr.replaceChildren(...ids.map(id=>{const d=map.get(id),th=el('th',d?.label||'');th.dataset.columnId=id;th.dataset.preferredWidth=String(id==='name'?260:id==='__select'?48:id==='status'?100:id==='delivery'?130:id==='budget'?175:d?.type==='date'?165:d?.type==='text'?180:125);th.title=d?.note||'';if(id==='__select'){const prior=table.querySelector('#bulk-all');if(prior)th.append(prior);}return th;}));
  // The select-all control belongs to the old header, so recreate it when needed.
  if(ids[0]==='__select'&&!tr.cells[0].firstChild){const input=el('input');input.type='checkbox';input.id='bulk-all';input.setAttribute('aria-label','Selecionar itens visíveis');input.checked=rows.length>0&&original.every(c=>c.get('__select')?.querySelector('input')?.checked);tr.cells[0].append(input);}
  for(const [index,row]of [...table.tBodies[0].rows].entries())row.replaceChildren(...ids.map(id=>{
   if(['name','status','budget','__select','open','accountStatus'].includes(id)&&original[index].has(id))return original[index].get(id);
+  if(id==='delivery')return deliveryCell(rows[index]);
   return metricCell(map,id,values[index][id]);
  }));
  for(const [index,row]of [...table.tBodies[0].rows].entries())row.classList.toggle('row-idle',!(Number(values[index]?.spend)>0));
@@ -33,6 +34,13 @@ export function configureMetricTable(table,{scope,rows,baseIds,report={},onReord
   });
  }
 }
+// Pílula de veiculação: verde = Ativo, vermelho = Desativado (pausado no item ou no pai), âmbar = outros estados da Meta.
+const DELIVERY_OFF=['PAUSED','CAMPAIGN_PAUSED','ADSET_PAUSED','ARCHIVED','DELETED'];
+function deliveryCell(row){
+ const state=row.effective_status||row.status||'',td=el('td'),pill=el('span',null,'delivery-pill '+(state==='ACTIVE'?'is-on':DELIVERY_OFF.includes(state)?'is-off':'is-warn'));
+ td.dataset.columnId='delivery';const label=state==='ACTIVE'?'Ativo':DELIVERY_OFF.includes(state)?'Desativado':(statusLabels[state]||state||'—');
+ pill.append(el('i'),el('span',label));pill.querySelector('i').setAttribute('aria-hidden','true');td.title=state==='ACTIVE'?'Veiculando':(statusLabels[state]||state||'Estado indisponível');td.append(pill);return td;
+}
 function metricCell(map,id,value,tag='td'){
  const d=map.get(id),td=el(tag,formatMetric(id,value));td.dataset.columnId=id;
  td.title=value==null?(d?.note||'Dado indisponível.'):d?.type==='date'?new Date(value).toLocaleString('pt-BR')+(d.note?' · '+d.note:''):(d?.note||'');
@@ -43,7 +51,7 @@ function addTotalsRow(table,ids,map,values,scope){
  table.querySelector('tr.totals-row')?.remove();if(!values.length)return;
  const totals=metricTotals(values),noun=scope==='adsets'?'conjunto':scope==='ads'?'anúncio':'campanha',tr=el('tr',null,'totals-row');
  tr.append(...ids.map(id=>{
-  if(id==='__select'||id==='status')return el('td','');
+  if(id==='__select'||id==='status'||id==='delivery')return el('td','');
   if(id==='name'){const td=el('td');td.append(el('strong','Total'),el('small',values.length+' '+noun+(values.length===1?'':'s')));td.dataset.columnId=id;return td;}
   if(!(id in totals)){const td=el('td','—');td.dataset.columnId=id;td.title='Não somável entre linhas.';return td;}
   const td=metricCell(map,id,totals[id]);td.title=(map.get(id)?.label||'')+' somado das linhas visíveis'+(['money','number'].includes(map.get(id)?.type)?'.':', recalculado a partir das somas.');return td;
