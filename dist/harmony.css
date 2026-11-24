@@ -72,3 +72,13 @@ tr.totals-row td.negative{color:var(--red,#ff5b69)!important}
 html[data-theme=light] .delivery-pill{border-color:#d5e3da;background:#fff}
 html[data-theme=light] .delivery-pill.is-on span{color:#15803d}html[data-theme=light] .delivery-pill.is-off span{color:#dc2626}html[data-theme=light] .delivery-pill.is-warn span{color:#b45309}
 td[data-column-id=delivery]{text-align:center}
+/* Rolagem lateral nativa (arrastar a barra como em qualquer site), em verde; substitui o controle deslizante */
+.campaign-scrollbar{display:none!important}
+:is(#explorer-table,#campaign-list .table-wrap,#report-table,.table-wrap)::-webkit-scrollbar{height:12px;width:10px}
+:is(#explorer-table,#campaign-list .table-wrap,#report-table,.table-wrap)::-webkit-scrollbar-track{background:#ffffff0d;border-radius:8px}
+:is(#explorer-table,#campaign-list .table-wrap,#report-table,.table-wrap)::-webkit-scrollbar-thumb{background:#28e2a4b3;border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+:is(#explorer-table,#campaign-list .table-wrap,#report-table,.table-wrap)::-webkit-scrollbar-thumb:hover{background:#28e2a4;background-clip:padding-box}
+:is(#explorer-table,#campaign-list .table-wrap,#report-table,.table-wrap)::-webkit-scrollbar-corner{background:transparent}
+html[data-theme=light] :is(#explorer-table,#campaign-list .table-wrap,#report-table,.table-wrap)::-webkit-scrollbar-track{background:#e3ece6}
+html[data-theme=light] :is(#explorer-table,#campaign-list .table-wrap,#report-table,.table-wrap)::-webkit-scrollbar-thumb{background:#087f53b3;background-clip:padding-box}
+@supports (-moz-appearance:none){:is(#explorer-table,#campaign-list .table-wrap,#report-table,.table-wrap){scrollbar-color:#28e2a4 transparent}}
