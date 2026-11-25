@@ -4,7 +4,7 @@ import sales from './services/sales/worker.js';
 import { createCapi } from './services/meta/capi-entry.js';
 import { customerApp,customerCallback } from './services/meta/customer-app.js';
 
-const salesRoutes = new Set(['/tracker.js', '/v1/events', '/v1/connection', '/v1/sales']);
+const salesRoutes = new Set(['/tracker.js', '/consent.js', '/v1/events', '/v1/connection', '/v1/sales']);
 
 function salesEnvironment(env) {
   return { ...env, DB: env.CENTRAL_DB, META_CAPI: createCapi({ ...env, DB: env.META_DB }) };
