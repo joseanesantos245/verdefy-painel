@@ -1,6 +1,6 @@
 # Kit para ligar o Verdefy numa loja nova
 
-Painel → Integrações → **Loja nova** mostra os quatro passos com os códigos prontos e uma verificação da instalação.
+Painel → Integrações → **Loja nova** é um assistente passo a passo: começa perguntando onde fica o checkout (plataforma ou próprio) e guia por rastreador, envio para a Meta, script, UTMs, vendas, privacidade e conferência, com progresso salvo no navegador. Webhook de plataformas (Kiwify, Hotmart…) ainda depende de adaptador por plataforma.
 
 1. **Script único** no `<head>` de todas as páginas:
    `<script defer src="https://verdefy.loja-oficial.workers.dev/verdefy.js?pixel=<ID>" data-policy="/privacidade"></script>`
