@@ -2,7 +2,7 @@ import {restoreDevice} from './modules/remember-device.js';
 import {columnSales} from './modules/column-sales.js';
 import {integrationTests} from './modules/integration-tests.js';
 import {readFinance,metaRate} from './modules/finance-rules.js';
-import {hourlyRange,hourlyProfit} from './modules/hourly-profit.js';import {siteFunnel} from './modules/site-funnel.js';import {expensesApi,readExpenses,withExpenses} from './modules/expenses.js';
+import {hourlyRange,hourlyProfit} from './modules/hourly-profit.js';import {siteFunnel} from './modules/site-funnel.js';import {breakdownReport} from './modules/breakdown-report.js';import {expensesApi,readExpenses,withExpenses} from './modules/expenses.js';
 import {exchangeQuote,convertInsights} from './modules/exchange.js';
 import {pushSettings} from './modules/push-settings.js';
 import {sessionToken} from './modules/app-session.js';
@@ -74,7 +74,7 @@ async function handleRequest(request,env){
     const rate=report.account.currency==='BRL'?1:report.account.currency==='USD'?exchange?.rate:null;if(!rate)conversionAvailable=false;
     for(const row of report.rows){row.nativeCurrency=report.account.currency;row.budgetBRL=rate?(Number(row.daily_budget||row.lifetime_budget)||0)*rate:null;if(row.insights){try{row.insights=convertInsights([{...row.insights,account_id:url.searchParams.get('account')}],[{...report.account,taxPercent:list.find(a=>a.id===url.searchParams.get('account'))?.taxPercent,id:url.searchParams.get('account')}],exchange)[0];}catch{conversionAvailable=false;row.insights={...row.insights,spend:null};}}}
     const trackingId=v=>/^\d{5,30}$/.test(v||'')?v:String(v||'').match(/^.+\|(\d{5,30})$/)?.[1]||'';
-    for(const row of report.rows){const selected=sales.filter(o=>{const t=o.attribution?.last||{};const campaign=t.utm_id?String(t.utm_id):trackingId(t.utm_campaign);if(report.level==='accounts')return row.campaignIds.includes(campaign);if(report.level==='campaigns')return campaign===row.id;if(report.level==='adsets')return (trackingId(t.utm_term)===row.id||(Array.isArray(row.adIds)&&row.adIds.includes(trackingId(t.utm_content))))&&(!campaign||campaign===row.campaign_id);return trackingId(t.utm_content)===row.id&&(!campaign||campaign===row.campaign_id);});Object.assign(row,salesAvailable?columnSales(selected):{units:null,productCosts:null});row.sales=salesAvailable?summarize(selected,conversionAvailable&&row.insights?[row.insights]:[],conversionAvailable&&report.insightsAvailable):null;}
+    for(const row of report.rows){const selected=sales.filter(o=>{const t=o.attribution?.last||{};const campaign=t.utm_id?String(t.utm_id):trackingId(t.utm_campaign);if(report.level==='accounts')return row.campaignIds.includes(campaign);if(report.level==='campaigns')return campaign===row.id;if(report.level==='adsets')return (trackingId(t.utm_medium)===row.id||trackingId(t.utm_term)===row.id||(Array.isArray(row.adIds)&&row.adIds.includes(trackingId(t.utm_content))))&&(!campaign||campaign===row.campaign_id);return trackingId(t.utm_content)===row.id&&(!campaign||campaign===row.campaign_id);});Object.assign(row,salesAvailable?columnSales(selected):{units:null,productCosts:null});row.sales=salesAvailable?summarize(selected,conversionAvailable&&row.insights?[row.insights]:[],conversionAvailable&&report.insightsAvailable):null;}
     return response({...report,exchange,displayCurrency:'BRL',conversionAvailable,message:[report.message,conversionMessage].filter(Boolean).join(' '),salesAvailable,salesCurrency:'BRL'});
   }
   if(url.pathname==='/api/meta/status'&&request.method==='GET')return response(await metaSource(request,env,'status'));
@@ -104,7 +104,7 @@ async function handleRequest(request,env){
     const filters={business:url.searchParams.get('business')||'all',account:url.searchParams.get('account')||'all',campaign:url.searchParams.has('campaign')?url.searchParams.get('campaign'):'all',project:url.searchParams.has('project')?url.searchParams.get('project'):'all',products:url.searchParams.has('products')?url.searchParams.get('products'):'all'};
     if(filters.account!=='all'&&!/^\d{5,30}$/.test(filters.account)||filters.campaign!=='all'&&filters.campaign!==''&&(filters.campaign.split(',').length>100||filters.campaign.split(',').some(id=>!/^\d{5,30}$/.test(id)))||filters.project!=='all'&&filters.project!==''&&filters.project.split(',').some(id=>!panelProjects.some(p=>p.id===id)))return response({message:'Filtro inválido.'},400);
     if(filters.products!=='all'&&filters.products!==''&&(filters.products.split(',').length>100||filters.products.split(',').some(id=>!/^[-a-zA-Z0-9]{1,80}$/.test(id))))return response({message:'Produto inválido.'},400);
-    const phase=url.searchParams.get('phase')||'summary';if(!['sales','summary','hourly'].includes(phase))return response({message:'Etapa inválida.'},400);
+    const phase=url.searchParams.get('phase')||'summary';if(!['sales','summary','hourly','breakdown'].includes(phase))return response({message:'Etapa inválida.'},400);
     if(phase==='sales'&&filters.account==='all'&&filters.business==='all'&&filters.campaign==='all'){
       const store=await(projects.length?getOrders(request,p):storedSales(env.CENTRAL_DB,p));
       return response(salesPacket(p,filters,store,[],[]));
@@ -115,6 +115,18 @@ async function handleRequest(request,env){
     const exchangeTask=phase!=='sales'&&selected.some(a=>a.currency==='USD')?exchangeQuote().then(quote=>({quote}),()=>({failed:true})):Promise.resolve({quote:null});
     let [campaigns,store,mapping,insightResult,exchangeResult]=await Promise.all([campaignsFor(request,env,selected).catch(()=>[]),projects.length?getOrders(request,p):storedSales(env.CENTRAL_DB,p),readMappings(env.CENTRAL_DB),insightTask,exchangeTask]);
     if(phase==='sales')return response(salesPacket(p,filters,store,campaigns,mapping.results));
+    if(phase==='breakdown'){
+      const by=url.searchParams.get('by');if(!['ad','placement'].includes(by))return response({message:'Agrupamento inválido.'},400);
+      try{
+        if(p.preset==='maximum'||!p.since||!p.until)throw Error('Escolha um período com datas (ex.: Hoje, 7 dias, 30 dias) para o relatório por criativo/posicionamento.');
+        if(exchangeResult.failed)throw Error('Cotação indisponível: o gasto em reais não foi estimado.');
+        const parts=await Promise.all(selected.map(a=>metaSource(request,env,'breakdown?'+new URLSearchParams({account:a.id,by,since:p.since,until:p.until})).then(d=>d.data.map(r=>({...r,account_id:a.id})))));
+        const rows=parts.flat();for(const r of rows)if(r.campaign_id&&!campaigns.some(c=>c.account_id===r.account_id&&c.id===r.campaign_id))campaigns.push({id:r.campaign_id,account_id:r.account_id,name:r.campaign_id,status:'HISTORICAL'});
+        const scoped=selectData(store.orders,rows,campaigns,mapping.results,filters);
+        const converted=convertInsights(scoped.insights,selected,exchangeResult.quote);
+        return response({phase,by,period:p,filters,rows:breakdownReport(by,scoped.orders,converted,true)});
+      }catch(e){return response({phase,by,period:p,filters,rows:[],message:e.publicMessage||e.message},200);}
+    }
     if(phase==='hourly'){try{if(exchangeResult.failed)throw Error('Cotação indisponível para o lucro por hora.');const hourly=await loadHourly(request,env,p,selected,campaigns,store,mapping.results,filters,exchangeResult.quote);return response({phase,period:p,filters,hourly});}catch(e){return response({phase,period:p,filters,hourly:{available:false,message:e.publicMessage||e.message}});}}
     let available=!insightResult.error,metaMessage=insightResult.error?.publicMessage||insightResult.error?.message||'',insights=insightResult.rows;
     for(const r of insights)if(!campaigns.some(c=>c.account_id===r.account_id&&c.id===r.campaign_id))campaigns.push({id:r.campaign_id,account_id:r.account_id,name:r.campaign_name||r.campaign_id,status:'HISTORICAL'});

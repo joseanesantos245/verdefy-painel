@@ -12,3 +12,10 @@ test('rastreador aceita apenas aliases exatos autorizados e mantém event_id',as
 test('recusa transitória agenda nova tentativa com o mesmo ID; resposta incerta não repete',async()=>{const db=await fixture();await enqueueCapi(db,event);let calls=0;const env={DB:db,META_CAPI:{async sendEvent(p,e){calls++;assert.equal(e.event_id,event.eventId);return calls===1?{accepted:false,retryable:true,code:4}:{accepted:true};}}};await drainCapi(env);assert.equal((await db.prepare('SELECT state FROM capi_outbox').first()).state,'pending');await drainCapi(env);assert.equal(calls,1);await db.prepare('UPDATE capi_outbox SET next_at=0').run();await drainCapi(env);assert.equal(calls,2);assert.equal((await db.prepare('SELECT state FROM capi_outbox').first()).state,'accepted');});
 
 test('fila processa dez eventos com no máximo três envios concorrentes',async()=>{const db=await fixture();for(let i=0;i<10;i++)await enqueueCapi(db,{...event,eventId:'isolated-'+i});let active=0,max=0,calls=0;const r=await drainCapi({DB:db,META_CAPI:{async sendEvent(){active++;calls++;max=Math.max(max,active);await new Promise(r=>setTimeout(r,2));active--;return {accepted:true};}}});assert.equal(calls,10);assert.equal(r.accepted,10);assert.ok(max<=3);});
+test('CAPI aceita só hashes SHA-256 do comprador, respeita recusa de cookies e envia Pix gerado como AddPaymentInfo',async()=>{const db=await fixture(1);const h='a'.repeat(64);
+ assert.equal(await enqueueCapi(db,{...event,eventId:'denied',user:{consent:'denied',fbp:'fb.1.1.1'}}),'no_consent');
+ assert.equal(await enqueueCapi(db,{...event,eventId:'hashed',user:{hashed:{em:h,ph:'nao-hash',fn:'b'.repeat(64),zz:h}}}),'queued');
+ const body=JSON.parse((await db.prepare("SELECT body FROM capi_outbox WHERE event_id='hashed'").first()).body);assert.deepEqual(Object.keys(body.user_data).sort(),['em','fn']);assert.equal(body.user_data.em,h);
+ assert.equal(await enqueueCapi(db,{...event,eventId:'pix-1',name:'AddPaymentInfo'}),'queued');
+ const pix=JSON.parse((await db.prepare("SELECT body FROM capi_outbox WHERE event_id='pix-1'").first()).body);assert.equal(pix.event_name,'AddPaymentInfo');assert.equal(pix.custom_data.value,37.94);
+});

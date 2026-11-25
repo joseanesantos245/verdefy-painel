@@ -13,6 +13,11 @@
     }
   ],
   "keep_names": false,
+  // Preserva variáveis já definidas no painel da Cloudflare; liga o evento Pix gerado (AddPaymentInfo) no servidor.
+  "keep_vars": true,
+  "vars": {
+    "CAPI_PIX_EVENTS": "true"
+  },
   "services": [
     {
       "binding": "META_CAPI",

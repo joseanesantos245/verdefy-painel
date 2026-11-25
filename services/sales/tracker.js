@@ -5,6 +5,8 @@ export function installTracker(config){
  const p=new URLSearchParams(location.search);if(keys.some(k=>p.has(k))){saved={at:Date.now()};for(const k of keys)if(p.get(k))saved[k]=p.get(k).slice(0,500);try{localStorage.setItem(storage,JSON.stringify(saved));}catch{}}
  if(!saved.at||Date.now()-saved.at>30*86400000)saved={};
  let testId=p.get('verdefy_test')||null;try{const k='verdefy-test:'+config.id;if(testId&&/^[-a-f0-9]{36}$/.test(testId))sessionStorage.setItem(k,JSON.stringify({id:testId,until:Date.now()+1800000}));else if(!testId){const prior=JSON.parse(sessionStorage.getItem(k)||'null');if(prior?.until>Date.now())testId=prior.id;}}catch{}
+ // LGPD: escolha do visitante sobre cookies de marketing ('granted', 'denied' ou vazio). Sem consentimento, fbp/fbc não saem do navegador.
+ let consent='';try{consent=localStorage.getItem('verdefy:consent')||'';}catch{}
  // O Worker serializa esta função para o navegador. Métodos de objeto não capturam helpers do bundle.
  let previousPath=location.pathname;
  const tracker={
@@ -12,13 +14,23 @@ export function installTracker(config){
    try{return decodeURIComponent(document.cookie.split(';').map(v=>v.trim()).find(v=>v.startsWith(name+'='))?.slice(name.length+1)||'').slice(0,300);}catch{return '';}
   },
   getTracking(){
-   return Object.assign(Object.fromEntries(keys.filter(k=>saved[k]).map(k=>[k,saved[k]])),{verdefy_pixel:config.id,fbp:tracker.cookie('_fbp'),fbc:tracker.cookie('_fbc')||(saved.fbclid?'fb.1.'+saved.at+'.'+saved.fbclid:'')});
+   const marketing=consent!=='denied';
+   return Object.assign(Object.fromEntries(keys.filter(k=>saved[k]&&(marketing||!['fbclid','gclid','ttclid'].includes(k))).map(k=>[k,saved[k]])),{verdefy_pixel:config.id,consent:consent||'unset',fbp:marketing?tracker.cookie('_fbp'):'',fbc:marketing?(tracker.cookie('_fbc')||(saved.fbclid?'fb.1.'+saved.at+'.'+saved.fbclid:'')):''});
   },
-  track(type){
+  track(type,options={}){
    if(!['PageView','InitiateCheckout'].includes(type))return;
    const tracking=tracker.getTracking();
-   const event={...(testId?{testId}:{}),pixel:config.id,eventId:crypto.randomUUID(),type,path:location.pathname.slice(0,300),tracking,fbp:tracking.fbp,fbc:tracking.fbc};
+   // eventId pode ser o mesmo do fbq do navegador ({eventID}) para a Meta deduplicar navegador e servidor.
+   const eventId=typeof options.eventId==='string'&&/^[-a-f0-9]{36}$/.test(options.eventId)?options.eventId:crypto.randomUUID();
+   const event={...(testId?{testId}:{}),pixel:config.id,eventId,consent:tracking.consent,type,path:location.pathname.slice(0,300),tracking,fbp:tracking.fbp,fbc:tracking.fbc};
    fetch(config.receiver+'/v1/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(event),keepalive:true,credentials:'omit'}).catch(()=>{});
+   return eventId;
+  },
+  setConsent(value){
+   if(!['granted','denied'].includes(value))return;
+   consent=value;try{localStorage.setItem('verdefy:consent',value);}catch{}
+   if(typeof window.fbq==='function')window.fbq('consent',value==='granted'?'grant':'revoke');
+   document.dispatchEvent(new CustomEvent('verdefy:consent',{detail:{consent:value}}));
   },
   checkout(){
    if(/(^|\/)(pagamento(?:-[\w-]+)?|(?:whitepage-)?checkout)(\/|$|\.)/.test(location.pathname)||location.pathname==='/tl/cep')tracker.track('InitiateCheckout');
@@ -33,6 +45,8 @@ export function installTracker(config){
  window.Verdefy=window.Verdefy||{};
  window.Verdefy.getTracking=tracker.getTracking;
  window.Verdefy.track=tracker.track;
+ window.Verdefy.setConsent=tracker.setConsent;
+ window.Verdefy.getConsent=()=>consent;
  tracker.track('PageView');
  tracker.checkout();
  if(typeof history!=='undefined'&&typeof window.addEventListener==='function'){

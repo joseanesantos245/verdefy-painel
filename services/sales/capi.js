@@ -1,15 +1,20 @@
 import {allowedTrackerOrigin} from './origins.js';
 export async function initCapi(db){await db.batch([db.prepare('CREATE TABLE IF NOT EXISTS capi_health(id INTEGER PRIMARY KEY,status TEXT NOT NULL,at INTEGER NOT NULL)'),db.prepare('CREATE TABLE IF NOT EXISTS capi_destinations(tracker_id TEXT PRIMARY KEY,account_id TEXT NOT NULL,pixel_id TEXT NOT NULL,enabled INTEGER NOT NULL DEFAULT 0,cutoff INTEGER NOT NULL DEFAULT 0)'),db.prepare('CREATE TABLE IF NOT EXISTS capi_outbox(event_id TEXT NOT NULL,pixel_id TEXT NOT NULL,body TEXT NOT NULL,state TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,next_at INTEGER NOT NULL,lease_until INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(event_id,pixel_id))'),db.prepare('CREATE TABLE IF NOT EXISTS capi_attempts(event_id TEXT NOT NULL,pixel_id TEXT NOT NULL,event_name TEXT NOT NULL,at INTEGER NOT NULL,state TEXT NOT NULL,code INTEGER)')]);}
+// Campos de correspondência aceitos só como SHA-256 (hex) calculado pela loja: e-mail, telefone, nome, sobrenome, cidade, UF, CEP, país e ID do cliente.
+const HASHED=['em','ph','fn','ln','ct','st','zp','country','external_id'];
 const fbId=v=>typeof v==='string'&&/^fb\.\d+\.\d+\.[\w.-]{1,500}$/.test(v)?v:undefined;
 // Retorna o motivo para diagnostico; nunca inclui token nem dados pessoais.
 export async function enqueueCapi(db,{tracker,eventId,name,at,value,currency='BRL',url,user={}}){
- if(!['PageView','InitiateCheckout','Purchase'].includes(name)||!eventId||!Number.isFinite(at))return 'invalid';
+ if(!['PageView','InitiateCheckout','AddPaymentInfo','Purchase'].includes(name)||!eventId||!Number.isFinite(at))return 'invalid';
+ // LGPD: quem recusou cookies de marketing não tem eventos enviados à Meta.
+ if(user.consent==='denied')return 'no_consent';
  if(!tracker)return 'no_tracker';
  await initCapi(db);const d=await db.prepare('SELECT * FROM capi_destinations WHERE tracker_id=?').bind(tracker).first();if(!d)return 'no_destination';if(!d.enabled)return 'inactive';if(at<d.cutoff)return 'before_cutoff';
  const pixel=await db.prepare('SELECT id,origin FROM tracking_pixels WHERE id=?').bind(tracker).first();if(!pixel)return 'unknown_tracker';let source;try{source=new URL(url||pixel.origin);if(!await allowedTrackerOrigin(db,pixel,source.origin))return 'origin_mismatch';}catch{return 'origin_mismatch';}
  const browser={fbp:fbId(user.fbp),fbc:fbId(user.fbc),client_ip_address:user.client_ip_address,client_user_agent:user.client_user_agent};
- const data={event_name:name,event_id:eventId,event_time:Math.floor(at/1000),action_source:'website',event_source_url:source.origin+source.pathname,user_data:Object.fromEntries(Object.entries(browser).filter(([,v])=>typeof v==='string'&&v.length&&v.length<=1000))};
- if(name==='Purchase'){if(!Number.isSafeInteger(value)||value<=0||currency!=='BRL')return 'invalid';data.custom_data={value:value/100,currency};}
+ const hashed=Object.fromEntries(HASHED.map(k=>[k,user.hashed?.[k]]).filter(([,v])=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v)));
+ const data={event_name:name,event_id:eventId,event_time:Math.floor(at/1000),action_source:'website',event_source_url:source.origin+source.pathname,user_data:{...Object.fromEntries(Object.entries(browser).filter(([,v])=>typeof v==='string'&&v.length&&v.length<=1000)),...hashed}};
+ if(name==='Purchase'||name==='AddPaymentInfo'){if(!Number.isSafeInteger(value)||value<=0||currency!=='BRL')return 'invalid';data.custom_data={value:value/100,currency};}
  const r=await db.prepare("INSERT INTO capi_outbox(event_id,pixel_id,body,state,next_at) VALUES(?,?,?,'pending',?) ON CONFLICT(event_id,pixel_id) DO NOTHING").bind(eventId,d.pixel_id,JSON.stringify(data),Date.now()).run();return r.meta?.changes===0?'duplicate':'queued';
 }
 // Pausa o destino e cancela pendencias ainda nao enviadas, para que uma reativacao futura nao envie eventos do periodo pausado.

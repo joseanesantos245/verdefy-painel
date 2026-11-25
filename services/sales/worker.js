@@ -2,6 +2,7 @@ import {recordDiagnostic} from '../../dist/modules/integration-tests.js';
 import {trackerOrigins,allowedTrackerOrigin} from './origins.js';
 import {queuePush,drainPush} from './push.js';
 import {enqueueCapi,drainCapi} from './capi.js';
+import {installConsent} from './consent.js';
 import {tokenHash,initIntegrations} from '../../dist/modules/integration-settings.js';
 import {installTracker} from './tracker.js';
 // verdefy_sales guarda pagamentos confirmados (e estornos desses pagamentos); verdefy_pix_orders guarda Pix gerados pelo gateway.
@@ -22,13 +23,17 @@ export function validateSale(d,source='gokoco',{inferSource=false}={}){
  return {source,orderId:d.orderId,status,confirmationSource:status==='pending'?'gateway_pix':adminPaid?'admin':'provider',currency:'BRL',amount:d.amount,netAmount:d.netAmount??null,paidAt,createdAt:date(d.createdAt)?d.createdAt:paidAt,...(status==='refunded'?{refundedAt:d.refundedAt||null}:{}),eventId:d.eventId||'purchase:'+source+':'+d.orderId,gateway:String(d.gateway||'').slice(0,50),items:(d.items||[]).slice(0,50).map(i=>({productId:String(i.productId||'').slice(0,80),title:String(i.title||'').slice(0,200),quantity:Math.max(1,Math.min(1000,Number(i.quantity)||1))})),tracking:Object.fromEntries(['utm_id','utm_source','utm_medium','utm_campaign','utm_content','utm_term','verdefy_pixel','fbp','fbc'].map(k=>[k,String(d.tracking?.[k]||'').slice(0,300)]))};
 }
 // Estados avancam somente: pending -> expired -> paid -> refunded. Avisos atrasados nao revertem pagamento nem estorno.
-export async function storeOrder(db,d,browser={}){
+// Dados do navegador + identificadores do comprador já criptografados (SHA-256) pela loja; nada em texto puro é guardado.
+function capiUser(browser={},tracking={}){return {fbp:browser.fbp||tracking?.fbp,fbc:browser.fbc||tracking?.fbc,client_ip_address:browser.ip,client_user_agent:browser.user_agent,consent:browser.consent,hashed:browser.hashed};}
+export async function storeOrder(db,d,browser={},options={}){
  await initSales(db);const now=Date.now(),key=[d.source,d.orderId];
  const saleOf=async()=>{const r=await db.prepare("SELECT coalesce(json_extract(body,'$.status'),'paid') AS status,body FROM verdefy_sales WHERE source=? AND order_id=?").bind(...key).first();return r?{status:r.status,body:JSON.parse(r.body)}:null;};
  if(d.status==='pending'||d.status==='expired'){
   const sale=await saleOf();const initial=sale?sale.status:d.status;
   const r=await db.prepare("INSERT INTO verdefy_pix_orders VALUES(?,?,?,?,?,?,?) ON CONFLICT(source,order_id) DO UPDATE SET status=excluded.status,updated_at=excluded.updated_at WHERE verdefy_pix_orders.status='pending' AND excluded.status='expired'").bind(...key,Date.parse(d.createdAt),initial,d.amount,JSON.stringify(d),now).run();
-  return {duplicate:r.meta.changes===0,state:sale?sale.status:d.status};
+  // Pix gerado vira AddPaymentInfo no servidor (o Pixel do navegador não envia esse evento, então não há duplicidade).
+  let capi;if(options.pixEvents&&d.status==='pending'&&r.meta.changes!==0&&!sale)capi=await enqueueCapi(db,{tracker:d.tracking?.verdefy_pixel,eventId:'pix_generated:'+d.source+':'+d.orderId,name:'AddPaymentInfo',at:Date.parse(d.createdAt),value:d.amount,url:browser.source_url,user:capiUser(browser,d.tracking)}).catch(()=>'error');
+  return {duplicate:r.meta.changes===0,state:sale?sale.status:d.status,...(capi?{capi}:{})};
  }
  if(d.status==='paid'){
   // Preserva rastreamento do mesmo pedido; nenhuma inferencia por nome.
@@ -38,7 +43,7 @@ export async function storeOrder(db,d,browser={}){
   await db.prepare("UPDATE verdefy_pix_orders SET status='paid',updated_at=? WHERE source=? AND order_id=? AND status IN ('pending','expired')").bind(now,...key).run();
   const sale=await saleOf();let capi;
   // Purchase central para gateway ou admin gokoco explicitamente autorizado; event_id vem do primeiro registro, estavel em reenvios.
-  if(sale.status==='paid')capi=await enqueueCapi(db,{tracker:sale.body.tracking?.verdefy_pixel,eventId:sale.body.eventId||'purchase:'+d.source+':'+d.orderId,name:'Purchase',at:Date.parse(sale.body.paidAt),value:sale.body.amount,url:browser.source_url,user:{fbp:browser.fbp||sale.body.tracking?.fbp,fbc:browser.fbc||sale.body.tracking?.fbc,client_ip_address:browser.ip,client_user_agent:browser.user_agent}});
+  if(sale.status==='paid')capi=await enqueueCapi(db,{tracker:sale.body.tracking?.verdefy_pixel,eventId:sale.body.eventId||'purchase:'+d.source+':'+d.orderId,name:'Purchase',at:Date.parse(sale.body.paidAt),value:sale.body.amount,url:browser.source_url,user:capiUser(browser,sale.body.tracking)});
   return {duplicate:r.meta.changes===0,state:sale.status,...(capi?{capi}:{})};
  }
  const refundedAt=d.refundedAt||null,detectedAt=new Date(now).toISOString();
@@ -50,10 +55,16 @@ export async function storeOrder(db,d,browser={}){
  await db.prepare('INSERT INTO verdefy_sales VALUES(?,?,?,?) ON CONFLICT(source,order_id) DO NOTHING').bind(...key,Date.parse(d.paidAt),JSON.stringify({...d,refundDetectedAt:detectedAt})).run();
  return {duplicate:false,state:'refunded'};
 }
-export default {async scheduled(event,env){await Promise.allSettled([drainCapi(env),drainPush(env)]);},async fetch(req,env,ctx){try{const u=new URL(req.url);if(u.pathname==='/tracker.js'||u.pathname==='/v1/events')return publicTracking(req,env,u);const connection=u.pathname==='/v1/connection'&&req.method==='GET';if(!connection&&(u.pathname!=='/v1/sales'||req.method!=='POST'))return new Response('Not found',{status:404});const supplied=req.headers.get('Authorization')||'';const hash=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));const [a,b]=await Promise.all([hash(supplied),hash('Bearer '+env.SALES_TOKEN)]);const legacyCredential=env.SALES_TOKEN&&crypto.subtle.timingSafeEqual(a,b);let source='gokoco';if(!legacyCredential){if(!/^Bearer vfy_[a-f0-9]{64}$/.test(supplied))return new Response('Unauthorized',{status:401});await initIntegrations(env.DB);const cred=await env.DB.prepare('SELECT source FROM api_credentials WHERE token_hash=? AND revoked_at IS NULL').bind(await tokenHash(supplied.slice(7))).first();if(!cred)return new Response('Unauthorized',{status:401});source=cred.source;}if(connection)return Response.json({ok:true,source},{headers:{'Cache-Control':'no-store'}});if(req.headers.get('content-type')?.split(';')[0]!=='application/json')return new Response('JSON required',{status:415});const reader=req.body?.getReader();if(!reader)return new Response('Body required',{status:400});let parts=[],size=0;while(true){const r=await reader.read();if(r.done)break;size+=r.value.length;if(size>65536){await reader.cancel();return new Response('Too large',{status:413});}parts.push(r.value);}const bytes=new Uint8Array(size);let offset=0;for(const p of parts){bytes.set(p,offset);offset+=p.length;}let d,input;try{input=JSON.parse(new TextDecoder().decode(bytes));d=validateSale(input,source,{inferSource:!legacyCredential});}catch{return Response.json({message:'Venda confirmada inválida.'},{status:400});}const browser=input.tracking?._browser||{};const result=await storeOrder(env.DB,d,{source_url:browser.source_url,fbp:browser.fbp,fbc:browser.fbc,ip:browser.ip,user_agent:browser.user_agent});if(result.state===d.status){const queued=await queuePush(env.DB,d).catch(()=>false);if(queued&&ctx?.waitUntil)ctx.waitUntil(drainPush(env,fetch,d.source+':'+d.orderId+':'+d.status).catch(()=>{}));}return Response.json({ok:true,...result},{headers:{'Cache-Control':'no-store'}});}catch{return Response.json({message:'Recebimento indisponível.'},{status:503});}}};
+export default {async scheduled(event,env){await Promise.allSettled([drainCapi(env),drainPush(env)]);},async fetch(req,env,ctx){try{const u=new URL(req.url);if(u.pathname==='/tracker.js'||u.pathname==='/consent.js'||u.pathname==='/v1/events')return publicTracking(req,env,u);const connection=u.pathname==='/v1/connection'&&req.method==='GET';if(!connection&&(u.pathname!=='/v1/sales'||req.method!=='POST'))return new Response('Not found',{status:404});const supplied=req.headers.get('Authorization')||'';const hash=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));const [a,b]=await Promise.all([hash(supplied),hash('Bearer '+env.SALES_TOKEN)]);const legacyCredential=env.SALES_TOKEN&&crypto.subtle.timingSafeEqual(a,b);let source='gokoco';if(!legacyCredential){if(!/^Bearer vfy_[a-f0-9]{64}$/.test(supplied))return new Response('Unauthorized',{status:401});await initIntegrations(env.DB);const cred=await env.DB.prepare('SELECT source FROM api_credentials WHERE token_hash=? AND revoked_at IS NULL').bind(await tokenHash(supplied.slice(7))).first();if(!cred)return new Response('Unauthorized',{status:401});source=cred.source;}if(connection)return Response.json({ok:true,source},{headers:{'Cache-Control':'no-store'}});if(req.headers.get('content-type')?.split(';')[0]!=='application/json')return new Response('JSON required',{status:415});const reader=req.body?.getReader();if(!reader)return new Response('Body required',{status:400});let parts=[],size=0;while(true){const r=await reader.read();if(r.done)break;size+=r.value.length;if(size>65536){await reader.cancel();return new Response('Too large',{status:413});}parts.push(r.value);}const bytes=new Uint8Array(size);let offset=0;for(const p of parts){bytes.set(p,offset);offset+=p.length;}let d,input;try{input=JSON.parse(new TextDecoder().decode(bytes));d=validateSale(input,source,{inferSource:!legacyCredential});}catch{return Response.json({message:'Venda confirmada inválida.'},{status:400});}const browser=input.tracking?._browser||{};const result=await storeOrder(env.DB,d,{source_url:browser.source_url,fbp:browser.fbp,fbc:browser.fbc,ip:browser.ip,user_agent:browser.user_agent,consent:input.tracking?.consent,hashed:browser.user},{pixEvents:env.CAPI_PIX_EVENTS==='true'});if(result.state===d.status){const queued=await queuePush(env.DB,d).catch(()=>false);if(queued&&ctx?.waitUntil)ctx.waitUntil(drainPush(env,fetch,d.source+':'+d.orderId+':'+d.status).catch(()=>{}));}return Response.json({ok:true,...result},{headers:{'Cache-Control':'no-store'}});}catch{return Response.json({message:'Recebimento indisponível.'},{status:503});}}};
 async function publicTracking(req,env,u){
  await initIntegrations(env.DB);
  const id=u.searchParams.get('pixel');
+ // Banner LGPD: mesmo pixel do rastreador; sem dados de cliente.
+ if(u.pathname==='/consent.js'){
+  if(req.method!=='GET'||!id||!/^[-a-f0-9]{36}$/.test(id))return new Response('Not found',{status:404});
+  const pixel=await env.DB.prepare('SELECT id FROM tracking_pixels WHERE id=?').bind(id).first();if(!pixel)return new Response('Not found',{status:404});
+  return new Response('('+installConsent.toString()+')('+JSON.stringify({id:pixel.id})+');',{headers:{'Content-Type':'application/javascript;charset=utf-8','Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff'}});
+ }
  if(u.pathname==='/tracker.js'){
   if(req.method!=='GET'||!id||!/^[-a-f0-9]{36}$/.test(id))return new Response('Not found',{status:404});
   const pixel=await env.DB.prepare('SELECT id,origin FROM tracking_pixels WHERE id=?').bind(id).first();if(!pixel)return new Response('Not found',{status:404});
@@ -76,6 +87,6 @@ async function publicTracking(req,env,u){
  const tracking=Object.fromEntries(['utm_id','utm_source','utm_medium','utm_campaign','utm_content','utm_term'].map(k=>[k,String(d.tracking?.[k]||'').slice(0,300)]));
  await env.DB.prepare('INSERT INTO tracking_events VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING').bind(d.eventId,d.pixel,Date.now(),String(d.path||'/').split('?')[0].slice(0,300),JSON.stringify({...tracking,_event_type:d.type})).run();
  // O Pixel do navegador ja envia PageView/InitiateCheckout sem event_id compartilhado; o envio servidor so e ligado explicitamente para nao duplicar.
- if(env.CAPI_BROWSER_EVENTS==='true')await enqueueCapi(env.DB,{tracker:d.pixel,eventId:d.eventId,name:d.type,at:Date.now(),url:origin+String(d.path||'/').split('?')[0],user:{fbp:d.fbp,fbc:d.fbc,client_ip_address:req.headers.get('CF-Connecting-IP'),client_user_agent:req.headers.get('User-Agent')}});
+ if(env.CAPI_BROWSER_EVENTS==='true')await enqueueCapi(env.DB,{tracker:d.pixel,eventId:d.eventId,name:d.type,at:Date.now(),url:origin+String(d.path||'/').split('?')[0],user:{fbp:d.fbp,fbc:d.fbc,consent:d.consent,client_ip_address:req.headers.get('CF-Connecting-IP'),client_user_agent:req.headers.get('User-Agent')}});
  return Response.json({ok:true},{headers:cors});
 }
