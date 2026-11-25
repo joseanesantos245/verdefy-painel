@@ -9,7 +9,7 @@ export const metrics = [
   entry('expenses', 'Despesas', 'Geral', 'money', 'expenses', 'Despesas da operação no período: mensais rateadas por dia + avulsas.'),
     entry('net', 'Faturamento Líquido', 'Geral', 'money', 'net', 'Bruto menos taxas do gateway. Estimativa quando não há líquido real.'),
     entry('products', 'Vendas / Produto', 'Geral', 'chart'), entry('pendingRevenue', 'Vendas Pendentes', 'Geral', 'money', 'pendingRevenue', 'Valor de pedidos aguardando pagamento, gerados no período.'),
-    entry('roi', 'ROI', 'Geral', 'ratio', 'roi', 'Faturamento líquido (após taxas, imposto Meta e custos) ÷ gasto com anúncios. Acima de 1 = lucro.'), entry('margin', 'Margem de Lucro', 'Geral', 'percent', 'margin', 'Lucro ÷ faturamento líquido.'),
+    entry('roi', 'ROI', 'Geral', 'ratio', 'roi', 'Lucro ÷ gasto com anúncios. Gastei R$ 100 e tive prejuízo de R$ 50 → ROI −0,50; acima de 0 = lucro.'), entry('margin', 'Margem de Lucro', 'Geral', 'percent', 'margin', 'Lucro ÷ faturamento líquido.'),
     entry('refundRevenue', 'Vendas Reembolsadas', 'Geral', 'money'), entry('chargebacks', 'Vendas chargeback', 'Geral', 'unavailable', '', 'A origem ainda não informa chargebacks separadamente.'),
     entry('returns', 'Vendas devolvidas', 'Geral', 'unavailable', '', 'A origem ainda não informa devoluções separadamente de estornos.'),
     entry('refundRate', 'Taxa de Reembolso', 'Geral', 'percent'), entry('chargebackRate', 'Chargeback', 'Geral', 'unavailable', '', 'Requer os eventos de chargeback da plataforma de pagamento.'),
