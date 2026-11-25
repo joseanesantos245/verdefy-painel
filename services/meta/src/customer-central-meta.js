@@ -3,6 +3,7 @@ import {readHourly} from './hourly.js';
 import {exploreMeta} from './explorer.js';
 import {campaignManagement} from './central-campaigns.js';
 import {batchItems,runBatch} from './batch-read.js';
+import {readBreakdown} from './breakdown.js';
 
 const json=(d,s=200)=>Response.json(d,{status:s,headers:{'Cache-Control':'no-store'}});
 export async function centralMeta(request,env,connection,oauth={}){
@@ -16,6 +17,7 @@ export async function centralMeta(request,env,connection,oauth={}){
   }
   if(kind==='hourly'){const c=await connection();return metaReadCache(request,env,c.token,()=>readHourly(url,env,async()=>c));}
   if(kind==='explorer')return exploreMeta(request,env,connection);
+  if(kind==='breakdown'){const {token}=await connection();if(!token)return json({message:'Conecte seu Facebook em Integrações.'},503);return metaReadCache(request,env,token,()=>readBreakdown(url,env,token));}
   if(['permissions','campaign-detail','campaign-update'].includes(kind))return campaignManagement(request,env,connection);
   if(kind==='connect'&&oauth.connect)return oauth.connect(request);
   if(kind==='callback'&&oauth.callback)return oauth.callback(request);
