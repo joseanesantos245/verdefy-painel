@@ -63,7 +63,8 @@ async function publicTracking(req,env,u){
  if(u.pathname==='/consent.js'){
   if(req.method!=='GET'||!id||!/^[-a-f0-9]{36}$/.test(id))return new Response('Not found',{status:404});
   const pixel=await env.DB.prepare('SELECT id FROM tracking_pixels WHERE id=?').bind(id).first();if(!pixel)return new Response('Not found',{status:404});
-  return new Response('('+installConsent.toString()+')('+JSON.stringify({id:pixel.id})+');',{headers:{'Content-Type':'application/javascript;charset=utf-8','Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff'}});
+  // O empacotador pode inserir __name(...) nas funções; no navegador ele precisa existir.
+  return new Response('var __name=window.__name||function(f){return f};('+installConsent.toString()+')('+JSON.stringify({id:pixel.id})+');',{headers:{'Content-Type':'application/javascript;charset=utf-8','Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff'}});
  }
  if(u.pathname==='/tracker.js'){
   if(req.method!=='GET'||!id||!/^[-a-f0-9]{36}$/.test(id))return new Response('Not found',{status:404});
