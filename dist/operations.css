@@ -57,3 +57,23 @@ html[data-theme=light] :is(.report-table,.expense-table) tbody tr:hover>td{backg
 #expense-list .empty{padding:18px;opacity:.75}
 .flow-real{display:block;margin-top:3px;font-style:normal;font-size:11px;font-weight:700;color:#28e2a4;cursor:help}
 html[data-theme=light] .flow-real{color:#087f53}
+/* Integrações → Loja nova (kit) */
+.kit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.kit-grid .kit-intro{grid-column:1/-1}
+@media(max-width:980px){.kit-grid{grid-template-columns:1fr}}
+.kit-grid h3{display:flex;align-items:center;gap:10px;margin:0 0 6px}
+.kit-step{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#087f53;color:#fff;font-size:13px;font-weight:700;flex:none}
+.kit-grid p{font-size:13px;line-height:1.5}
+.kit-code{margin:10px 0}
+.kit-code textarea{width:100%;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}
+.kit-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.kit-status{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.kit-status li{border:1px solid var(--edge,#2c3a33);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.kit-status li.is-ok strong{color:#22c55e}
+.kit-status li.is-pending strong{color:#f59e0b}
+.kit-status small{opacity:.75;font-size:12px}
+.kit-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kit-form label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700}
+.kit-form button{grid-column:1/-1;justify-self:start}
+#kit-feedback:empty{display:none}
+#kit-pixel{width:100%}

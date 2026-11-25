@@ -47,6 +47,8 @@ export function installTracker(config){
  window.Verdefy.track=tracker.track;
  window.Verdefy.setConsent=tracker.setConsent;
  window.Verdefy.getConsent=()=>consent;
+ // Kit: o checkout envia isto ao servidor da loja junto do pedido (conector verdefy-connector.js).
+ window.Verdefy.checkoutData=()=>Object.assign(tracker.getTracking(),{event_source_url:location.href.slice(0,2000)});
  tracker.track('PageView');
  tracker.checkout();
  if(typeof history!=='undefined'&&typeof window.addEventListener==='function'){

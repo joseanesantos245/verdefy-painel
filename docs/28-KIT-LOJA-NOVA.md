@@ -1,0 +1,16 @@
+# Kit para ligar o Verdefy numa loja nova
+
+Painel → Integrações → **Loja nova** mostra os quatro passos com os códigos prontos e uma verificação da instalação.
+
+1. **Script único** no `<head>` de todas as páginas:
+   `<script defer src="https://verdefy.loja-oficial.workers.dev/verdefy.js?pixel=<ID>" data-policy="/privacidade"></script>`
+   Junta o rastreador (UTMs, visitas, início de checkout) e o banner LGPD. `data-mode="opt-in"` bloqueia o Pixel até o aceite. O domínio da loja precisa estar cadastrado no rastreador (aba Pixel).
+2. **Conector** `dist/kit/verdefy-connector.js` copiado para o servidor da loja. Sem dependências; token `vfy_…` da aba Webhooks / API guardado como segredo `VERDEFY_TOKEN`. Nunca no navegador.
+3. **Chamadas**: o checkout envia `Verdefy.checkoutData()` junto do pedido; o servidor chama `verdefy.venda(pedido, 'pix_gerado' | 'pago' | 'expirado' | 'reembolsado')` somente após confirmação do gateway. O conector:
+   - normaliza e criptografa (SHA-256) e-mail, telefone, nome, cidade, UF, CEP e ID do cliente;
+   - omite cookies de marketing e dados do comprador se o visitante recusou;
+   - envia `productId` fixo de cada item;
+   - repete em falha temporária (rede, 5xx, 429) e para em erro de dados.
+4. **Política de privacidade** gerada no painel a partir de nome da loja, razão social, CNPJ e e-mail; publicar como `/privacidade`.
+
+Testes: `tests/kit-connector.test.js` valida o pacote do conector contra `validateSale` do recebedor real.
