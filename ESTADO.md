@@ -547,3 +547,4 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Webhooks / API: Revogar vermelho com confirmação na própria linha; Desfazer por 15 s (`restore-credential`, servidor recusa depois do prazo); × exclui da lista somente tokens revogados (`delete-credential`).
 - Revogado continua definitivo depois do prazo: gerar token novo e atualizar `VERDEFY_TOKEN`.
 - Loja nova: cartões simples/avançado com gradiente laranja. Assets: operations.css v7, integration-ui central5.
+- Cartões simples/avançado trocados para laranja #FF991C (gradiente laranja → escuro, títulos #FF991C). operations.css v8.

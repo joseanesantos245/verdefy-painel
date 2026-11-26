@@ -154,14 +154,10 @@ html button.credential-remove{width:32px;height:32px;min-height:0;padding:0;bord
 html button.credential-remove:hover{background:#ef44441f!important;border-color:#ef4444!important}
 .credential-row.is-asking{border-color:#ef444488!important}
 .credential-confirm{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;width:100%;font-size:13px;font-weight:600}
-/* Assistente: cartões simples/avançado com gradiente laranja */
-html .kit-choice-card.kit-mode{background:radial-gradient(120% 90% at 0% 0%,#d9775740 0%,transparent 55%),linear-gradient(140deg,#3b2114 0%,#22160f 45%,#121513 100%)!important;border-color:#d9775766;color:#eadfd4!important;transition:border-color .2s,box-shadow .2s,transform .2s}
-html .kit-choice-card.kit-mode strong{color:#f2a57c}
-html .kit-choice-card.kit-mode small,html .kit-choice-card.kit-mode ul{color:#e2d3c5}
-html .kit-choice-card.kit-mode:hover,html .kit-choice-card.kit-mode.is-selected{background:radial-gradient(120% 90% at 0% 0%,#d9775766 0%,transparent 60%),linear-gradient(140deg,#4a2816 0%,#27180f 45%,#131614 100%)!important;border-color:#e8875c;box-shadow:0 0 0 1px #e8875c55,0 10px 30px -12px #d97757aa!important;transform:translateY(-1px)}
-html .kit-mode .kit-badge{background:#d97757;color:#1b0f08}
-html .kit-mode .kit-badge.is-soft{background:#7d5a45;color:#fbe9dc}
-html[data-theme=light] .kit-choice-card.kit-mode{background:radial-gradient(120% 90% at 0% 0%,#f6b48f88 0%,transparent 60%),linear-gradient(140deg,#fde4d3 0%,#fff3ea 55%,#fffaf6 100%)!important;color:#3d2a1f!important}
-html[data-theme=light] .kit-choice-card.kit-mode strong{color:#b4532a}
-html[data-theme=light] .kit-choice-card.kit-mode small,html[data-theme=light] .kit-choice-card.kit-mode ul{color:#5a4030}
-html[data-theme=light] .kit-choice-card.kit-mode:hover,html[data-theme=light] .kit-choice-card.kit-mode.is-selected{background:radial-gradient(120% 90% at 0% 0%,#f39a6a99 0%,transparent 60%),linear-gradient(140deg,#fcd6bd 0%,#ffefe3 55%,#fffaf6 100%)!important}
+/* Assistente: cartões simples/avançado com gradiente laranja (#FF991C) */
+html .kit-choice-card.kit-mode{background:linear-gradient(135deg,#ff991c47 0%,#ff991c1a 38%,#161310 75%,#111 100%)!important;border-color:#ff991c73;color:#f3ebe1!important;transition:border-color .2s,box-shadow .2s,transform .2s}
+html .kit-choice-card.kit-mode strong{color:#ff991c}
+html .kit-choice-card.kit-mode small,html .kit-choice-card.kit-mode ul{color:#ece2d6}
+html .kit-choice-card.kit-mode:hover,html .kit-choice-card.kit-mode.is-selected{background:linear-gradient(135deg,#ff991c6b 0%,#ff991c26 40%,#17130f 78%,#111 100%)!important;border-color:#ff991c;box-shadow:0 0 0 1px #ff991c66,0 12px 30px -14px #ff991caa!important;transform:translateY(-1px)}
+html .kit-mode .kit-badge,html .kit-mode .kit-badge.is-soft{background:#ff991c;color:#111}
+html .kit-mode .kit-badge.is-soft{background:#ff991c26;color:#ff991c;box-shadow:inset 0 0 0 1px #ff991c}
