@@ -14,7 +14,7 @@ const format=(v,kind)=>v==null||!Number.isFinite(v)?'—':kind==='money'?(v/100)
 function initialize(){if(ready)return;ready=true;mode=breakpoint();layout=saved();
  const button=document.createElement('button');button.id='edit-dashboard';button.type='button';button.className='secondary edit-dashboard';button.setAttribute('aria-label','Editar dashboard');button.title='Escolher métricas e organizar dashboard';button.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>';
  document.querySelector('.dashboard-heading').append(button);button.onclick=()=>{editing=true;draft=layout.map(x=>{const p=positions.get(x.id);return {...x,...(p?{width:p.width,height:p.height,x:Math.round(p.x),y:Math.round(p.y)}:{})};});paint();};
- const toolbar=document.createElement('div');toolbar.id='dashboard-edit-bar';toolbar.hidden=true;toolbar.innerHTML='<strong>✎ Personalizar dashboard <span id="dashboard-edit-mode"></span></strong><span>Arraste um card para qualquer lugar: os outros ficam parados e ele se alinha aos vizinhos ao chegar perto. Use o canto inferior direito para ajustar o tamanho.</span><button type="button" data-layout-action="reset" class="secondary">Redefinir</button><button type="button" data-layout-action="cancel" class="secondary">Cancelar</button><button type="button" data-layout-action="save">Salvar</button>';
+ const toolbar=document.createElement('div');toolbar.id='dashboard-edit-bar';toolbar.hidden=true;toolbar.innerHTML='<strong>✎ Personalizar dashboard <span id="dashboard-edit-mode"></span></strong><span>Arraste para qualquer lugar ou solte sobre outro card para trocar. O canto inferior direito ajusta o tamanho.</span><button type="button" data-layout-action="reset" class="secondary">Redefinir</button><button type="button" data-layout-action="cancel" class="secondary">Cancelar</button><button type="button" data-layout-action="save">Salvar</button>';
  $('overview').prepend(toolbar);
  const palette=document.createElement('section');palette.id='metric-palette';palette.hidden=true;palette.setAttribute('aria-label','Métricas disponíveis');$('overview').prepend(palette);
  toolbar.onclick=e=>{if(gesture)finishGesture(true);const a=e.target.closest('[data-layout-action]')?.dataset.layoutAction;if(a==='reset')draft=normalizeLayout(defaultLayout);if(a==='cancel')editing=false;if(a==='save'){try{localStorage.setItem(key(),JSON.stringify(draft));layout=draft.map(x=>({...x}));editing=false;}catch{$('dashboard-edit-bar').querySelector('span').textContent='Não foi possível salvar neste navegador.';return;}}paint();};
@@ -53,7 +53,7 @@ function initialize(){if(ready)return;ready=true;mode=breakpoint();layout=saved(
 function controls(id){return '<div class="widget-controls"><button type="button" data-widget-action="remove" aria-label="Remover '+esc(id)+'">×</button></div><button class="widget-resize" type="button" aria-label="Redimensionar '+esc(id)+'" title="Arraste para ajustar largura e altura. Setas: 10 pixels; Shift + seta: 1 pixel."><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 13l8-8M10 13l3-3"/></svg></button>';}
 const gapSize=()=>matchMedia('(max-width:760px)').matches?12:18;
 // Linhas-guia de alinhamento enquanto arrasta (verticais e horizontais, como em editores de design).
-function showGuides(list){const grid=document.querySelector('.dashboard-top');if(!grid)return;grid.querySelectorAll('.layout-guide').forEach(e=>e.remove());for(const g of list){const line=document.createElement('i');line.className='layout-guide is-'+g.axis;line.style.transform=g.axis==='x'?'translateX('+g.at+'px)':'translateY('+g.at+'px)';grid.append(line);}}
+function showGuides(){document.querySelectorAll('.dashboard-top .layout-guide').forEach(e=>e.remove());}
 // Grava a posição atual de todos os cards (depois de soltar/redimensionar): nada volta sozinho para o lugar antigo.
 function commit(){for(const item of draft||[]){const p=positions.get(item.id);if(p){item.x=Math.round(p.x);item.y=Math.round(p.y);}}}
 function placeWidgets(fixed=gesture?.item?.id){
@@ -71,17 +71,22 @@ function updateGesture(){
    for(const o of others){for(const edge of [o.x+o.width,o.x-gap]){const d=Math.abs(me.x+size.width-edge);if(d<dx){dx=d;bx=edge;}}for(const edge of [o.y+o.height,o.y-gap]){const d=Math.abs(me.y+size.height-edge);if(d<dy){dy=d;by=edge;}}}
    if(bx!==null&&bx-me.x>=size.width-12){size.width=Math.max(pixelSize(g.item,0,0,layoutWidth).width,bx-me.x);guides.push({axis:'x',at:bx});}
    if(by!==null){size.height=Math.max(pixelSize(g.item,0,0,layoutWidth).height,by-me.y);guides.push({axis:'y',at:by});}}
-  Object.assign(g.item,size);placeWidgets();showGuides(guides);return;}
+  Object.assign(g.item,size);placeWidgets();return;}
  if(!g.dragging&&Math.hypot(g.x-g.startX,g.y-g.startY)<5)return;
  if(!g.dragging){g.dragging=true;g.widget.classList.add('widget-in-flight');document.body.classList.add('widget-moving');}
  const x=(g.x-rect.left)/scale,y=(g.y-rect.top)/scale;
  // Posição livre: o card vai para onde o ponteiro está (com ímã perto das bordas dos vizinhos). Os outros só descem se ficarem por baixo dele.
- if(!g.orig)g.orig={width:positions.get(g.item.id)?.width??g.width,height:positions.get(g.item.id)?.height??g.height};
- const s=dropTarget([...positions.values()].filter(p=>p.id!==g.item.id),{id:g.item.id,...g.orig},x-g.offsetX,y-g.offsetY,layoutWidth||grid.clientWidth,gapSize());
- g.item.x=s.x;g.item.y=s.y;
- // Diminui só se não couber no espaço; voltando para um espaço maior, recupera o tamanho original.
- if(s.width!==g.orig.width||s.height!==g.orig.height){g.item.width=s.width;g.item.height=s.height;}else{g.item.width=g.orig.width;g.item.height=g.orig.height;}
- showGuides(s.guides);
+ if(!g.orig){const p=positions.get(g.item.id);g.orig={x:p?.x??0,y:p?.y??0,width:p?.width??g.width,height:p?.height??g.height};g.start=new Map([...positions].map(([id,r])=>[id,{...r}]));}
+ // Troca de lugar: com o ponteiro em cima de outro card, os dois trocam de posição (cada um mantém o próprio tamanho).
+ const over=[...g.start.values()].find(p=>p.id!==g.item.id&&x>=p.x&&x<=p.x+p.width&&y>=p.y&&y<=p.y+p.height);
+ if(g.swap&&g.swap.id!==over?.id){const back=draft.find(i=>i.id===g.swap.id);if(back){back.x=g.swap.x;back.y=g.swap.y;}g.swap=null;}
+ g.item.width=g.orig.width;g.item.height=g.orig.height;
+ if(over){const target=draft.find(i=>i.id===over.id);if(target){if(!g.swap)g.swap={id:target.id,x:target.x,y:target.y};target.x=g.orig.x;target.y=g.orig.y;}g.item.x=over.x;g.item.y=over.y;}
+ else{
+  // Espaço vazio: posição livre com ímã; diminui só se não couber e recupera o tamanho num espaço maior.
+  const s=dropTarget([...positions.values()].filter(p=>p.id!==g.item.id),{id:g.item.id,width:g.orig.width,height:g.orig.height},x-g.offsetX,y-g.offsetY,layoutWidth||grid.clientWidth,gapSize());
+  g.item.x=s.x;g.item.y=s.y;g.item.width=s.width;g.item.height=s.height;
+ }
  placeWidgets();g.widget.style.setProperty('transform','translate('+Math.max(0,Math.min((layoutWidth||grid.clientWidth)-g.width,x-g.offsetX))+'px,'+Math.max(0,y-g.offsetY)+'px)','important');
 }
 function finishGesture(cancel=false){
