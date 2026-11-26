@@ -42,7 +42,7 @@ export function arrangeFree(items,containerWidth,{gap=18,columns=4,fixed=null}={
  if(!Number.isFinite(containerWidth)||containerWidth<=0)return {items:[],height:0};
  const sized=items.map(item=>({item,size:widgetSize(item,containerWidth,gap,columns)})),has=s=>Number.isFinite(s.item.x)&&Number.isFinite(s.item.y);
  const placed=[];
- const put=r=>{for(let moved=true,guard=0;moved&&guard<500;guard++){moved=false;for(const p of placed)if(overlaps(r,p,gap)){r.y=p.y+p.height+gap;moved=true;}}placed.push(r);};
+ const put=r=>{for(let moved=true,guard=0;moved&&guard<500;guard++){moved=false;for(const p of placed)if(overlaps(r,p,gap-1)){r.y=p.y+p.height+gap;moved=true;}}placed.push(r);};
  const positioned=sized.filter(has).sort((a,b)=>(b.item.id===fixed)-(a.item.id===fixed)||a.item.y-b.item.y||a.item.x-b.item.x);
  for(const {item,size} of positioned)put({id:item.id,x:Math.max(0,Math.min(item.x,containerWidth-size.width)),y:Math.max(0,item.y),...size});
  for(const {item,size} of sized.filter(s=>!has(s)))placed.push(findSlot(placed,item.id,size,containerWidth,gap));

@@ -57,3 +57,8 @@ test('drop into a smaller gap shrinks the card to fit; alignment guides are repo
  // Espaço livre: mantém o tamanho.
  assert.equal(dropTarget(others,{id:'pendingRevenue',width:250,height:120},740,3,1100).width,250);
 });
+test('saved positions a fraction of a pixel apart never push a card to the next row',async()=>{
+ const {arrangeFree}=await import('../dist/modules/free-layout.js');
+ const W=(1749-54)/4,items=['a','b','c','d'].map((id,i)=>({id,width:W,height:130,x:Math.round(i*(W+18)),y:0}));
+ assert.ok(arrangeFree(items,1749).items.every(p=>p.y===0));
+});
