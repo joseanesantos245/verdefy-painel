@@ -558,3 +558,4 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Arrastar: o card entra na posição de leitura sob o ponteiro, inclusive em espaço vazio (dropIndex/placeAt), em vez de só trocar ao passar sobre outro card.
 - Editando, texto do dashboard não é selecionável. Mesmo ajuste no portal de clientes.
 - Editar o dashboard não muda mais a largura: métricas disponíveis num painel acima dos cards (antes, coluna de 262px empurrava o conteúdo e cards caíam de linha) e espaço da barra de rolagem reservado (scrollbar-gutter). Também no portal.
+- Corrigido: lista de métricas voltou para a lateral esquerda; ao editar, o dashboard mantém o layout da visualização (mesmos cards por linha), apenas reduzido em escala para caber (arrastar/redimensionar convertem a escala).
