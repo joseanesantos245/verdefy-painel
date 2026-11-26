@@ -2,7 +2,7 @@ import {dashboardScope, previousSummary, temporaryRefreshFailure} from './module
 import {readNavigation,saveNavigation} from './modules/navigation-state.js';
 import {alignHourlySales} from './modules/hourly-profit.js';
 import './dashboard-layout.js?v=harmony9';
-import {renderDashboard,renderDashboardState,needsHourlyData} from './dashboard-editor.js?v=harmony12';
+import {renderDashboard,renderDashboardState,needsHourlyData} from './dashboard-editor.js?v=harmony14';
 import './explorer-ui.js?v=harmony9';
 import {renderIntegrationAccounts} from './integration-ui.js?v=unified-sales1';
 import {renderFunnel} from './funnel.js?v=forest-tangerine1';

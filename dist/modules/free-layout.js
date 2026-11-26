@@ -11,14 +11,8 @@ export const overlaps=(a,b,gap=0)=>a.x<b.x+b.width+gap-.01&&a.x+a.width+gap>b.x+
 export function packWidgets(items,containerWidth,{gap=18,columns=4}={}){
  if(!Number.isFinite(containerWidth)||containerWidth<=0)return {items:[],height:0};
  const placed=[];
- for(const item of items){const size=widgetSize(item,containerWidth,gap,columns),xs=[0,...placed.map(r=>r.x+r.width+gap)],ys=[0,...placed.map(r=>r.y+r.height+gap)];let slot;
-  const valid=[];
-  for(const y of new Set(ys))for(const x of new Set(xs)){const candidate={id:item.id,x,y,...size};if(x+size.width<=containerWidth+.1&&!placed.some(r=>overlaps(candidate,r,gap)))valid.push(candidate);}
-  // Mesma "linha" quando a diferença de altura é pequena: assim um card alguns pixels mais alto não deixa buraco à esquerda.
-  const top=Math.min(...valid.map(c=>c.y));
-  const row=valid.filter(c=>c.y<=top+ROW_TOLERANCE),left=Math.min(...row.map(c=>c.x));
-  // Na vaga escolhida, desce até alinhar com o card mais alto da linha (cards da mesma linha ficam no mesmo topo).
-  slot=row.filter(c=>c.x===left).sort((a,b)=>b.y-a.y)[0];
+ for(const item of items){const size=widgetSize(item,containerWidth,gap,columns);let slot;
+  slot=findSlot(placed,item.id,size,containerWidth,gap);
   placed.push(slot);
  }
  return {items:placed,height:Math.max(0,...placed.map(r=>r.y+r.height))};
@@ -33,3 +27,37 @@ export function dropIndex(items,positions,id,x,y){
  return others.length;
 }
 export function placeAt(items,id,index){const from=items.findIndex(i=>i.id===id);if(from<0)return false;const others=items.filter(i=>i.id!==id);const next=[...others.slice(0,index),items[from],...others.slice(index)];if(next.every((v,i)=>v===items[i]))return false;items.splice(0,items.length,...next);return true;}
+// Primeira vaga livre (de cima para baixo, da esquerda para a direita) para um card sem posição salva.
+export function findSlot(placed,id,size,containerWidth,gap=18){
+ const xs=[0,...placed.map(r=>r.x+r.width+gap)],ys=[0,...placed.map(r=>r.y+r.height+gap)],valid=[];
+ for(const y of new Set(ys))for(const x of new Set(xs)){const candidate={id,x,y,...size};if(x+size.width<=containerWidth+.1&&!placed.some(r=>overlaps(candidate,r,gap)))valid.push(candidate);}
+ if(!valid.length)return {id,x:0,y:Math.max(0,...placed.map(r=>r.y+r.height+gap)),...size};
+ // Mesma "linha" quando a diferença de altura é pequena; na vaga escolhida alinha com o card mais baixo da linha.
+ const top=Math.min(...valid.map(c=>c.y)),row=valid.filter(c=>c.y<=top+ROW_TOLERANCE),left=Math.min(...row.map(c=>c.x));
+ return row.filter(c=>c.x===left).sort((a,b)=>b.y-a.y)[0];
+}
+// Layout livre: cada card fica na posição salva (x, y). Nada sobe para ocupar espaço vazio.
+// Só quando dois cards se sobrepõem o de baixo é empurrado para baixo. "fixed" é o card sendo arrastado/redimensionado, que tem prioridade.
+export function arrangeFree(items,containerWidth,{gap=18,columns=4,fixed=null}={}){
+ if(!Number.isFinite(containerWidth)||containerWidth<=0)return {items:[],height:0};
+ const sized=items.map(item=>({item,size:widgetSize(item,containerWidth,gap,columns)})),has=s=>Number.isFinite(s.item.x)&&Number.isFinite(s.item.y);
+ const placed=[];
+ const put=r=>{for(let moved=true,guard=0;moved&&guard<500;guard++){moved=false;for(const p of placed)if(overlaps(r,p,gap)){r.y=p.y+p.height+gap;moved=true;}}placed.push(r);};
+ const positioned=sized.filter(has).sort((a,b)=>(b.item.id===fixed)-(a.item.id===fixed)||a.item.y-b.item.y||a.item.x-b.item.x);
+ for(const {item,size} of positioned)put({id:item.id,x:Math.max(0,Math.min(item.x,containerWidth-size.width)),y:Math.max(0,item.y),...size});
+ for(const {item,size} of sized.filter(s=>!has(s)))placed.push(findSlot(placed,item.id,size,containerWidth,gap));
+ const order=new Map(items.map((x,i)=>[x.id,i]));placed.sort((a,b)=>order.get(a.id)-order.get(b.id));
+ return {items:placed,height:Math.max(0,...placed.map(r=>r.y+r.height))};
+}
+// Ímã: perto (até 14 px) das bordas de outro card ou do painel, encaixa alinhado.
+export function snapPosition(others,width,height,x,y,containerWidth,gap=18,distance=24){
+ const xs=[0,containerWidth-width],ys=[0];
+ for(const o of others){xs.push(o.x,o.x+o.width+gap,o.x+o.width-width,o.x-gap-width);ys.push(o.y,o.y+o.height+gap,o.y+o.height-height,o.y-gap-height);}
+ const near=(v,list)=>{let best=Math.round(v),d=distance;for(const c of list){const e=Math.abs(c-v);if(e<d){d=e;best=c;}}return best;};
+ let px=Math.max(0,Math.min(containerWidth-width,near(x,xs))),py=Math.max(0,near(y,ys));
+ // Se ficou só um pouco por cima de um vizinho, o próprio card desliza para a vaga livre ao lado (não empurra o outro).
+ for(let k=0;k<4;k++){const o=others.find(o=>overlaps({x:px,y:py,width,height},o,gap));if(!o)break;
+  const moves=[[o.x-gap-width-px,0],[o.x+o.width+gap-px,0],[0,o.y-gap-height-py],[0,o.y+o.height+gap-py]].filter(([dx,dy])=>Math.abs(dx)<=width*.45&&Math.abs(dy)<=height*.45&&px+dx>=0&&px+dx+width<=containerWidth+.1&&py+dy>=0).sort((a,b)=>Math.abs(a[0])+Math.abs(a[1])-Math.abs(b[0])-Math.abs(b[1]));
+  if(!moves.length)break;px+=moves[0][0];py+=moves[0][1];}
+ return {x:px,y:py};
+}

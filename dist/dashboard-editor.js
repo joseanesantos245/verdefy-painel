@@ -1,6 +1,6 @@
 import {renderFunnel} from './funnel.js?v=forest-tangerine1';
-import {packWidgets,pixelSize,moveWidget,dropIndex,placeAt} from './modules/free-layout.js?v=drop3';
-import {metrics,defaultLayout,normalizeLayout,dashboardValues,chartRows} from './modules/dashboard-metrics.js';
+import {arrangeFree,snapPosition,pixelSize} from './modules/free-layout.js?v=free2';
+import {metrics,defaultLayout,normalizeLayout,dashboardValues,chartRows} from './modules/dashboard-metrics.js?v=free1';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 let data,layout,draft,editing=false,ready=false,mode,gesture=null,positions=new Map(),scrollFrame=0,profitMode='net',scale=1,viewWidth=0,layoutWidth=0;
 // Editando, a lista de métricas ocupa a lateral: o dashboard mantém o layout da visualização (mesmos cards por linha) e só é reduzido para caber.
@@ -13,8 +13,8 @@ function saved(){try{const raw=localStorage.getItem(key());return raw?withNewCar
 const format=(v,kind)=>v==null||!Number.isFinite(v)?'—':kind==='money'?(v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):kind==='percent'?(v*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':v.toLocaleString('pt-BR',{minimumFractionDigits:kind==='ratio'?2:0,maximumFractionDigits:2});
 function initialize(){if(ready)return;ready=true;mode=breakpoint();layout=saved();
  const button=document.createElement('button');button.id='edit-dashboard';button.type='button';button.className='secondary edit-dashboard';button.setAttribute('aria-label','Editar dashboard');button.title='Escolher métricas e organizar dashboard';button.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>';
- document.querySelector('.dashboard-heading').append(button);button.onclick=()=>{editing=true;draft=layout.map(x=>({...x,...(positions.has(x.id)?{width:positions.get(x.id).width,height:positions.get(x.id).height}:{})}));paint();};
- const toolbar=document.createElement('div');toolbar.id='dashboard-edit-bar';toolbar.hidden=true;toolbar.innerHTML='<strong>✎ Personalizar dashboard <span id="dashboard-edit-mode"></span></strong><span>Arraste um card para organizar. Use o canto inferior direito para ajustar o tamanho livremente.</span><button type="button" data-layout-action="reset" class="secondary">Redefinir</button><button type="button" data-layout-action="cancel" class="secondary">Cancelar</button><button type="button" data-layout-action="save">Salvar</button>';
+ document.querySelector('.dashboard-heading').append(button);button.onclick=()=>{editing=true;draft=layout.map(x=>{const p=positions.get(x.id);return {...x,...(p?{width:p.width,height:p.height,x:Math.round(p.x),y:Math.round(p.y)}:{})};});paint();};
+ const toolbar=document.createElement('div');toolbar.id='dashboard-edit-bar';toolbar.hidden=true;toolbar.innerHTML='<strong>✎ Personalizar dashboard <span id="dashboard-edit-mode"></span></strong><span>Arraste um card para qualquer lugar: os outros ficam parados e ele se alinha aos vizinhos ao chegar perto. Use o canto inferior direito para ajustar o tamanho.</span><button type="button" data-layout-action="reset" class="secondary">Redefinir</button><button type="button" data-layout-action="cancel" class="secondary">Cancelar</button><button type="button" data-layout-action="save">Salvar</button>';
  $('overview').prepend(toolbar);
  const palette=document.createElement('section');palette.id='metric-palette';palette.hidden=true;palette.setAttribute('aria-label','Métricas disponíveis');$('overview').prepend(palette);
  toolbar.onclick=e=>{if(gesture)finishGesture(true);const a=e.target.closest('[data-layout-action]')?.dataset.layoutAction;if(a==='reset')draft=normalizeLayout(defaultLayout);if(a==='cancel')editing=false;if(a==='save'){try{localStorage.setItem(key(),JSON.stringify(draft));layout=draft.map(x=>({...x}));editing=false;}catch{$('dashboard-edit-bar').querySelector('span').textContent='Não foi possível salvar neste navegador.';return;}}paint();};
@@ -43,18 +43,21 @@ function initialize(){if(ready)return;ready=true;mode=breakpoint();layout=saved(
   if(gesture&&e.key==='Escape'){e.preventDefault();finishGesture(true);return;}
   const widget=e.target.closest('[data-widget]');if(!editing||!widget||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
   const item=draft.find(x=>x.id===widget.dataset.widget),rect=positions.get(item.id),handle=e.target.closest('.widget-resize');
-  if(handle){e.preventDefault();const step=e.shiftKey?1:10;Object.assign(item,pixelSize(item,rect.width+(e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:0),rect.height+(e.key==='ArrowDown'?step:e.key==='ArrowUp'?-step:0),layoutWidth||grid.clientWidth));placeWidgets();announcement.textContent='Tamanho: '+item.width+' por '+item.height+' pixels.';}
-  else if(e.altKey){e.preventDefault();const index=draft.indexOf(item),target=draft[index+(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1)];if(target){moveWidget(draft,item.id,target.id);placeWidgets();announcement.textContent='Card movido para a posição '+(draft.indexOf(item)+1)+'.';}}
+  if(handle){e.preventDefault();const step=e.shiftKey?1:10;Object.assign(item,pixelSize(item,rect.width+(e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:0),rect.height+(e.key==='ArrowDown'?step:e.key==='ArrowUp'?-step:0),layoutWidth||grid.clientWidth));placeWidgets(item.id);commit();announcement.textContent='Tamanho: '+item.width+' por '+item.height+' pixels.';}
+  else if(e.altKey){e.preventDefault();const step=e.shiftKey?1:10;item.x=Math.max(0,rect.x+(e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:0));item.y=Math.max(0,rect.y+(e.key==='ArrowDown'?step:e.key==='ArrowUp'?-step:0));placeWidgets(item.id);commit();announcement.textContent='Card em '+Math.round(item.x)+', '+Math.round(item.y)+' pixels.';}
  });
  let lastWidth=0;new ResizeObserver(entries=>{const width=entries[0].contentRect.width;if(width!==lastWidth){lastWidth=width;if(gesture)finishGesture(true);else placeWidgets();}}).observe(grid);
  document.addEventListener('click',e=>{if(e.target.closest('[data-view]')){if(editing){if(gesture)finishGesture(true);editing=false;paint();}button.hidden=e.target.closest('[data-view]').dataset.view!=='overview';}});
  matchMedia('(max-width:760px)').addEventListener('change',()=>{if(mode===breakpoint())return;if(gesture)finishGesture(true);editing=false;mode=breakpoint();layout=saved();paint();});
 }
 function controls(id){return '<div class="widget-controls"><button type="button" data-widget-action="remove" aria-label="Remover '+esc(id)+'">×</button></div><button class="widget-resize" type="button" aria-label="Redimensionar '+esc(id)+'" title="Arraste para ajustar largura e altura. Setas: 10 pixels; Shift + seta: 1 pixel."><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 13l8-8M10 13l3-3"/></svg></button>';}
-function placeWidgets(){
+const gapSize=()=>matchMedia('(max-width:760px)').matches?12:18;
+// Grava a posição atual de todos os cards (depois de soltar/redimensionar): nada volta sozinho para o lugar antigo.
+function commit(){for(const item of draft||[]){const p=positions.get(item.id);if(p){item.x=Math.round(p.x);item.y=Math.round(p.y);}}}
+function placeWidgets(fixed=gesture?.item?.id){
  const grid=document.querySelector('.dashboard-top');if(!grid||!data)return;
- const f=frame(grid);scale=f.scale;layoutWidth=f.width;const current=editing?draft:layout,gap=matchMedia('(max-width:760px)').matches?12:18,packed=packWidgets(current,f.width,{gap,columns:matchMedia('(max-width:1100px)').matches?2:4});
- positions=new Map(packed.items.map(p=>[p.id,p]));grid.style.height=packed.height+'px';grid.style.transformOrigin='0 0';grid.style.transform=scale<1?'scale('+scale+')':'';grid.style.marginBottom=scale<1?packed.height*(scale-1)+'px':'';
+ const f=frame(grid);scale=f.scale;layoutWidth=f.width;const current=editing?draft:layout,gap=gapSize(),packed=arrangeFree(current,f.width,{gap,columns:matchMedia('(max-width:1100px)').matches?2:4,fixed});
+ positions=new Map(packed.items.map(p=>[p.id,p]));if(editing&&!gesture)for(const item of draft){const p=positions.get(item.id);if(p&&!Number.isFinite(item.x)){item.x=Math.round(p.x);item.y=Math.round(p.y);}}grid.style.height=packed.height+'px';grid.style.transformOrigin='0 0';grid.style.transform=scale<1?'scale('+scale+')':'';grid.style.marginBottom=scale<1?packed.height*(scale-1)+'px':'';
  for(const p of packed.items){const el=grid.querySelector('[data-widget="'+p.id+'"]');if(!el)continue;el.style.width=p.width+'px';el.style.height=p.height+'px';if(gesture?.type==='move'&&gesture.dragging&&el===gesture.widget)continue;el.style.setProperty('transform','translate('+p.x+'px,'+p.y+'px)','important');}
  const slot=grid.querySelector('.widget-drop-slot');slot.hidden=!(gesture?.type==='move'&&gesture.dragging);if(!slot.hidden){const p=positions.get(gesture.item.id);slot.style.width=p.width+'px';slot.style.height=p.height+'px';slot.style.transform='translate('+p.x+'px,'+p.y+'px)';}
 }
@@ -64,12 +67,14 @@ function updateGesture(){
  if(!g.dragging&&Math.hypot(g.x-g.startX,g.y-g.startY)<5)return;
  if(!g.dragging){g.dragging=true;g.widget.classList.add('widget-in-flight');document.body.classList.add('widget-moving');}
  const x=(g.x-rect.left)/scale,y=(g.y-rect.top)/scale;
- // O card entra onde o ponteiro está, inclusive em espaço vazio; pequena folga evita troca repetida.
- if(Math.hypot(g.x-g.lastX,g.y-g.lastY)>10&&placeAt(draft,g.item.id,dropIndex(draft,positions,g.item.id,x,y))){g.lastX=g.x;g.lastY=g.y;}
+ // Posição livre: o card vai para onde o ponteiro está (com ímã perto das bordas dos vizinhos). Os outros só descem se ficarem por baixo dele.
+ const s=snapPosition([...positions.values()].filter(p=>p.id!==g.item.id),g.width,g.height,x-g.offsetX,y-g.offsetY,layoutWidth||grid.clientWidth,gapSize());g.item.x=s.x;g.item.y=s.y;
  placeWidgets();g.widget.style.setProperty('transform','translate('+Math.max(0,Math.min((layoutWidth||grid.clientWidth)-g.width,x-g.offsetX))+'px,'+Math.max(0,y-g.offsetY)+'px)','important');
 }
 function finishGesture(cancel=false){
- if(!gesture)return;const g=gesture;gesture=null;cancelAnimationFrame(scrollFrame);scrollFrame=0;
+ if(!gesture)return;const g=gesture;
+ if(!cancel&&(g.dragging||g.type==='resize'))commit();
+ gesture=null;cancelAnimationFrame(scrollFrame);scrollFrame=0;
  if(cancel)draft=g.before.map(x=>({...x}));
  g.widget.classList.remove('widget-in-flight');document.body.classList.remove('widget-moving','widget-resizing');
  if(g.widget.hasPointerCapture(g.pointer))g.widget.releasePointerCapture(g.pointer);
@@ -92,7 +97,7 @@ export function needsHourlyData(){const current=ready?(editing?draft:layout):(()
 function paint(){if(!data)return;const values=data.pending?{paidOrders:[]}:dashboardValues(data),current=editing?draft:layout;$('edit-dashboard').disabled=Boolean(data.pending);$('overview').setAttribute('aria-busy',String(Boolean(data.pending&&!data.error)));document.body.classList.toggle('dashboard-editing',editing);$('dashboard-edit-bar').hidden=!editing;$('metric-palette').hidden=!editing;$('dashboard-edit-mode').textContent=mode==='mobile'?'· Celular':'· Desktop';
  if(editing){const groups=[...new Set(metrics.map(m=>m.group))];$('metric-palette').innerHTML='<h2>Métricas disponíveis</h2><p>Adicione somente o que quiser acompanhar.</p>'+groups.map(group=>'<details open><summary>'+esc(group)+'</summary>'+metrics.filter(m=>m.group===group).map(m=>'<button type="button" data-add-metric="'+m.id+'" '+(current.some(x=>x.id===m.id)?'disabled':'')+' title="'+esc(m.id==='net'&&values.estimatedFees?'Inclui taxas estimadas conforme o gateway. '+m.note:m.note)+'">'+esc(m.label)+(m.kind==='unavailable'?'<small>Requer dados adicionais</small>':'')+'</button>').join('')+'</details>').join('')+'<p>Configuração salva neste navegador, separada para desktop e celular.</p>';}
  $('metrics').innerHTML=current.filter(x=>x.id!=='funnel').map((x)=>{const m=metrics.find(m=>m.id===x.id),index=current.indexOf(x),v=values[m.field],tone=['profit','margin','realProfit','roi'].includes(m.id)&&v!=null?(v>0?'positive':v<0?'negative':''):m.id==='roas'&&v!=null?(v>=1?'positive':'negative'):'';
- return '<article class="metric dashboard-widget '+tone+(m.kind==='chart'?' chart-widget':'')+'" data-widget="'+m.id+'" '+(editing?'tabindex="0" aria-description="Arraste para mover; no teclado use Alt e as setas."':'')+'>'+ (editing?controls(m.label):'')+'<label title="'+esc(m.id==='net'&&values.estimatedFees?'Inclui taxas estimadas conforme o gateway. '+m.note:m.note)+'">'+esc(m.label)+'</label>'+(m.kind==='chart'?chart(m.id,values):'<strong class="'+tone+'">'+format(v,m.kind)+'</strong><small>'+esc(m.kind==='unavailable'?m.note:m.id==='net'&&values.estimatedFees?'Inclui taxas estimadas conforme o gateway.':m.note)+'</small>')+'</article>';
+ return '<article class="metric dashboard-widget '+tone+(m.kind==='chart'?' chart-widget':'')+'" data-widget="'+m.id+'" '+(editing?'tabindex="0" aria-description="Arraste para mover; no teclado use Alt e as setas (Shift para 1 pixel)."':'')+'>'+ (editing?controls(m.label):'')+'<label title="'+esc(m.id==='net'&&values.estimatedFees?'Inclui taxas estimadas conforme o gateway. '+m.note:m.note)+'">'+esc(m.label)+'</label>'+(m.kind==='chart'?chart(m.id,values):'<strong class="'+tone+'">'+format(v,m.kind)+'</strong><small>'+esc(m.kind==='unavailable'?m.note:m.id==='net'&&values.estimatedFees?'Inclui taxas estimadas conforme o gateway.':m.note)+'</small>')+'</article>';
  }).join('')||(!current.length?'<p class="fine">Nenhuma métrica selecionada. Use o lápis para personalizar.</p>':'');$('details-metrics').replaceChildren();
  for(const bar of $('metrics').querySelectorAll('[data-bar-width]'))bar.style.width=bar.dataset.barWidth+'%';
  const funnel=document.querySelector('.funnel-panel'),item=current.find(x=>x.id==='funnel');funnel.hidden=!item;funnel.classList.add('dashboard-widget');funnel.dataset.widget='funnel';funnel.draggable=false;funnel.tabIndex=editing?0:-1;funnel.style.order=String(current.findIndex(x=>x.id==='funnel'));funnel.style.setProperty('--widget-span',item?.size||2);funnel.style.setProperty('--widget-rows',item?.rows||3);funnel.querySelector('.widget-controls')?.remove();funnel.querySelector('.widget-resize')?.remove();if(editing)funnel.insertAdjacentHTML('afterbegin',controls('Funil de Conversão'));placeWidgets();document.querySelector('.dashboard-top').classList.add('layout-ready');
