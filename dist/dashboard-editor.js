@@ -1,5 +1,5 @@
 import {renderFunnel} from './funnel.js?v=forest-tangerine1';
-import {arrangeFree,snapPosition,pixelSize} from './modules/free-layout.js?v=free2';
+import {arrangeFree,dropTarget,pixelSize} from './modules/free-layout.js?v=free3';
 import {metrics,defaultLayout,normalizeLayout,dashboardValues,chartRows} from './modules/dashboard-metrics.js?v=free1';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 let data,layout,draft,editing=false,ready=false,mode,gesture=null,positions=new Map(),scrollFrame=0,profitMode='net',scale=1,viewWidth=0,layoutWidth=0;
@@ -52,6 +52,8 @@ function initialize(){if(ready)return;ready=true;mode=breakpoint();layout=saved(
 }
 function controls(id){return '<div class="widget-controls"><button type="button" data-widget-action="remove" aria-label="Remover '+esc(id)+'">×</button></div><button class="widget-resize" type="button" aria-label="Redimensionar '+esc(id)+'" title="Arraste para ajustar largura e altura. Setas: 10 pixels; Shift + seta: 1 pixel."><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 13l8-8M10 13l3-3"/></svg></button>';}
 const gapSize=()=>matchMedia('(max-width:760px)').matches?12:18;
+// Linhas-guia de alinhamento enquanto arrasta (verticais e horizontais, como em editores de design).
+function showGuides(list){const grid=document.querySelector('.dashboard-top');if(!grid)return;grid.querySelectorAll('.layout-guide').forEach(e=>e.remove());for(const g of list){const line=document.createElement('i');line.className='layout-guide is-'+g.axis;line.style.transform=g.axis==='x'?'translateX('+g.at+'px)':'translateY('+g.at+'px)';grid.append(line);}}
 // Grava a posição atual de todos os cards (depois de soltar/redimensionar): nada volta sozinho para o lugar antigo.
 function commit(){for(const item of draft||[]){const p=positions.get(item.id);if(p){item.x=Math.round(p.x);item.y=Math.round(p.y);}}}
 function placeWidgets(fixed=gesture?.item?.id){
@@ -63,16 +65,28 @@ function placeWidgets(fixed=gesture?.item?.id){
 }
 function updateGesture(){
  const g=gesture;if(!g)return;const grid=document.querySelector('.dashboard-top'),rect=grid.getBoundingClientRect();
- if(g.type==='resize'){Object.assign(g.item,pixelSize(g.item,g.width+(g.x-g.startX)/scale,g.height+(g.y-g.startY+scrollY-g.scrollStart)/scale,layoutWidth||grid.clientWidth));placeWidgets();return;}
+ if(g.type==='resize'){const size=pixelSize(g.item,g.width+(g.x-g.startX)/scale,g.height+(g.y-g.startY+scrollY-g.scrollStart)/scale,layoutWidth||grid.clientWidth),me=positions.get(g.item.id),guides=[];
+  // Ímã no redimensionamento: borda direita/de baixo encaixa na dos vizinhos (com linha-guia).
+  if(me){const others=[...positions.values()].filter(p=>p.id!==g.item.id),gap=gapSize();let bx=null,by=null,dx=12,dy=12;
+   for(const o of others){for(const edge of [o.x+o.width,o.x-gap]){const d=Math.abs(me.x+size.width-edge);if(d<dx){dx=d;bx=edge;}}for(const edge of [o.y+o.height,o.y-gap]){const d=Math.abs(me.y+size.height-edge);if(d<dy){dy=d;by=edge;}}}
+   if(bx!==null&&bx-me.x>=size.width-12){size.width=Math.max(pixelSize(g.item,0,0,layoutWidth).width,bx-me.x);guides.push({axis:'x',at:bx});}
+   if(by!==null){size.height=Math.max(pixelSize(g.item,0,0,layoutWidth).height,by-me.y);guides.push({axis:'y',at:by});}}
+  Object.assign(g.item,size);placeWidgets();showGuides(guides);return;}
  if(!g.dragging&&Math.hypot(g.x-g.startX,g.y-g.startY)<5)return;
  if(!g.dragging){g.dragging=true;g.widget.classList.add('widget-in-flight');document.body.classList.add('widget-moving');}
  const x=(g.x-rect.left)/scale,y=(g.y-rect.top)/scale;
  // Posição livre: o card vai para onde o ponteiro está (com ímã perto das bordas dos vizinhos). Os outros só descem se ficarem por baixo dele.
- const s=snapPosition([...positions.values()].filter(p=>p.id!==g.item.id),g.width,g.height,x-g.offsetX,y-g.offsetY,layoutWidth||grid.clientWidth,gapSize());g.item.x=s.x;g.item.y=s.y;
+ if(!g.orig)g.orig={width:positions.get(g.item.id)?.width??g.width,height:positions.get(g.item.id)?.height??g.height};
+ const s=dropTarget([...positions.values()].filter(p=>p.id!==g.item.id),{id:g.item.id,...g.orig},x-g.offsetX,y-g.offsetY,layoutWidth||grid.clientWidth,gapSize());
+ g.item.x=s.x;g.item.y=s.y;
+ // Diminui só se não couber no espaço; voltando para um espaço maior, recupera o tamanho original.
+ if(s.width!==g.orig.width||s.height!==g.orig.height){g.item.width=s.width;g.item.height=s.height;}else{g.item.width=g.orig.width;g.item.height=g.orig.height;}
+ showGuides(s.guides);
  placeWidgets();g.widget.style.setProperty('transform','translate('+Math.max(0,Math.min((layoutWidth||grid.clientWidth)-g.width,x-g.offsetX))+'px,'+Math.max(0,y-g.offsetY)+'px)','important');
 }
 function finishGesture(cancel=false){
  if(!gesture)return;const g=gesture;
+ showGuides([]);
  if(!cancel&&(g.dragging||g.type==='resize'))commit();
  gesture=null;cancelAnimationFrame(scrollFrame);scrollFrame=0;
  if(cancel)draft=g.before.map(x=>({...x}));

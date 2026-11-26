@@ -84,3 +84,7 @@ th .table-sort{display:inline-flex;align-items:center;justify-content:space-betw
 body.dashboard-editing .dashboard-top,body.dashboard-editing .dashboard-top *{-webkit-user-select:none;user-select:none}
 /* Reserva o espaço da barra de rolagem: a largura não muda quando a página cresce */
 html{scrollbar-gutter:stable}
+/* Linhas-guia de alinhamento ao arrastar */
+.layout-guide{position:absolute;left:0;top:0;pointer-events:none;z-index:40;background:#ff3fb4;box-shadow:0 0 6px #ff3fb4aa}
+.layout-guide.is-x{width:1px;height:100%}
+.layout-guide.is-y{height:1px;width:100%}

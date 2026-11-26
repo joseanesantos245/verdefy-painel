@@ -48,3 +48,12 @@ test('magnet: landing slightly over a neighbour slides the card into the free sp
  // Vaga entre os dois é x=268; soltou em x=300 (32 px por cima do vizinho da direita).
  assert.deepEqual(snapPosition(others,250,120,300,4,1100),{x:268,y:0});
 });
+test('drop into a smaller gap shrinks the card to fit; alignment guides are reported',async()=>{
+ const {dropTarget}=await import('../dist/modules/free-layout.js');
+ const others=[{id:'a',x:0,y:0,width:250,height:120},{id:'b',x:468,y:0,width:250,height:120}];
+ // Vaga entre a e b: 268..450 (182 px). Card de 250 px cai no meio → diminui para 182 e fica alinhado no topo.
+ const r=dropTarget(others,{id:'pendingRevenue',width:250,height:120},250,5,1100);
+ assert.equal(r.x,268);assert.equal(r.y,0);assert.equal(r.width,182);assert.ok(r.guides.some(g=>g.axis==='y'&&g.at===0));
+ // Espaço livre: mantém o tamanho.
+ assert.equal(dropTarget(others,{id:'pendingRevenue',width:250,height:120},740,3,1100).width,250);
+});
