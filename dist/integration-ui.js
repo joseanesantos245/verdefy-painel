@@ -16,7 +16,7 @@ export function renderIntegrationAccounts(catalog){currentCatalog=catalog;if(int
 }
 async function loadIntegrationData(){try{integrationData=await api();const d=integrationData;renderUtmScripts(d.pixels);$('sales-receipt-state').textContent=d.receipt.count+' vendas recebidas'+((d.salesStates||[]).some(s=>s.state!=='paid')?' ('+d.salesStates.map(s=>({paid:'pagas',refunded:'estornadas'}[s.state]||s.state)+': '+s.count).join(', ')+')':'')+'. '+(d.receipt.last_paid?'Pagamento mais recente: '+new Date(d.receipt.last_paid).toLocaleString('pt-BR')+'. ': 'Aguardando recebimento real. ')+'Pix gerados registrados: '+(d.pixOrders||[]).reduce((n,s)=>n+s.count,0)+'.';
  renderCredentialSources(d);
- const list=$('credential-list');list.replaceChildren();if(!d.credentials.length)list.append(node('p','Nenhuma credencial gerada por aqui.'));for(const c of d.credentials){const row=node('div',undefined,'integration-profile');row.append(node('strong',c.name),node('small',c.revoked_at?'Revogada':'Ativa'));if(!c.revoked_at){const revoke=node('button','Revogar');revoke.type='button';revoke.className='secondary';revoke.onclick=async()=>{if(!confirm('Revogar esta credencial? A loja que usa este token deixara de enviar vendas.'))return;try{await api({action:'revoke',id:c.id});await loadIntegrationData();feedback('Credencial revogada.');}catch(e){feedback(e.message);}};row.append(revoke);}list.append(row);}
+ renderCredentials(d.credentials);
  const pixels=$('pixel-list');pixels.replaceChildren();for(const pixel of d.pixels){const row=node('div',undefined,'integration-profile');row.append(node('strong',pixel.name),node('small','ID: '+pixel.id),node('small',pixel.origin),node('small',(pixel.visits||0)+' visitas recebidas'+(pixel.last_visit?' / Ultima visita: '+new Date(pixel.last_visit).toLocaleString('pt-BR'):'')));const snippet='<script defer src="'+receiver+'/tracker.js?pixel='+pixel.id+'"></script>';const code=document.createElement('textarea');code.readOnly=true;code.rows=3;code.value=snippet;code.setAttribute('aria-label','Script de '+pixel.name);const copy=node('button','Copiar script');copy.type='button';copy.onclick=()=>copyText(snippet);row.append(code,copy,destinationControls(pixel,d));pixels.append(row);}if(!d.pixels.length)pixels.append(node('p','Nenhum rastreador criado.'));
  }catch(e){feedback(e.message);}}
 async function copyText(text){try{await navigator.clipboard.writeText(text);feedback('Copiado.');}catch{feedback('Selecione o texto e copie manualmente.');}}
@@ -74,3 +74,35 @@ function destinationControls(pixel,data){const wrap=node('div',undefined,'integr
 
 function renderUtmScripts(pixels){const select=$('utm-tracker'),previous=select.value;select.replaceChildren(new Option('Selecione a oferta',''));for(const p of pixels)select.append(new Option(p.name+' — '+p.origin,p.id));if(pixels.some(p=>p.id===previous))select.value=previous;else if(pixels.length===1)select.value=pixels[0].id;const update=()=>{const p=pixels.find(p=>p.id===select.value);$('utm-tracker-script').value=p?'<script defer src="'+receiver+'/tracker.js?pixel='+p.id+'"></script>':'';$('copy-utm-tracker').disabled=!p;};select.onchange=update;update();}
 $('copy-utm-tracker').onclick=()=>copyText($('utm-tracker-script').value);
+
+// Tokens: Revogar (vermelho, com confirmação), Desfazer por alguns segundos e × para tirar revogados da lista.
+const undoUntil=new Map();let credentialTimer=null,credentialItems=[];
+const when=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+function credentialButton(text,cls,onclick,label){const b=node('button',text,cls);b.type='button';b.onclick=onclick;if(label){b.setAttribute('aria-label',label);b.title=label;}return b;}
+function askInline(row,question,confirmText,action){
+ const box=node('div',undefined,'credential-confirm');box.append(node('span',question));
+ const actions=node('div',undefined,'credential-actions');
+ actions.append(credentialButton('Cancelar','secondary',()=>renderCredentials(credentialItems)),credentialButton(confirmText,'credential-danger',async e=>{e.currentTarget.disabled=true;await action();}));
+ box.append(actions);row.replaceChildren(box);row.classList.add('is-asking');
+}
+function renderCredentials(items){
+ credentialItems=items;clearInterval(credentialTimer);credentialTimer=null;
+ const list=$('credential-list');list.replaceChildren();
+ if(!items.length){list.append(node('p','Nenhuma credencial gerada por aqui.'));return;}
+ for(const c of items){
+  const row=node('div',undefined,'integration-profile credential-row'+(c.revoked_at?' is-revoked':''));
+  const info=node('div',undefined,'credential-info');info.append(node('strong',c.name));
+  const status=node('small',c.revoked_at?'Revogado em '+when(c.revoked_at):'Ativo'+(c.created_at?' · criado em '+when(c.created_at):''),'credential-status '+(c.revoked_at?'is-off':'is-on'));info.append(status);row.append(info);
+  const actions=node('div',undefined,'credential-actions');
+  if(!c.revoked_at){
+   actions.append(credentialButton('Revogar','credential-danger',()=>askInline(row,'Revogar o token “'+c.name+'”? A loja que usa este token para de enviar vendas na hora.','Revogar',async()=>{try{const r=await api({action:'revoke',id:c.id});undoUntil.set(c.id,r.undoUntil||Date.now()+15000);await loadIntegrationData();feedback('Token revogado. Clicou sem querer? Use Desfazer.');}catch(e){feedback(e.message);renderCredentials(credentialItems);}})));
+  }else if((undoUntil.get(c.id)||0)>Date.now()){
+   const undo=credentialButton('','credential-undo',async()=>{undo.disabled=true;try{await api({action:'restore-credential',id:c.id});undoUntil.delete(c.id);await loadIntegrationData();feedback('Pronto: o token voltou a funcionar, sem precisar mudar nada na loja.');}catch(e){undoUntil.delete(c.id);feedback(e.message);renderCredentials(credentialItems);}});
+   const tick=()=>{const left=Math.ceil(((undoUntil.get(c.id)||0)-Date.now())/1000);if(left<=0){undoUntil.delete(c.id);renderCredentials(credentialItems);return false;}undo.textContent='↶ Desfazer ('+left+'s)';return true;};
+   tick();actions.append(undo);if(!credentialTimer)credentialTimer=setInterval(()=>{for(const b of document.querySelectorAll('.credential-undo'))b.dispatchEvent(new Event('tick'));},500);undo.addEventListener('tick',tick);
+  }else{
+   actions.append(credentialButton('×','credential-remove',()=>askInline(row,'Excluir o token “'+c.name+'” da lista? Ele já não funciona; isso só limpa a lista.','Excluir',async()=>{try{await api({action:'delete-credential',id:c.id});await loadIntegrationData();feedback('Token excluído da lista.');}catch(e){feedback(e.message);renderCredentials(credentialItems);}}),'Excluir da lista'));
+  }
+  row.append(actions);list.append(row);
+ }
+}

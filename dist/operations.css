@@ -140,3 +140,28 @@ html[data-theme=light] .kit-facts dt{color:#087f53}
 .kit-explain summary{cursor:pointer;font-weight:700;font-size:13px}
 .kit-ai{margin-top:16px;padding:12px 14px;border-radius:14px;border:1px solid #28e2a466;background:linear-gradient(135deg,#28e2a414,#28e2a405)}
 .kit-ai h4{margin-top:2px}
+/* Tokens (Webhooks / API): Revogar vermelho, Desfazer e × para tirar revogados da lista */
+.credential-row{display:flex!important;align-items:center;justify-content:space-between;gap:12px}
+.credential-info{display:flex;flex-direction:column;gap:3px;min-width:0}
+.credential-status.is-on{color:#22c55e;font-weight:700}
+.credential-status.is-off{color:#ef4444;font-weight:700}
+.credential-row.is-revoked strong{opacity:.6;text-decoration:line-through}
+.credential-actions{display:flex;gap:8px;align-items:center;flex:none}
+html button.credential-danger{background:#dc2626!important;border:1px solid #dc2626!important;color:#fff!important;box-shadow:none!important}
+html button.credential-danger:hover:not(:disabled){background:#ef4444!important}
+html button.credential-undo{background:transparent!important;border:1px solid #f59e0b!important;color:#f59e0b!important;box-shadow:none!important;font-variant-numeric:tabular-nums}
+html button.credential-remove{width:32px;height:32px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;font-size:20px;line-height:1;background:transparent!important;border:1px solid #ef444466!important;color:#ef4444!important;box-shadow:none!important}
+html button.credential-remove:hover{background:#ef44441f!important;border-color:#ef4444!important}
+.credential-row.is-asking{border-color:#ef444488!important}
+.credential-confirm{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;width:100%;font-size:13px;font-weight:600}
+/* Assistente: cartões simples/avançado com gradiente laranja */
+html .kit-choice-card.kit-mode{background:radial-gradient(120% 90% at 0% 0%,#d9775740 0%,transparent 55%),linear-gradient(140deg,#3b2114 0%,#22160f 45%,#121513 100%)!important;border-color:#d9775766;color:#eadfd4!important;transition:border-color .2s,box-shadow .2s,transform .2s}
+html .kit-choice-card.kit-mode strong{color:#f2a57c}
+html .kit-choice-card.kit-mode small,html .kit-choice-card.kit-mode ul{color:#e2d3c5}
+html .kit-choice-card.kit-mode:hover,html .kit-choice-card.kit-mode.is-selected{background:radial-gradient(120% 90% at 0% 0%,#d9775766 0%,transparent 60%),linear-gradient(140deg,#4a2816 0%,#27180f 45%,#131614 100%)!important;border-color:#e8875c;box-shadow:0 0 0 1px #e8875c55,0 10px 30px -12px #d97757aa!important;transform:translateY(-1px)}
+html .kit-mode .kit-badge{background:#d97757;color:#1b0f08}
+html .kit-mode .kit-badge.is-soft{background:#7d5a45;color:#fbe9dc}
+html[data-theme=light] .kit-choice-card.kit-mode{background:radial-gradient(120% 90% at 0% 0%,#f6b48f88 0%,transparent 60%),linear-gradient(140deg,#fde4d3 0%,#fff3ea 55%,#fffaf6 100%)!important;color:#3d2a1f!important}
+html[data-theme=light] .kit-choice-card.kit-mode strong{color:#b4532a}
+html[data-theme=light] .kit-choice-card.kit-mode small,html[data-theme=light] .kit-choice-card.kit-mode ul{color:#5a4030}
+html[data-theme=light] .kit-choice-card.kit-mode:hover,html[data-theme=light] .kit-choice-card.kit-mode.is-selected{background:radial-gradient(120% 90% at 0% 0%,#f39a6a99 0%,transparent 60%),linear-gradient(140deg,#fcd6bd 0%,#ffefe3 55%,#fffaf6 100%)!important}

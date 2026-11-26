@@ -31,9 +31,19 @@ test('a credential created by name identifies its sales without a source in the 
  assert.equal((await send(first.token,{...sale,source:null})).status,400);
  await integrationSettings(post({action:'revoke',id:first.id}),DB,async()=>[]);
  assert.equal((await send(first.token)).status,401);
+ // Desfazer logo após revogar volta o mesmo token; depois do prazo, não.
+ assert.equal((await integrationSettings(post({action:'delete-credential',id:second.id}),DB,async()=>[])).status,409);
+ assert.equal((await integrationSettings(post({action:'restore-credential',id:first.id}),DB,async()=>[])).status,200);
+ assert.equal((await send(first.token,{...sale,orderId:'after-undo'})).status,200);
+ await integrationSettings(post({action:'revoke',id:first.id}),DB,async()=>[]);
+ await DB.prepare('UPDATE api_credentials SET revoked_at=? WHERE id=?').bind(Date.now()-60000,first.id).run();
+ assert.equal((await integrationSettings(post({action:'restore-credential',id:first.id}),DB,async()=>[])).status,409);
+ assert.equal((await send(first.token)).status,401);
  assert.equal((await send('legacy-isolated',sale)).status,400);
  assert.equal((await send('legacy-isolated',{...sale,source:'gokoco'})).status,200);
  assert.equal(validateSale({...sale,source:'gokoco'}).source,'gokoco');
+ assert.equal((await integrationSettings(post({action:'delete-credential',id:first.id}),DB,async()=>[])).status,200);
+ assert.equal((await DB.prepare('SELECT count(*) AS n FROM api_credentials WHERE id=?').bind(first.id).first()).n,0);
 });
 test('account preferences cannot enable accounts outside authorized profile',async()=>{const DB=database();const allowed=async()=>[{id:'123456'}];assert.equal((await integrationSettings(post({action:'account',ids:['999999'],enabled:true}),DB,allowed)).status,403);assert.equal((await integrationSettings(post({action:'account',ids:['123456'],enabled:false}),DB,allowed)).status,200);assert.equal((await DB.prepare('SELECT enabled FROM meta_account_preferences').first()).enabled,0);});
 test('tracker script is public but events require configured origin; only PageView accepted',async()=>{const DB=database();const result=await integrationSettings(post({action:'pixel',name:'Isolated tracker',origin:'https://store.invalid'}),DB,async()=>[]);const pixel=await result.json();assert.equal(result.status,201);assert.equal((await integrationSettings(post({action:'pixel',name:'Bad',origin:'http://unsafe.invalid'}),DB,async()=>[])).status,400);

@@ -1,4 +1,5 @@
 import {initCapi,pauseDestination} from '../../services/sales/capi.js';
+const UNDO_MS=15000;
 export const RECEIVER='https://verdefy.loja-oficial.workers.dev';
 export async function initIntegrations(db){await db.batch([db.prepare('CREATE TABLE IF NOT EXISTS tracking_pixel_origins(pixel_id TEXT NOT NULL,origin TEXT NOT NULL,PRIMARY KEY(pixel_id,origin))'),db.prepare('CREATE TABLE IF NOT EXISTS verdefy_sales(source TEXT NOT NULL,order_id TEXT NOT NULL,paid_at INTEGER NOT NULL,body TEXT NOT NULL,PRIMARY KEY(source,order_id))'),db.prepare('CREATE TABLE IF NOT EXISTS tracking_events(id TEXT PRIMARY KEY,pixel_id TEXT NOT NULL,at INTEGER NOT NULL,path TEXT NOT NULL,tracking TEXT NOT NULL)'),
  db.prepare('CREATE TABLE IF NOT EXISTS api_credentials(id TEXT PRIMARY KEY,name TEXT NOT NULL,source TEXT NOT NULL,token_hash TEXT NOT NULL UNIQUE,created_at INTEGER NOT NULL,revoked_at INTEGER)'),
@@ -48,7 +49,24 @@ export async function integrationSettings(req,db,accountList,pixelList=async()=>
  if(d.action==='revoke'){
 
   if(!/^[a-f0-9-]{36}$/.test(d.id||''))return json({message:'Credencial invalida.'},400);
-  await db.prepare('UPDATE api_credentials SET revoked_at=? WHERE id=?').bind(Date.now(),d.id).run();return json({ok:true});
+  const now=Date.now();await db.prepare('UPDATE api_credentials SET revoked_at=? WHERE id=? AND revoked_at IS NULL').bind(now,d.id).run();return json({ok:true,undoUntil:now+UNDO_MS});
+ }
+ // Desfazer: só logo após revogar (clique sem querer). Depois disso, revogado é definitivo — gere outro token.
+ if(d.action==='restore-credential'){
+  if(!/^[a-f0-9-]{36}$/.test(d.id||''))return json({message:'Credencial invalida.'},400);
+  const row=await db.prepare('SELECT revoked_at FROM api_credentials WHERE id=?').bind(d.id).first();
+  if(!row)return json({message:'Credencial nao encontrada.'},404);
+  if(!row.revoked_at)return json({ok:true});
+  if(Date.now()-row.revoked_at>UNDO_MS)return json({message:'O prazo para desfazer acabou. Gere um token novo e atualize o segredo VERDEFY_TOKEN da loja.'},409);
+  await db.prepare('UPDATE api_credentials SET revoked_at=NULL WHERE id=? AND revoked_at=?').bind(d.id,row.revoked_at).run();return json({ok:true});
+ }
+ // Tirar da lista: somente tokens já revogados.
+ if(d.action==='delete-credential'){
+  if(!/^[a-f0-9-]{36}$/.test(d.id||''))return json({message:'Credencial invalida.'},400);
+  const row=await db.prepare('SELECT revoked_at FROM api_credentials WHERE id=?').bind(d.id).first();
+  if(!row)return json({ok:true});
+  if(!row.revoked_at)return json({message:'Revogue o token antes de exclui-lo da lista.'},409);
+  await db.prepare('DELETE FROM api_credentials WHERE id=? AND revoked_at IS NOT NULL').bind(d.id).run();return json({ok:true});
  }
  if(d.action==='pixel'){
   const name=String(d.name||'').trim();let origin;try{const u=new URL(d.origin);if(u.protocol!=='https:'||u.username||u.password||u.port||u.pathname!=='/'||u.search||u.hash)throw Error();origin=u.origin;}catch{return json({message:'Informe apenas o dominio HTTPS, por exemplo https://sua-loja.com.'},400);}

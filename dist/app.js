@@ -4,7 +4,7 @@ import {alignHourlySales} from './modules/hourly-profit.js';
 import './dashboard-layout.js?v=harmony9';
 import {renderDashboard,renderDashboardState,needsHourlyData} from './dashboard-editor.js?v=harmony9';
 import './explorer-ui.js?v=harmony9';
-import {renderIntegrationAccounts} from './integration-ui.js?v=central4';
+import {renderIntegrationAccounts} from './integration-ui.js?v=central5';
 import {renderFunnel} from './funnel.js?v=forest-tangerine1';
 import {MultiSelect} from './multiselect.js?v=search-1';
 import {applyPrivacy} from './privacy.js';

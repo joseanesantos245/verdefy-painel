@@ -542,3 +542,8 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Corrigido: ao recarregar já na aba Loja nova o status não era buscado (passos voltavam a pendente).
 - Passo Script: botões "Abrir minha página" e "Testar agora"; pode ficar pendente e ser testado depois.
 - `action-fx.js`: botões copiar/baixar/exportar verdes com animação. Assets: kit-ui v3, operations.css v6, action-fx v1.
+
+## 2026-11-25 — Tokens: revogar com desfazer e excluir da lista; cartões laranja
+- Webhooks / API: Revogar vermelho com confirmação na própria linha; Desfazer por 15 s (`restore-credential`, servidor recusa depois do prazo); × exclui da lista somente tokens revogados (`delete-credential`).
+- Revogado continua definitivo depois do prazo: gerar token novo e atualizar `VERDEFY_TOKEN`.
+- Loja nova: cartões simples/avançado com gradiente laranja. Assets: operations.css v7, integration-ui central5.
