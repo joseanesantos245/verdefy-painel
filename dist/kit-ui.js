@@ -1,4 +1,4 @@
-// Integrações → Loja nova: assistente passo a passo para ligar o rastreamento completo em qualquer projeto.
+// Integrações → Loja nova: assistente passo a passo (simples ou avançado) para ligar o rastreamento em qualquer projeto.
 const $=id=>document.getElementById(id);
 const RECEIVER='https://verdefy.loja-oficial.workers.dev';
 const UTM='utm_source=FB&utm_id={{campaign.id}}&utm_campaign={{campaign.name}}|{{campaign.id}}&utm_medium={{adset.name}}|{{adset.id}}&utm_content={{ad.name}}|{{ad.id}}&utm_term={{placement}}';
@@ -28,17 +28,43 @@ await verdefy.venda({ ...dadosDoPedido, pagoEm, reembolsadoEm }, 'reembolsado');
 
 // itens: [{ id: 'produto-fixo', nome: 'Nome', quantidade: 1 }]  ← sempre o mesmo id por produto
 // cliente: { email, telefone, nome, cidade, uf, cep }          ← vai só criptografado (SHA-256)`;
+// Pedido pronto para colar no assistente de IA que programa a loja (sem token: ele fica no segredo do servidor).
+const AI_PROMPT=`Quero ligar minha loja ao Verdefy (painel de rastreamento de vendas). Anexei o arquivo verdefy-connector.js. Faça exatamente assim:
 
-let data=null,catalog=null,freshToken=null,lastStep=null;
+1. Coloque verdefy-connector.js junto do código do SERVIDOR da loja (backend / Worker / API). Nunca na pasta pública do site (HTML, imagens), porque ele usa um token secreto.
+2. O token já está salvo como segredo VERDEFY_TOKEN no servidor. Leia de env.VERDEFY_TOKEN (ou process.env.VERDEFY_TOKEN). Não escreva o token no código.
+3. No checkout (navegador), quando o cliente pedir o Pix, envie junto do pedido para o servidor:
+   rastreio: window.Verdefy?.checkoutData?.() || {}
+   e salve esse "rastreio" no pedido.
+4. No servidor, use:
+   import { createVerdefy } from './verdefy-connector.js';
+   const verdefy = createVerdefy({ token: env.VERDEFY_TOKEN });
+   e chame verdefy.venda(pedido, etapa) nestes momentos:
+   - 'pix_gerado': logo depois que o gateway gerar o Pix com sucesso;
+   - 'pago': somente depois que o gateway confirmar o pagamento (webhook do gateway validado ou consulta à API do gateway), informando pagoEm;
+   - 'expirado': quando o Pix expirar;
+   - 'reembolsado': quando houver estorno (com pagoEm e reembolsadoEm).
+5. Formato do pedido:
+   { id, valor (reais), gateway, criadoEm, pagoEm,
+     itens: [{ id: ID fixo do produto, nome, quantidade }],
+     cliente: { email, telefone, nome, cidade, uf, cep },
+     rastreio, ip: IP do cliente (CF-Connecting-IP ou X-Forwarded-For), navegador: User-Agent }
+6. Uma falha do Verdefy nunca pode travar a venda: use try/catch e registre só a mensagem do erro, sem dados do cliente. Em Cloudflare Workers, rode com ctx.waitUntil.
+7. Toda cobrança real (produto principal, order bump, upsell) vai como venda, com o ID fixo de cada produto. Não envie pedidos de teste.
+8. Crie um teste com fetch simulado e me mostre em quais arquivos e linhas ficou cada chamada.`;
+
+let data=null,catalog=null,freshToken=null,lastStep=null,loading=false,scriptNote='';
 let state=(()=>{try{return JSON.parse(localStorage.getItem(STORE_KEY)||'{}');}catch{return {};}})();
+// Quem começou antes da escolha simples/avançado continua no avançado.
+if(!state.mode&&state.checkout)state.mode='advanced';
 const save=()=>{try{localStorage.setItem(STORE_KEY,JSON.stringify(state));}catch{}};
 const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;};
 async function api(body){const r=await fetch('/api/integrations',{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||'Não foi possível concluir.');return d;}
 function download(name,text,type='text/plain'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}
 function codeBlock(label,text,file){
  const wrap=el('div','kit-code'),area=document.createElement('textarea');area.readOnly=true;area.rows=Math.min(16,text.split('\n').length+1);area.value=text;area.setAttribute('aria-label',label);
- const row=el('div','kit-actions'),copy=el('button','secondary');copy.type='button';copy.textContent='Copiar';copy.onclick=async()=>{try{await navigator.clipboard.writeText(area.value);copy.textContent='Copiado ✓';setTimeout(()=>copy.textContent='Copiar',1500);}catch{area.select();}};row.append(copy);
- if(file){const dl=el('button','secondary');dl.type='button';dl.textContent='Baixar '+file.name;dl.onclick=()=>download(file.name,area.value,file.type);row.append(dl);}
+ const row=el('div','kit-actions'),copy=el('button','fx-copy');copy.type='button';copy.textContent='Copiar';copy.onclick=async()=>{try{await navigator.clipboard.writeText(area.value);}catch{area.select();}};row.append(copy);
+ if(file){const dl=el('button','fx-download');dl.type='button';dl.textContent='Baixar '+file.name;dl.onclick=()=>download(file.name,area.value,file.type);row.append(dl);}
  wrap.append(area,row);return wrap;
 }
 function policyHtml(f){
@@ -74,42 +100,60 @@ function policyHtml(f){
 const pixel=()=>(data?.pixels||[]).find(p=>p.id===state.pixel)||null;
 const destination=()=>(data?.destinations||[]).find(d=>d.tracker_id===state.pixel)||null;
 const hasToken=()=>(data?.credentials||[]).some(c=>!c.revoked_at);
-// Cada passo: título, explicação, conteúdo e se já está concluído (para o checklist).
+const visitText=()=>pixel()?.last_visit?'Script recebendo visitas — '+new Date(pixel().last_visit).toLocaleString('pt-BR'):'Script recebendo visitas';
+// Cada passo: título e se já está concluído. O modo simples pula checkout, Meta pelo servidor e vendas.
 function steps(){
- const own=state.checkout==='own';
- return [
-  {id:'start',title:'Antes de começar',done:()=>!!state.started},
-  {id:'checkout',title:'Onde fica o checkout',done:()=>!!state.checkout},
+ const own=state.checkout==='own',simple=state.mode==='simple';
+ const all=[
+  {id:'start',title:'Antes de começar',done:()=>!!state.mode},
+  {id:'checkout',title:'Onde fica o checkout',done:()=>!!state.checkout,advanced:true},
   {id:'tracker',title:'Rastreador da loja',done:()=>!!pixel()},
-  {id:'meta',title:'Envio para a Meta',done:()=>!!destination()?.enabled},
-  {id:'script',title:'Script na página',done:()=>!!pixel()?.last_visit},
+  {id:'meta',title:'Envio para a Meta',done:()=>!!destination()?.enabled,advanced:true},
+  {id:'script',title:simple?'Scripts na página':'Script na página',done:()=>!!pixel()?.last_visit},
   {id:'utm',title:'UTMs nos anúncios',done:()=>!!state.utmDone},
-  {id:'sales',title:own?'Vendas pelo servidor':'Vendas da plataforma',done:()=>own?hasToken()&&!!state.connectorDone:false},
+  {id:'sales',title:own?'Vendas pelo servidor':'Vendas da plataforma',done:()=>own?hasToken()&&!!state.connectorDone:false,advanced:true},
   {id:'privacy',title:'Privacidade (LGPD)',done:()=>!!state.privacyDone},
-  {id:'check',title:'Conferir tudo',done:()=>(data?.receipt?.count||0)>0&&!!pixel()?.last_visit},
+  {id:'check',title:'Conferir tudo',done:()=>simple?!!pixel()?.last_visit&&!!state.utmDone:(data?.receipt?.count||0)>0&&!!pixel()?.last_visit},
  ];
+ return simple?all.filter(s=>!s.advanced):all;
 }
 function render(){
- const list=steps();let index=Math.max(0,list.findIndex(s=>s.id===state.step));if(index<0)index=0;const step=list[index];
- const nav=$('kit-steps');nav.replaceChildren(...list.map((s,i)=>{const b=el('button','kit-step-link'+(i===index?' is-current':'')+(s.done()?' is-done':''));b.type='button';b.innerHTML='<span>'+(s.done()?'✓':i+1)+'</span>'+esc(s.title);b.onclick=()=>{state.step=s.id;save();render();};if(i>1&&!state.checkout)b.disabled=true;return b;}));
- $('kit-progress').style.setProperty('--kit-progress',Math.round(list.filter(s=>s.done()).length/list.length*100)+'%');
- $('kit-progress-label').textContent=list.filter(s=>s.done()).length+' de '+list.length+' concluídos';
- if(lastStep!==step.id){freshToken=null;lastStep=step.id;}
+ const list=steps();let index=Math.max(0,list.findIndex(s=>s.id===state.step));const step=list[index];
+ // Sem os dados do servidor ainda, não marca nada como pendente por engano.
+ const done=s=>data||!['tracker','meta','script','sales','check'].includes(s.id)?s.done():false;
+ const nav=$('kit-steps');nav.replaceChildren(...list.map((s,i)=>{const b=el('button','kit-step-link'+(i===index?' is-current':'')+(done(s)?' is-done':''));b.type='button';b.innerHTML='<span>'+(done(s)?'✓':i+1)+'</span>'+esc(s.title);b.onclick=()=>{state.step=s.id;save();render();};if(i>0&&!state.mode||state.mode==='advanced'&&i>1&&!state.checkout)b.disabled=true;return b;}));
+ const total=list.filter(done).length;
+ $('kit-progress').style.setProperty('--kit-progress',Math.round(total/list.length*100)+'%');
+ $('kit-progress-label').textContent=(data?total+' de '+list.length+' concluídos':'Carregando status…')+(state.mode?' · modo '+(state.mode==='simple'?'simples':'avançado'):'');
+ if(lastStep!==step.id){freshToken=null;scriptNote='';lastStep=step.id;}
  const body=$('kit-body');body.replaceChildren();
- const h=el('h3',null,'<span class="kit-step">'+(index+1)+'</span>'+esc(step.title));body.append(h);
- (RENDER[step.id]||(()=>{}))(body);
+ body.append(el('h3',null,'<span class="kit-step">'+(index+1)+'</span>'+esc(step.title)));
+ if(!data&&loading&&['tracker','meta','script','sales','check'].includes(step.id))body.append(tip('Carregando o status da sua loja…'));
+ else (RENDER[step.id]||(()=>{}))(body);
  const footer=el('div','kit-footer');
  if(index>0){const back=el('button','secondary');back.type='button';back.textContent='← Voltar';back.onclick=()=>{state.step=list[index-1].id;save();render();};footer.append(back);}
- if(index<list.length-1&&step.id!=='checkout'){const next=el('button','kit-next');next.type='button';next.textContent=step.id==='start'?'Começar →':'Próximo passo →';next.onclick=()=>{if(step.id==='start')state.started=true;state.step=list[index+1].id;save();render();};footer.append(next);}
+ if(index<list.length-1&&!['start','checkout'].includes(step.id)){const next=el('button','kit-next');next.type='button';next.textContent='Próximo passo →';next.onclick=()=>{state.step=list[index+1].id;save();render();};footer.append(next);}
  body.append(footer);
 }
 const p=(html,cls)=>el('p',cls,html);
 const tip=html=>el('div','kit-tip',html);
+const explain=(title,html)=>{const d=el('details','kit-explain');d.innerHTML='<summary>'+title+'</summary><div>'+html+'</div>';return d;};
 const RENDER={
  start(b){
-  b.append(p('Este assistente liga uma loja nova ao Verdefy em poucos minutos. No fim, o painel mostra de qual anúncio veio cada venda e envia as compras para a Meta pelo servidor, recuperando o que o Pixel do navegador perde.'));
-  const ul=el('ul','kit-need');ul.innerHTML='<li><strong>Facebook conectado</strong> no painel (aba <em>Anúncios</em>) com a conta de anúncios e o Pixel da oferta.</li><li><strong>Endereço da página de venda</strong> (ex.: https://minha-oferta.com).</li><li><strong>Acesso para editar o &lt;head&gt;</strong> da página (construtor de páginas, HTML ou tema).</li><li><strong>Saber onde fica o checkout</strong>: numa plataforma (Kiwify, Hotmart…) ou no seu próprio servidor.</li>';b.append(el('h4',null,'Você vai precisar de'),ul);
-  b.append(tip('Dica: faça tudo numa única sessão. O progresso fica salvo neste navegador e você pode voltar a qualquer passo pela lista à esquerda.'));
+  b.append(p('Este assistente liga uma loja nova ao Verdefy. Primeiro escolha o tipo de rastreamento — dá para começar no simples e mudar para o avançado depois, sem perder nada.'));
+  const grid=el('div','kit-choice');
+  const options=[
+   ['simple','Rastreamento simples','Igual às ferramentas de UTM: cola o script do Verdefy e o Pixel da Meta na página e coloca as UTMs nos anúncios. Pronto em ~10 minutos.',['Visitas, início de checkout e funil','De qual campanha/anúncio veio cada visita','Sem mexer no servidor nem em código de checkout'],'As vendas só aparecem no painel quando a loja ou a plataforma enviar a venda ao Verdefy (modo avançado).'],
+   ['advanced','Rastreamento avançado','Tudo do simples, mais as vendas confirmadas pelo servidor e enviadas direto para a Meta. Mais trabalho uma vez, mais dados para escalar.',['Cada venda ligada ao anúncio exato (lucro e ROI reais)','Compra e Pix gerado enviados à Meta pelo servidor','Recupera vendas que o Pixel perde (iPhone, bloqueadores)'],'Precisa de acesso ao código do checkout ou de uma plataforma integrada.'],
+  ];
+  for(const [value,title,desc,pros,note]of options){
+   const c=el('button','kit-choice-card kit-mode'+(state.mode===value?' is-selected':''));c.type='button';
+   c.innerHTML='<strong>'+title+(value==='advanced'?' <em class="kit-badge">mais lucro</em>':' <em class="kit-badge is-soft">mais fácil</em>')+'</strong><small>'+desc+'</small><ul>'+pros.map(x=>'<li>'+x+'</li>').join('')+'</ul><small class="kit-mode-note">'+note+'</small>';
+   c.onclick=()=>{state.mode=value;state.started=true;state.step=value==='advanced'?'checkout':'tracker';save();render();};grid.append(c);
+  }
+  b.append(grid);
+  const ul=el('ul','kit-need');ul.innerHTML='<li><strong>Endereço da página de venda</strong> (ex.: https://minha-oferta.com).</li><li><strong>Acesso para editar o &lt;head&gt;</strong> da página (construtor de páginas, HTML ou tema).</li><li><strong>Facebook conectado</strong> no painel (aba <em>Anúncios</em>) — no avançado, também o Pixel da oferta.</li>';b.append(el('h4',null,'Você vai precisar de'),ul);
+  b.append(tip('O progresso fica salvo neste navegador: pode fechar, recarregar ou voltar outro dia que o assistente continua de onde parou.'));
  },
  checkout(b){
   b.append(p('Isso define como as vendas chegam ao painel.'));
@@ -124,8 +168,9 @@ const RENDER={
   const pixels=data?.pixels||[];
   if(pixels.length){const label=el('label',null,'Usar um rastreador existente');const sel=document.createElement('select');sel.append(new Option('Escolha…',''),...pixels.map(x=>new Option(x.name+' — '+x.origin,x.id)));sel.value=state.pixel||'';sel.onchange=()=>{state.pixel=sel.value;save();render();};label.append(sel);b.append(label);}
   const form=el('form','kit-form');form.innerHTML='<label>Nome<input name="name" maxlength="80" required placeholder="Moldes low ticket"></label><label>Domínio da página de venda<input name="origin" type="url" required placeholder="https://minha-oferta.com"></label><button>Criar rastreador</button><p class="kit-msg" role="status"></p>';
-  form.onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(form));try{const d=await api({action:'pixel',name:f.name,origin:f.origin});state.pixel=d.id;save();await load();form.querySelector('.kit-msg').textContent='Rastreador criado ✓';}catch(err){form.querySelector('.kit-msg').textContent=err.message;}};
+  form.onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(form));try{const d=await api({action:'pixel',name:f.name,origin:f.origin});state.pixel=d.id;save();await load();}catch(err){form.querySelector('.kit-msg').textContent=err.message;}};
   b.append(el('h4',null,pixels.length?'Ou criar um novo':'Criar rastreador'),form);
+  if(state.pixel&&!pixel())b.append(tip('O rastreador escolhido antes não foi encontrado (pode ter sido apagado na aba Pixel). Escolha ou crie outro.'));
   if(pixel())b.append(tip('✓ Rastreador escolhido: <strong>'+esc(pixel().name)+'</strong> ('+esc(pixel().origin)+'). Se a loja usar outro domínio também (ex.: com www), cadastre na aba Pixel.'));
  },
  meta(b){
@@ -136,21 +181,38 @@ const RENDER={
   const acc=form.elements.account,px=form.elements.pixel,msg=form.querySelector('.kit-msg');
   (async()=>{try{if(!catalog){const r=await fetch('/api/catalog',{cache:'no-store'});catalog=await r.json();}acc.replaceChildren(new Option('Escolha a conta',''),...(catalog.accounts||[]).filter(a=>a.enabled!==false).map(a=>new Option(a.name,a.id)));if(dest)acc.value=dest.account_id;if(acc.value)acc.onchange();}catch{acc.replaceChildren(new Option('Conecte o Facebook na aba Anúncios',''));}})();
   acc.onchange=async()=>{px.replaceChildren(new Option('Carregando Pixels…',''));try{const r=await fetch('/api/meta/pixels?account='+encodeURIComponent(acc.value),{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.message);px.replaceChildren(new Option('Escolha o Pixel',''),...d.data.map(x=>new Option(x.name+' · '+x.id,x.id)));if(dest)px.value=dest.pixel_id;}catch(e){px.replaceChildren(new Option('Pixels indisponíveis',''));msg.textContent=e.message||'';}};
-  form.onsubmit=async e=>{e.preventDefault();try{await api({action:'destination',tracker:state.pixel,account:acc.value,pixel:px.value});await api({action:'activate-destination',tracker:state.pixel,confirmOtherSenderStopped:true});await load();msg.textContent='Envio para a Meta ligado ✓';render();}catch(err){msg.textContent=err.message;}};
+  form.onsubmit=async e=>{e.preventDefault();try{await api({action:'destination',tracker:state.pixel,account:acc.value,pixel:px.value});await api({action:'activate-destination',tracker:state.pixel,confirmOtherSenderStopped:true});await load();}catch(err){msg.textContent=err.message;}};
   b.append(form);
  },
  script(b){
   if(!pixel()){b.append(tip('Escolha ou crie o rastreador primeiro.'));return;}
-  b.append(p('Copie a linha abaixo e cole dentro do <code>&lt;head&gt;</code> de <strong>todas as páginas</strong>: venda, checkout e obrigado. Pode manter o código do Pixel da Meta normalmente.'));
+  const simple=state.mode==='simple';
+  b.append(p((simple?'<strong>1) Script do Verdefy.</strong> ':'')+'Copie a linha abaixo e cole dentro do <code>&lt;head&gt;</code> de <strong>todas as páginas</strong>: venda, checkout e obrigado.'+(simple?'':' Pode manter o código do Pixel da Meta normalmente.')));
   b.append(codeBlock('Script da loja','<script defer src="'+RECEIVER+'/verdefy.js?pixel='+pixel().id+'" data-policy="/privacidade"></script>'));
   b.append(el('h4',null,'O que essa linha faz'),el('ul',null,'<li>Guarda de qual anúncio a pessoa veio (por 30 dias).</li><li>Conta visitas e início de checkout para o funil “Real”.</li><li>Mostra o banner de cookies (Aceitar/Recusar) exigido pela LGPD.</li>'));
-  b.append(tip(pixel().last_visit?'✓ Funcionando: última visita recebida em '+new Date(pixel().last_visit).toLocaleString('pt-BR')+'.':'Depois de colar, abra a página uma vez e clique em <strong>Atualizar status</strong> no topo. Este passo fica verde quando a primeira visita chegar.'));
-  b.append(p('Construtores: Elementor → Configurações do site → Código personalizado (head). WordPress → plugin de cabeçalho. Página HTML → antes de <code>&lt;/head&gt;</code>.','fine'));
+  if(simple){
+   const meta=el('div','kit-sub');
+   meta.append(el('h4',null,'2) Pixel da Meta'),p('Cole também o código do seu Pixel no <code>&lt;head&gt;</code>, logo abaixo do script do Verdefy. Onde pegar: <strong>Gerenciador de Eventos</strong> da Meta → seu Pixel → <em>Configurar</em> → <em>Instalar o código manualmente</em> → copiar o código base. Se a página já tem o Pixel, não precisa colar de novo.'));
+   meta.append(tip('Use <strong>um só</strong> código de Pixel por página. Dois códigos iguais contam cada evento em dobro.'));b.append(meta);
+  }
+  const status=el('div','kit-sub');status.append(el('h4',null,'Testar se está funcionando'));
+  if(pixel().last_visit)status.append(tip('✓ <strong>Funcionando.</strong> Última visita recebida em '+new Date(pixel().last_visit).toLocaleString('pt-BR')+'.'));
+  else{
+   status.append(p('Depois de colar e publicar a página: 1) clique em <strong>Abrir minha página</strong>; 2) espere ela carregar; 3) volte aqui e clique em <strong>Testar agora</strong>. Pode levar alguns segundos.'));
+   status.append(tip('<strong>Não colou ainda?</strong> Sem problema. Siga para os próximos passos: este item fica <strong>amarelo</strong> e o assistente guarda seu progresso. Quando colar o script, volte em <em>Integrações → Loja nova</em> e teste aqui.'));
+  }
+  const row=el('div','kit-actions');
+  const open=el('button','secondary');open.type='button';open.onclick=()=>window.open(pixel().origin+'/?utm_source=verdefy-teste','_blank','noopener');open.textContent='Abrir minha página ↗';
+  const test=el('button');test.className='kit-test';test.type='button';test.textContent='Testar agora';const msg=el('p','kit-msg');msg.setAttribute('role','status');
+  msg.textContent=scriptNote;
+  test.onclick=async()=>{test.disabled=true;test.textContent='Verificando…';await load();scriptNote=pixel()&&!pixel().last_visit?'Ainda não chegou nenhuma visita. Confira se o script está no <head> da página publicada e se o domínio é exatamente '+pixel().origin+'.':'';render();};
+  row.append(open,test);status.append(row,msg);b.append(status);
+  b.append(p('Onde colar: Elementor → Configurações do site → Código personalizado (head). WordPress → plugin de cabeçalho. Página HTML → antes de <code>&lt;/head&gt;</code>.','fine'));
  },
  utm(b){
   b.append(p('No <strong>Gerenciador de Anúncios</strong>, em cada anúncio: <em>Rastreamento → Parâmetros de URL</em>. Cole o código abaixo. Dica: selecione vários anúncios e edite todos de uma vez.'));
   b.append(codeBlock('Parâmetros de URL',UTM));
-  b.append(el('ul',null,'<li>Liga cada venda à campanha, conjunto, anúncio e posicionamento.</li><li>Use o mesmo código em todos os anúncios desta oferta.</li>'));
+  b.append(el('ul',null,'<li>Liga cada visita e venda à campanha, conjunto, anúncio e posicionamento.</li><li>Use o mesmo código em todos os anúncios desta oferta.</li>'));
   const ok=el('label','kit-check');ok.innerHTML='<input type="checkbox"'+(state.utmDone?' checked':'')+'> Já colei nos anúncios';ok.querySelector('input').onchange=e=>{state.utmDone=e.target.checked;save();render();};b.append(ok);
  },
  sales(b){
@@ -161,38 +223,54 @@ const RENDER={
    b.append(p('Enquanto isso, os passos de rastreador, script e UTMs já funcionam: visitas, funil e atribuição aparecem no painel.','fine'));
    return;
   }
-  b.append(p('No checkout próprio, o <strong>servidor da loja</strong> avisa o Verdefy quando o gateway gera o Pix e quando confirma o pagamento. São três partes:'));
-  const tok=el('div','kit-sub');tok.append(el('h4',null,'a) Token de vendas'),p(hasToken()?'✓ Já existe um token ativo. Se não souber onde ele está guardado, gere outro abaixo (o antigo continua valendo até ser revogado na aba Webhooks / API).':'Gere o token e guarde no servidor da loja como segredo <code>VERDEFY_TOKEN</code>. Ele só aparece uma vez.'));
+  b.append(p('No checkout próprio, é o <strong>servidor da loja</strong> que avisa o Verdefy quando o gateway gera o Pix e quando confirma o pagamento. O caminho de cada venda fica assim:'));
+  b.append(el('ol','kit-flow','<li><strong>Cliente</strong> clica em “Gerar Pix” no checkout</li><li><strong>Checkout</strong> manda o pedido + dados de rastreio ao seu servidor</li><li><strong>Servidor</strong> pede o Pix ao gateway e avisa o Verdefy: <code>pix_gerado</code></li><li><strong>Gateway</strong> confirma o pagamento → servidor avisa: <code>pago</code></li><li><strong>Verdefy</strong> marca a venda no anúncio certo e envia a Compra à Meta</li>'));
+  const tok=el('div','kit-sub');tok.append(el('h4',null,'a) Token de vendas'),p(hasToken()?'✓ Já existe um token ativo. Se não souber onde ele está guardado, gere outro abaixo (o antigo continua valendo até ser revogado na aba Webhooks / API).':'O token é a “senha” que prova ao Verdefy que a venda veio da sua loja. Gere e guarde no servidor como segredo <code>VERDEFY_TOKEN</code> (na Cloudflare: Worker → Configurações → Variáveis e segredos → tipo <em>Secret</em>). Ele só aparece uma vez.'));
   const tf=el('form','kit-form');tf.innerHTML='<label>Nome<input name="name" maxlength="80" required placeholder="Loja de moldes"></label><button>Gerar token</button><p class="kit-msg" role="status"></p>';
   tf.onsubmit=async e=>{e.preventDefault();try{const d=await api({action:'credential',name:new FormData(tf).get('name')});freshToken=d.token;await load();}catch(err){tf.querySelector('.kit-msg').textContent=err.message;}};
   tok.append(tf);
-  if(freshToken){tok.append(tip('<strong>Copie agora e guarde como segredo VERDEFY_TOKEN no servidor.</strong> Por segurança, ele não aparece de novo depois que você sair deste passo.'),codeBlock('Token de vendas',freshToken));}b.append(tok);
-  const con=el('div','kit-sub');con.append(el('h4',null,'b) Conector no servidor'),p('Arquivo sem dependências (Cloudflare Workers, Node 18+, Deno, Bun). Criptografa o comprador, respeita a recusa de cookies, envia o ID dos produtos e tenta de novo se a rede falhar.'));
-  const dl=el('button');dl.type='button';dl.textContent='Baixar verdefy-connector.js';dl.onclick=async()=>{try{const r=await fetch('/kit/verdefy-connector.js',{cache:'no-store'});if(!r.ok)throw Error();download('verdefy-connector.js',await r.text(),'text/javascript');state.connectorDone=true;save();}catch{dl.textContent='Falha ao baixar — tente de novo';}};con.append(dl);b.append(con);
-  const calls=el('div','kit-sub');calls.append(el('h4',null,'c) Chamadas'),p('O checkout envia os dados de rastreio junto do pedido; o servidor chama o conector nos eventos do pagamento:'),codeBlock('Código do checkout',CHECKOUT),codeBlock('Código do servidor',SERVER));b.append(calls);
+  if(freshToken){tok.append(tip('<strong>Copie agora e guarde como segredo VERDEFY_TOKEN no servidor.</strong> Por segurança, ele não aparece de novo depois que você sair deste passo. Nunca cole o token no HTML, no chat da IA ou em prints.'),codeBlock('Token de vendas',freshToken));}b.append(tok);
+  const con=el('div','kit-sub');con.append(el('h4',null,'b) Conector no servidor'));
+  con.append(el('dl','kit-facts','<dt>O que é</dt><dd>Um arquivo de código pronto, <code>verdefy-connector.js</code>, que faz o servidor da sua loja “conversar” com o Verdefy. Você não precisa editar nada dentro dele.</dd><dt>Para que serve</dt><dd>Quando o gateway avisa sua loja que o Pix foi gerado ou pago, ele monta a venda no formato certo, transforma e-mail, telefone e nome do comprador em código irreversível (SHA-256), respeita quem recusou cookies e envia ao Verdefy com o token. Se a internet falhar, tenta de novo sozinho.</dd><dt>Onde colocar</dt><dd>Na pasta do código do <strong>servidor</strong> (backend), ao lado do arquivo que fala com o gateway. Ex.: Cloudflare Worker → <code>src/</code> ou <code>worker-src/</code>; Node → <code>src/</code> ou <code>lib/</code>. <strong>Nunca</strong> na pasta pública do site (HTML, imagens), porque ele usa o token secreto.</dd><dt>Onde funciona</dt><dd>Cloudflare Workers, Node 18+, Deno e Bun. Sem instalar nada.</dd>'));
+  const dl=el('button','fx-download');dl.type='button';dl.textContent='Baixar verdefy-connector.js';dl.onclick=async()=>{try{const r=await fetch('/kit/verdefy-connector.js',{cache:'no-store'});if(!r.ok)throw Error();download('verdefy-connector.js',await r.text(),'text/javascript');state.connectorDone=true;save();render();}catch{dl.textContent='Falha ao baixar — tente de novo';}};
+  const dlRow=el('div','kit-actions');dlRow.append(dl);con.append(dlRow);
+  con.append(tip('Sua loja é só uma página HTML, sem servidor? Então o checkout não é próprio: volte ao passo 2 e escolha <strong>Plataforma pronta</strong>, ou use o modo simples.'));b.append(con);
+  const calls=el('div','kit-sub');calls.append(el('h4',null,'c) Chamadas: onde o código entra'));
+  calls.append(p('São só duas mudanças no código da loja:'));
+  calls.append(el('dl','kit-facts','<dt>1. No checkout (navegador)</dt><dd>Na hora em que o cliente pede o Pix, a página pega <code>Verdefy.checkoutData()</code> — de qual anúncio ele veio, os cookies da Meta e se aceitou cookies — e manda junto com o pedido para o seu servidor. Sem isso, a venda chega sem saber de qual anúncio veio.</dd><dt>2. No servidor</dt><dd>Guarda esse “rastreio” no pedido e chama <code>verdefy.venda(pedido, etapa)</code> em cada momento: <code>pix_gerado</code> quando o gateway gerar o Pix, <code>pago</code> só depois que o gateway confirmar, <code>expirado</code> e <code>reembolsado</code> quando acontecerem. Toda cobrança real (produto, order bump, upsell) entra como venda.</dd>'));
+  const ex=explain('Ver exemplo de código',''),exBody=ex.querySelector('div');exBody.append(p('Checkout (navegador):'),codeBlock('Código do checkout',CHECKOUT),p('Servidor:'),codeBlock('Código do servidor',SERVER));calls.append(ex);
+  const ai=el('div','kit-ai');ai.append(el('h4',null,'✨ Vai pedir para uma IA fazer? Use este pedido'),p('Abra a IA que programa sua loja (Claude, ChatGPT, Cursor…), <strong>anexe o arquivo verdefy-connector.js</strong> e cole o texto abaixo. Ele explica exatamente o que fazer, sem expor o token.'),codeBlock('Pedido para a IA',AI_PROMPT));
+  calls.append(ai);b.append(calls);
  },
  privacy(b){
-  b.append(p('A LGPD exige que o site informe quais dados coleta e para quê. Se a loja <strong>já tem</strong> política de privacidade, só confira se ela cita cookies de marketing e o envio à Meta. Se não tem, gere aqui e publique como <code>/privacidade</code>.'));
-  const f=el('form','kit-form');f.innerHTML='<label>Nome da loja<input name="store" maxlength="80" required></label><label>Razão social<input name="company" maxlength="120" required></label><label>CNPJ<input name="cnpj" maxlength="20" required placeholder="00.000.000/0000-00"></label><label>E-mail de contato<input name="email" type="email" maxlength="120" required></label><label>Encarregado (DPO), opcional<input name="dpo" maxlength="80"></label><button>Gerar página</button>';
+  b.append(el('dl','kit-facts','<dt>O que é a LGPD</dt><dd>A Lei Geral de Proteção de Dados (Lei 13.709/2018). Ela pede duas coisas simples a qualquer loja online: <strong>avisar</strong> quais dados coleta e para quê, e <strong>pedir permissão</strong> antes de usar cookies de marketing (como os do Pixel da Meta).</dd><dt>O que o Verdefy já faz</dt><dd>O script do passo anterior já mostra o aviso de cookies (Aceitar/Recusar) e, se a pessoa recusar, não envia nada dela para a Meta.</dd><dt>O que falta você fazer</dt><dd>Só publicar a página de política de privacidade, que é para onde o aviso aponta. Leva 2 minutos: preencha o formulário, clique em <strong>Gerar página</strong>, baixe o arquivo e publique no endereço <code>/privacidade</code> da loja (ex.: minha-oferta.com/privacidade).</dd><dt>Por que vale a pena</dt><dd>Sem ela, o link do aviso fica quebrado, a loja fica exposta a reclamações (Procon, ANPD) e a Meta pode reprovar anúncios de sites sem política. Não muda nada no visual da loja.</dd>'));
+  b.append(tip('Já tem política de privacidade? Marque a caixa abaixo — só confira se ela fala de cookies de marketing e do envio de dados à Meta.'));
+  const f=el('form','kit-form');f.innerHTML='<label>Nome da loja<input name="store" maxlength="80" required></label><label>Razão social ou seu nome completo<input name="company" maxlength="120" required></label><label>CNPJ (se tiver)<input name="cnpj" maxlength="20" placeholder="00.000.000/0000-00"></label><label>E-mail de contato<input name="email" type="email" maxlength="120" required></label><label>Encarregado (DPO), opcional<input name="dpo" maxlength="80"></label><button>Gerar página</button>';
   const out=el('div');f.onsubmit=e=>{e.preventDefault();const v={...Object.fromEntries(new FormData(f)),pixel:state.pixel||''};out.replaceChildren(codeBlock('Página de privacidade',policyHtml(v),{name:'privacidade.html',type:'text/html'}));state.privacyDone=true;save();};
   const have=el('label','kit-check');have.innerHTML='<input type="checkbox"'+(state.privacyDone?' checked':'')+'> A loja já tem política de privacidade publicada';have.querySelector('input').onchange=e=>{state.privacyDone=e.target.checked;save();render();};
-  b.append(have,f,out,p('Vale a revisão de um advogado.','fine'));
+  b.append(have,f,out,p('É um modelo geral; para casos especiais vale a revisão de um advogado.','fine'));
  },
  check(b){
-  b.append(p('Faça um teste real: abra a página de venda pelo link de um anúncio (ou adicione <code>?utm_id=123</code> no fim do endereço), avance até o checkout e gere um Pix. Depois clique em <strong>Atualizar status</strong>.'));
-  const items=[[!!pixel(),'Rastreador criado'],[!!destination()?.enabled,'Envio para a Meta ligado'],[!!pixel()?.last_visit,'Script recebendo visitas'+(pixel()?.last_visit?' — '+new Date(pixel().last_visit).toLocaleString('pt-BR'):'')],[!!state.utmDone,'UTMs nos anúncios'],[state.checkout==='own'?hasToken():false,state.checkout==='own'?'Token de vendas ativo':'Webhook da plataforma (em preparação)'],[(data?.receipt?.count||0)>0,'Vendas chegando ao Verdefy ('+(data?.receipt?.count||0)+' recebimentos)'],[!!state.privacyDone,'Política de privacidade']];
+  const simple=state.mode==='simple';
+  b.append(p('Faça um teste real: abra a página de venda pelo link de um anúncio (ou adicione <code>?utm_source=teste</code> no fim do endereço)'+(simple?'':', avance até o checkout e gere um Pix')+'. Depois clique em <strong>Atualizar status</strong>.'));
+  const items=simple
+   ?[[!!pixel(),'Rastreador criado'],[!!pixel()?.last_visit,visitText()],[!!state.utmDone,'UTMs nos anúncios'],[!!state.privacyDone,'Política de privacidade']]
+   :[[!!pixel(),'Rastreador criado'],[!!destination()?.enabled,'Envio para a Meta ligado'],[!!pixel()?.last_visit,visitText()],[!!state.utmDone,'UTMs nos anúncios'],[state.checkout==='own'?hasToken():false,state.checkout==='own'?'Token de vendas ativo':'Webhook da plataforma (em preparação)'],[(data?.receipt?.count||0)>0,'Vendas chegando ao Verdefy ('+(data?.receipt?.count||0)+' recebimentos)'],[!!state.privacyDone,'Política de privacidade']];
   const ul=el('ul','kit-status');for(const [ok,t]of items){ul.append(el('li',ok?'is-ok':'is-pending','<strong>'+(ok?'✓ ':'○ ')+esc(t)+'</strong>'));}b.append(ul);
-  b.append(tip('Tudo verde? Pronto: as vendas aparecem no Resumo, em Campanhas e nos Relatórios, e as compras seguem para a Meta pelo servidor.'));
+  if(!pixel()?.last_visit&&pixel())b.append(tip('Script ainda amarelo? Vá ao passo <strong>'+(simple?'Scripts':'Script')+' na página</strong> e use <em>Abrir minha página</em> e <em>Testar agora</em>.'));
+  b.append(tip(simple?'Tudo verde? Pronto: visitas, funil e origem dos anúncios aparecem no painel. Quando quiser ver as vendas e o lucro por anúncio, clique em <strong>Recomeçar</strong> e escolha o modo avançado — o que você já fez continua valendo.':'Tudo verde? Pronto: as vendas aparecem no Resumo, em Campanhas e nos Relatórios, e as compras seguem para a Meta pelo servidor.'));
  },
 };
 async function load(){
+ loading=true;if(!data)render();
  try{data=await api();$('kit-feedback').textContent='';}catch(e){$('kit-feedback').textContent=e.message;}
- render();
+ loading=false;render();
 }
 if($('kit-panel')){
  $('kit-refresh').onclick=load;
- $('kit-restart').onclick=()=>{if(!confirm('Recomeçar o assistente? Nada é apagado do painel; só volta ao primeiro passo.'))return;state={};save();render();};
+ $('kit-restart').onclick=()=>{if(!confirm('Recomeçar o assistente? Nada é apagado do painel (rastreador, token e envio para a Meta continuam). Só volta ao primeiro passo.'))return;const keep={pixel:state.pixel,utmDone:state.utmDone,privacyDone:state.privacyDone,connectorDone:state.connectorDone};state=keep;save();render();};
  document.addEventListener('click',e=>{if(e.target.closest('[data-integration-tab="kit"]'))load();});
  document.addEventListener('verdefy:integration-tab',e=>{if(e.detail==='kit')load();});
- render();
+ // O app pode abrir a aba antes deste módulo carregar (recarregar a página): busca o status já na abertura.
+ load();
 }

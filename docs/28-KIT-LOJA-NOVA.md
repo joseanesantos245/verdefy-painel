@@ -1,6 +1,6 @@
 # Kit para ligar o Verdefy numa loja nova
 
-Painel → Integrações → **Loja nova** é um assistente passo a passo: começa perguntando onde fica o checkout (plataforma ou próprio) e guia por rastreador, envio para a Meta, script, UTMs, vendas, privacidade e conferência, com progresso salvo no navegador. Webhook de plataformas (Kiwify, Hotmart…) ainda depende de adaptador por plataforma.
+Painel → Integrações → **Loja nova** é um assistente passo a passo. O primeiro passo escolhe o modo: **simples** (rastreador, script do Verdefy + Pixel da Meta, UTMs, privacidade; mostra visitas, funil e origem, sem vendas) ou **avançado** (tudo, mais vendas pelo servidor e envio à Meta). No avançado, pergunta onde fica o checkout (plataforma ou próprio) e guia por rastreador, envio para a Meta, script, UTMs, vendas, privacidade e conferência, com progresso salvo no navegador. Webhook de plataformas (Kiwify, Hotmart…) ainda depende de adaptador por plataforma.
 
 1. **Script único** no `<head>` de todas as páginas:
    `<script defer src="https://verdefy.loja-oficial.workers.dev/verdefy.js?pixel=<ID>" data-policy="/privacidade"></script>`
@@ -14,3 +14,6 @@ Painel → Integrações → **Loja nova** é um assistente passo a passo: come�
 4. **Política de privacidade** gerada no painel a partir de nome da loja, razão social, CNPJ e e-mail; publicar como `/privacidade`.
 
 Testes: `tests/kit-connector.test.js` valida o pacote do conector contra `validateSale` do recebedor real.
+
+O status (rastreador, visitas, destino, token) é buscado ao abrir a página, mesmo quando ela já recarrega na aba Loja nova; o progresso fica em `localStorage` (`verdefy:kit-wizard`). "Recomeçar" volta ao primeiro passo mantendo rastreador, UTMs e privacidade marcados.
+O passo de vendas traz explicação do conector, o fluxo da venda e um pedido pronto para colar numa IA (sem token). Botões de copiar/baixar/exportar do painel são verdes e animados (`action-fx.js`).

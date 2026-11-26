@@ -536,3 +536,9 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - 2026-11-25: kit de loja nova publicado (a41d27a, versão 62311f8c): /verdefy.js?pixel=ID (banner + rastreador, shim __name), Verdefy.checkoutData(), conector dist/kit/verdefy-connector.js (hash SHA-256, consentimento, productId, retry só em rede/5xx/429; validado contra validateSale), aba Integrações → Loja nova com verificação (rastreador, visitas, token, recebimentos) e gerador de política. Guia docs/28-KIT-LOJA-NOVA.md. Portal de clientes não recebeu o kit (receptor por instalação; pendente).
 
 - 2026-11-25: Loja nova virou assistente passo a passo (kit-ui.js v2): pergunta do checkout, criação de rastreador, destino Meta salvo e ativado com confirmação de envio único, script, UTMs, token gerado ali (fica visível até sair do passo), conector, privacidade opcional e checklist. Plataformas: webhook ainda sem adaptador (informado na tela).
+
+## 2026-11-25 — Loja nova: modo simples/avançado e status ao recarregar
+- Assistente com escolha simples × avançado; explicações do conector, das chamadas, pedido para IA e LGPD em linguagem simples.
+- Corrigido: ao recarregar já na aba Loja nova o status não era buscado (passos voltavam a pendente).
+- Passo Script: botões "Abrir minha página" e "Testar agora"; pode ficar pendente e ser testado depois.
+- `action-fx.js`: botões copiar/baixar/exportar verdes com animação. Assets: kit-ui v3, operations.css v6, action-fx v1.
