@@ -154,10 +154,16 @@ html button.credential-remove{width:32px;height:32px;min-height:0;padding:0;bord
 html button.credential-remove:hover{background:#ef44441f!important;border-color:#ef4444!important}
 .credential-row.is-asking{border-color:#ef444488!important}
 .credential-confirm{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;width:100%;font-size:13px;font-weight:600}
-/* Assistente: cartões simples/avançado com gradiente laranja (#FF991C) */
-html .kit-choice-card.kit-mode{background:linear-gradient(135deg,#ff991c47 0%,#ff991c1a 38%,#161310 75%,#111 100%)!important;border-color:#ff991c73;color:#f3ebe1!important;transition:border-color .2s,box-shadow .2s,transform .2s}
-html .kit-choice-card.kit-mode strong{color:#ff991c}
-html .kit-choice-card.kit-mode small,html .kit-choice-card.kit-mode ul{color:#ece2d6}
-html .kit-choice-card.kit-mode:hover,html .kit-choice-card.kit-mode.is-selected{background:linear-gradient(135deg,#ff991c6b 0%,#ff991c26 40%,#17130f 78%,#111 100%)!important;border-color:#ff991c;box-shadow:0 0 0 1px #ff991c66,0 12px 30px -14px #ff991caa!important;transform:translateY(-1px)}
-html .kit-mode .kit-badge,html .kit-mode .kit-badge.is-soft{background:#ff991c;color:#111}
-html .kit-mode .kit-badge.is-soft{background:#ff991c26;color:#ff991c;box-shadow:inset 0 0 0 1px #ff991c}
+/* Assistente: cartões em cor sólida — simples laranja (#FF991C), avançado azul */
+html .kit-choice-card.kit-mode{border:2px solid transparent!important;transition:box-shadow .2s,transform .2s,filter .2s}
+html .kit-choice-card.kit-mode-simple{background:#ff991c!important;color:#1a1206!important}
+html .kit-choice-card.kit-mode-simple strong{color:#111!important}
+html .kit-choice-card.kit-mode-simple :is(small,ul,li){color:#2a1c08!important;opacity:1}
+html .kit-choice-card.kit-mode-advanced{background:#2563eb!important;color:#fff!important}
+html .kit-choice-card.kit-mode-advanced strong{color:#fff!important}
+html .kit-choice-card.kit-mode-advanced :is(small,ul,li){color:#eaf1ff!important;opacity:1}
+html .kit-choice-card.kit-mode:hover{filter:brightness(1.06);transform:translateY(-2px)}
+html .kit-choice-card.kit-mode.is-selected{border-color:#fff!important;box-shadow:0 0 0 3px #ffffff40,0 10px 28px -12px #000a!important}
+html[data-theme=light] .kit-choice-card.kit-mode.is-selected{border-color:#111!important;box-shadow:0 0 0 3px #11111526,0 10px 28px -12px #0006!important}
+html .kit-mode-simple .kit-badge{background:#111;color:#ff991c}
+html .kit-mode-advanced .kit-badge{background:#fff;color:#1d4ed8}

@@ -549,3 +549,4 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Loja nova: cartões simples/avançado com gradiente laranja. Assets: operations.css v7, integration-ui central5.
 - Cartões simples/avançado trocados para laranja #FF991C (gradiente laranja → escuro, títulos #FF991C). operations.css v8.
 - Build automático do commit 9ea2aad falhou na Cloudflare (Workers Builds); clone limpo compila e o dry-run passa. Publicado manualmente como 28047f0c e novo push para religar o build pelo GitHub.
+- Cartões do assistente em cor sólida: simples laranja #FF991C, avançado azul #2563EB (sem gradiente). operations.css v9, kit-ui v4.

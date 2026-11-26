@@ -147,7 +147,7 @@ const RENDER={
    ['advanced','Rastreamento avançado','Tudo do simples, mais as vendas confirmadas pelo servidor e enviadas direto para a Meta. Mais trabalho uma vez, mais dados para escalar.',['Cada venda ligada ao anúncio exato (lucro e ROI reais)','Compra e Pix gerado enviados à Meta pelo servidor','Recupera vendas que o Pixel perde (iPhone, bloqueadores)'],'Precisa de acesso ao código do checkout ou de uma plataforma integrada.'],
   ];
   for(const [value,title,desc,pros,note]of options){
-   const c=el('button','kit-choice-card kit-mode'+(state.mode===value?' is-selected':''));c.type='button';
+   const c=el('button','kit-choice-card kit-mode kit-mode-'+value+(state.mode===value?' is-selected':''));c.type='button';
    c.innerHTML='<strong>'+title+(value==='advanced'?' <em class="kit-badge">mais lucro</em>':' <em class="kit-badge is-soft">mais fácil</em>')+'</strong><small>'+desc+'</small><ul>'+pros.map(x=>'<li>'+x+'</li>').join('')+'</ul><small class="kit-mode-note">'+note+'</small>';
    c.onclick=()=>{state.mode=value;state.started=true;state.step=value==='advanced'?'checkout':'tracker';save();render();};grid.append(c);
   }
