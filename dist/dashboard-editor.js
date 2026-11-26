@@ -1,10 +1,14 @@
 import {renderFunnel} from './funnel.js?v=forest-tangerine1';
-import {arrangeFree,dropTarget,pixelSize} from './modules/free-layout.js?v=free3';
-import {metrics,defaultLayout,normalizeLayout,dashboardValues,chartRows} from './modules/dashboard-metrics.js?v=free1';
+import {arrangeFree,dropTarget,pixelSize} from './modules/free-layout.js?v=free4';
+import {metrics,defaultLayout,normalizeLayout,dashboardValues,chartRows} from './modules/dashboard-metrics.js?v=free2';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 let data,layout,draft,editing=false,ready=false,mode,gesture=null,positions=new Map(),scrollFrame=0,profitMode='net',scale=1,viewWidth=0,layoutWidth=0;
 // Editando, a lista de métricas ocupa a lateral: o dashboard mantém o layout da visualização (mesmos cards por linha) e só é reduzido para caber.
-function frame(grid){const real=grid.clientWidth;if(!editing||matchMedia('(max-width:760px)').matches){if(!editing)viewWidth=real;return {width:real,scale:1};}const ref=Math.max(real,viewWidth||real);return {width:ref,scale:real/ref};}
+let wasEditing=false,leftEditAt=0;
+function frame(grid){const real=grid.clientWidth;if(wasEditing&&!editing)leftEditAt=Date.now();wasEditing=editing;
+ // Logo depois de salvar/cancelar a lateral ainda está fechando: mantém a largura final para nenhum card cair de linha por um instante.
+ if(!editing&&viewWidth>real&&Date.now()-leftEditAt<1500&&!matchMedia('(max-width:760px)').matches)return {width:viewWidth,scale:real/viewWidth};
+ if(!editing||matchMedia('(max-width:760px)').matches){if(!editing)viewWidth=real;return {width:real,scale:1};}const ref=Math.max(real,viewWidth||real);return {width:ref,scale:real/ref};}
 const breakpoint=()=>matchMedia('(max-width:760px)').matches?'mobile':'desktop';
 const key=()=> 'verdefy.dashboard.v1.'+mode;
 // Novos cartões entram uma vez após "Lucro" em layouts já salvos; depois o usuário pode removê-los.
@@ -13,7 +17,7 @@ function saved(){try{const raw=localStorage.getItem(key());return raw?withNewCar
 const format=(v,kind)=>v==null||!Number.isFinite(v)?'—':kind==='money'?(v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):kind==='percent'?(v*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':v.toLocaleString('pt-BR',{minimumFractionDigits:kind==='ratio'?2:0,maximumFractionDigits:2});
 function initialize(){if(ready)return;ready=true;mode=breakpoint();layout=saved();
  const button=document.createElement('button');button.id='edit-dashboard';button.type='button';button.className='secondary edit-dashboard';button.setAttribute('aria-label','Editar dashboard');button.title='Escolher métricas e organizar dashboard';button.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>';
- document.querySelector('.dashboard-heading').append(button);button.onclick=()=>{editing=true;draft=layout.map(x=>{const p=positions.get(x.id);return {...x,...(p?{width:p.width,height:p.height,x:Math.round(p.x),y:Math.round(p.y)}:{})};});paint();};
+ document.querySelector('.dashboard-heading').append(button);button.onclick=()=>{editing=true;draft=layout.map(x=>{const p=positions.get(x.id);return {...x,...(p?{width:p.width,height:p.height,x:p.x,y:p.y}:{})};});paint();};
  const toolbar=document.createElement('div');toolbar.id='dashboard-edit-bar';toolbar.hidden=true;toolbar.innerHTML='<strong>✎ Personalizar dashboard <span id="dashboard-edit-mode"></span></strong><span>Arraste para qualquer lugar ou solte sobre outro card para trocar. O canto inferior direito ajusta o tamanho.</span><button type="button" data-layout-action="reset" class="secondary">Redefinir</button><button type="button" data-layout-action="cancel" class="secondary">Cancelar</button><button type="button" data-layout-action="save">Salvar</button>';
  $('overview').prepend(toolbar);
  const palette=document.createElement('section');palette.id='metric-palette';palette.hidden=true;palette.setAttribute('aria-label','Métricas disponíveis');$('overview').prepend(palette);
@@ -55,11 +59,11 @@ const gapSize=()=>matchMedia('(max-width:760px)').matches?12:18;
 // Linhas-guia de alinhamento enquanto arrasta (verticais e horizontais, como em editores de design).
 function showGuides(){document.querySelectorAll('.dashboard-top .layout-guide').forEach(e=>e.remove());}
 // Grava a posição atual de todos os cards (depois de soltar/redimensionar): nada volta sozinho para o lugar antigo.
-function commit(){for(const item of draft||[]){const p=positions.get(item.id);if(p){item.x=Math.round(p.x);item.y=Math.round(p.y);}}}
+function commit(){for(const item of draft||[]){const p=positions.get(item.id);if(p){item.x=p.x;item.y=p.y;item.width=p.width;item.height=p.height;}}}
 function placeWidgets(fixed=gesture?.item?.id){
  const grid=document.querySelector('.dashboard-top');if(!grid||!data)return;
  const f=frame(grid);scale=f.scale;layoutWidth=f.width;const current=editing?draft:layout,gap=gapSize(),packed=arrangeFree(current,f.width,{gap,columns:matchMedia('(max-width:1100px)').matches?2:4,fixed});
- positions=new Map(packed.items.map(p=>[p.id,p]));if(editing&&!gesture)for(const item of draft){const p=positions.get(item.id);if(p&&!Number.isFinite(item.x)){item.x=Math.round(p.x);item.y=Math.round(p.y);}}grid.style.height=packed.height+'px';grid.style.transformOrigin='0 0';grid.style.transform=scale<1?'scale('+scale+')':'';grid.style.marginBottom=scale<1?packed.height*(scale-1)+'px':'';
+ positions=new Map(packed.items.map(p=>[p.id,p]));if(editing&&!gesture)for(const item of draft){const p=positions.get(item.id);if(p&&!Number.isFinite(item.x)){item.x=p.x;item.y=p.y;item.width=p.width;item.height=p.height;}}grid.style.height=packed.height+'px';grid.style.transformOrigin='0 0';grid.style.transform=scale<1?'scale('+scale+')':'';grid.style.marginBottom=scale<1?packed.height*(scale-1)+'px':'';
  for(const p of packed.items){const el=grid.querySelector('[data-widget="'+p.id+'"]');if(!el)continue;el.style.width=p.width+'px';el.style.height=p.height+'px';if(gesture?.type==='move'&&gesture.dragging&&el===gesture.widget)continue;el.style.setProperty('transform','translate('+p.x+'px,'+p.y+'px)','important');}
  const slot=grid.querySelector('.widget-drop-slot');slot.hidden=!(gesture?.type==='move'&&gesture.dragging);if(!slot.hidden){const p=positions.get(gesture.item.id);slot.style.width=p.width+'px';slot.style.height=p.height+'px';slot.style.transform='translate('+p.x+'px,'+p.y+'px)';}
 }
