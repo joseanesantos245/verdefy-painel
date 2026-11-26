@@ -79,3 +79,6 @@ th .table-sort{display:inline-flex;align-items:center;justify-content:space-betw
 #overview [data-boot-widget="refundRevenue"]{order:13}
 
 .refresh-controls{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap}.refresh-controls #data-freshness{font-size:10px;color:var(--subtle,var(--muted));max-width:350px;line-height:1.5}@media(max-width:760px){.refresh-controls{gap:8px}.refresh-controls #data-freshness{max-width:190px}}
+
+/* Editando o dashboard: nada de texto selecionado ao arrastar */
+body.dashboard-editing .dashboard-top,body.dashboard-editing .dashboard-top *{-webkit-user-select:none;user-select:none}

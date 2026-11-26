@@ -1,5 +1,5 @@
 import {renderFunnel} from './funnel.js?v=forest-tangerine1';
-import {packWidgets,pixelSize,moveWidget} from './modules/free-layout.js';
+import {packWidgets,pixelSize,moveWidget,dropIndex,placeAt} from './modules/free-layout.js?v=drop3';
 import {metrics,defaultLayout,normalizeLayout,dashboardValues,chartRows} from './modules/dashboard-metrics.js';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 let data,layout,draft,editing=false,ready=false,mode,gesture=null,positions=new Map(),scrollFrame=0,profitMode='net';
@@ -62,7 +62,8 @@ function updateGesture(){
  if(!g.dragging&&Math.hypot(g.x-g.startX,g.y-g.startY)<5)return;
  if(!g.dragging){g.dragging=true;g.widget.classList.add('widget-in-flight');document.body.classList.add('widget-moving');}
  const x=g.x-rect.left,y=g.y-rect.top;
- if(Math.hypot(g.x-g.lastX,g.y-g.lastY)>22){const target=[...positions.values()].find(p=>p.id!==g.item.id&&x>=p.x&&x<=p.x+p.width&&y>=p.y&&y<=p.y+p.height);if(target&&moveWidget(draft,g.item.id,target.id)){g.lastX=g.x;g.lastY=g.y;}}
+ // O card entra onde o ponteiro está, inclusive em espaço vazio; pequena folga evita troca repetida.
+ if(Math.hypot(g.x-g.lastX,g.y-g.lastY)>10&&placeAt(draft,g.item.id,dropIndex(draft,positions,g.item.id,x,y))){g.lastX=g.x;g.lastY=g.y;}
  placeWidgets();g.widget.style.setProperty('transform','translate('+Math.max(0,Math.min(grid.clientWidth-g.width,x-g.offsetX))+'px,'+Math.max(0,y-g.offsetY)+'px)','important');
 }
 function finishGesture(cancel=false){

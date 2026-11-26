@@ -14,3 +14,15 @@ test('legacy layout remains valid and pixel preferences are sanitized without ro
 });
 
 test('legacy quarter widths fit the container without cumulative tenth-pixel rounding',()=>{const result=packWidgets(['revenue','spend','roi','profit'].map(id=>({id,size:1})),1611);assert.ok(result.items.every(r=>r.y===0));assert.equal(result.items[3].x+result.items[3].width,1611);});
+
+test('a card a few pixels taller does not leave a hole on the next row',()=>{
+ const items=[{id:'net',width:250,height:126},...['spend','profit','roi'].map(id=>({id,width:250,height:120})),{id:'revenue',width:250,height:120}];
+ const r=packWidgets(items,1100).items.find(i=>i.id==='revenue');assert.equal(r.x,0);assert.ok(r.y<=126+18+1);
+});
+test('dropping on empty space puts the card in reading order where the pointer is',async()=>{
+ const {dropIndex,placeAt}=await import('../dist/modules/free-layout.js');
+ const items=['a','b','c','d','e','f'].map(id=>({id,width:250,height:120}));const pos=new Map(packWidgets(items,1100).items.map(p=>[p.id,p]));
+ // f está na 2ª linha; soltar no começo da 2ª linha mantém a ordem; soltar no começo da 1ª coloca f primeiro.
+ assert.equal(placeAt(items,'f',dropIndex(items,pos,'f',5,5)),true);assert.equal(items[0].id,'f');
+ const pos2=new Map(packWidgets(items,1100).items.map(p=>[p.id,p]));assert.equal(placeAt(items,'b',dropIndex(items,pos2,'b',1090,pos2.get('e').y+60)),true);assert.equal(items.at(-1).id,'b');
+});

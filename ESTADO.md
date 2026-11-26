@@ -552,3 +552,8 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Cartões do assistente em cor sólida: simples laranja #FF991C, avançado azul #2563EB (sem gradiente). operations.css v9, kit-ui v4.
 - Cartão simples igualado ao avançado: texto branco, etiqueta branca e borda clara nos dois. operations.css v10.
 - Bordas brancas iguais nos dois cartões; escolhido marcado com ✓ no canto. Laranja ajustado para #EC870C. operations.css v11.
+
+## 2026-11-26 — Editor do dashboard: buraco, soltar no lugar e seleção de texto
+- Encaixe (free-layout): cards com até 40px de diferença de altura contam como mesma linha e se alinham; acabou o buraco fixo sob um card um pouco mais alto.
+- Arrastar: o card entra na posição de leitura sob o ponteiro, inclusive em espaço vazio (dropIndex/placeAt), em vez de só trocar ao passar sobre outro card.
+- Editando, texto do dashboard não é selecionável. Mesmo ajuste no portal de clientes.
