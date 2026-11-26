@@ -2,7 +2,9 @@ import {renderFunnel} from './funnel.js?v=forest-tangerine1';
 import {packWidgets,pixelSize,moveWidget,dropIndex,placeAt} from './modules/free-layout.js?v=drop3';
 import {metrics,defaultLayout,normalizeLayout,dashboardValues,chartRows} from './modules/dashboard-metrics.js';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-let data,layout,draft,editing=false,ready=false,mode,gesture=null,positions=new Map(),scrollFrame=0,profitMode='net';
+let data,layout,draft,editing=false,ready=false,mode,gesture=null,positions=new Map(),scrollFrame=0,profitMode='net',scale=1,viewWidth=0,layoutWidth=0;
+// Editando, a lista de métricas ocupa a lateral: o dashboard mantém o layout da visualização (mesmos cards por linha) e só é reduzido para caber.
+function frame(grid){const real=grid.clientWidth;if(!editing||matchMedia('(max-width:760px)').matches){if(!editing)viewWidth=real;return {width:real,scale:1};}const ref=Math.max(real,viewWidth||real);return {width:ref,scale:real/ref};}
 const breakpoint=()=>matchMedia('(max-width:760px)').matches?'mobile':'desktop';
 const key=()=> 'verdefy.dashboard.v1.'+mode;
 // Novos cartões entram uma vez após "Lucro" em layouts já salvos; depois o usuário pode removê-los.
@@ -14,7 +16,7 @@ function initialize(){if(ready)return;ready=true;mode=breakpoint();layout=saved(
  document.querySelector('.dashboard-heading').append(button);button.onclick=()=>{editing=true;draft=layout.map(x=>({...x,...(positions.has(x.id)?{width:positions.get(x.id).width,height:positions.get(x.id).height}:{})}));paint();};
  const toolbar=document.createElement('div');toolbar.id='dashboard-edit-bar';toolbar.hidden=true;toolbar.innerHTML='<strong>✎ Personalizar dashboard <span id="dashboard-edit-mode"></span></strong><span>Arraste um card para organizar. Use o canto inferior direito para ajustar o tamanho livremente.</span><button type="button" data-layout-action="reset" class="secondary">Redefinir</button><button type="button" data-layout-action="cancel" class="secondary">Cancelar</button><button type="button" data-layout-action="save">Salvar</button>';
  $('overview').prepend(toolbar);
- const palette=document.createElement('section');palette.id='metric-palette';palette.hidden=true;palette.setAttribute('aria-label','Métricas disponíveis');toolbar.after(palette);
+ const palette=document.createElement('section');palette.id='metric-palette';palette.hidden=true;palette.setAttribute('aria-label','Métricas disponíveis');$('overview').prepend(palette);
  toolbar.onclick=e=>{if(gesture)finishGesture(true);const a=e.target.closest('[data-layout-action]')?.dataset.layoutAction;if(a==='reset')draft=normalizeLayout(defaultLayout);if(a==='cancel')editing=false;if(a==='save'){try{localStorage.setItem(key(),JSON.stringify(draft));layout=draft.map(x=>({...x}));editing=false;}catch{$('dashboard-edit-bar').querySelector('span').textContent='Não foi possível salvar neste navegador.';return;}}paint();};
  palette.onclick=e=>{const id=e.target.closest('[data-add-metric]')?.dataset.addMetric;if(!id)return;draft.push({id,size:metrics.find(m=>m.id===id)?.kind==='chart'||id==='funnel'?2:1});paint();if(id==='profitHours'&&!data.hourly)document.dispatchEvent(new CustomEvent('verdefy:hourly-needed'));};
  const grid=document.querySelector('.dashboard-top');
@@ -27,9 +29,9 @@ function initialize(){if(ready)return;ready=true;mode=breakpoint();layout=saved(
   if(!editing||gesture||e.button!==0)return;
   const handle=e.target.closest('.widget-resize'),widget=e.target.closest('[data-widget]');
   if(!widget||!handle&&e.target.closest('button,select,input,a,summary,.hourly-scroll,.metric-bars'))return;
-  const rect=widget.getBoundingClientRect(),item=draft.find(x=>x.id===widget.dataset.widget);
+  const rect=widget.getBoundingClientRect(),item=draft.find(x=>x.id===widget.dataset.widget),k=scale;
   e.preventDefault();widget.setPointerCapture(e.pointerId);
-  gesture={type:handle?'resize':'move',widget,item,pointer:e.pointerId,startX:e.clientX,startY:e.clientY,x:e.clientX,y:e.clientY,offsetX:e.clientX-rect.left,offsetY:e.clientY-rect.top,width:rect.width,height:rect.height,before:draft.map(x=>({...x})),scrollStart:scrollY,dragging:!!handle,lastX:e.clientX,lastY:e.clientY};
+  gesture={type:handle?'resize':'move',widget,item,pointer:e.pointerId,startX:e.clientX,startY:e.clientY,x:e.clientX,y:e.clientY,offsetX:(e.clientX-rect.left)/k,offsetY:(e.clientY-rect.top)/k,width:rect.width/k,height:rect.height/k,before:draft.map(x=>({...x})),scrollStart:scrollY,dragging:!!handle,lastX:e.clientX,lastY:e.clientY};
   if(handle)document.body.classList.add('widget-resizing');
  });
  grid.addEventListener('pointermove',e=>{if(!gesture||e.pointerId!==gesture.pointer)return;gesture.x=e.clientX;gesture.y=e.clientY;updateGesture();if(!scrollFrame)scrollFrame=requestAnimationFrame(autoScroll);});
@@ -41,7 +43,7 @@ function initialize(){if(ready)return;ready=true;mode=breakpoint();layout=saved(
   if(gesture&&e.key==='Escape'){e.preventDefault();finishGesture(true);return;}
   const widget=e.target.closest('[data-widget]');if(!editing||!widget||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
   const item=draft.find(x=>x.id===widget.dataset.widget),rect=positions.get(item.id),handle=e.target.closest('.widget-resize');
-  if(handle){e.preventDefault();const step=e.shiftKey?1:10;Object.assign(item,pixelSize(item,rect.width+(e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:0),rect.height+(e.key==='ArrowDown'?step:e.key==='ArrowUp'?-step:0),grid.clientWidth));placeWidgets();announcement.textContent='Tamanho: '+item.width+' por '+item.height+' pixels.';}
+  if(handle){e.preventDefault();const step=e.shiftKey?1:10;Object.assign(item,pixelSize(item,rect.width+(e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:0),rect.height+(e.key==='ArrowDown'?step:e.key==='ArrowUp'?-step:0),layoutWidth||grid.clientWidth));placeWidgets();announcement.textContent='Tamanho: '+item.width+' por '+item.height+' pixels.';}
   else if(e.altKey){e.preventDefault();const index=draft.indexOf(item),target=draft[index+(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1)];if(target){moveWidget(draft,item.id,target.id);placeWidgets();announcement.textContent='Card movido para a posição '+(draft.indexOf(item)+1)+'.';}}
  });
  let lastWidth=0;new ResizeObserver(entries=>{const width=entries[0].contentRect.width;if(width!==lastWidth){lastWidth=width;if(gesture)finishGesture(true);else placeWidgets();}}).observe(grid);
@@ -51,20 +53,20 @@ function initialize(){if(ready)return;ready=true;mode=breakpoint();layout=saved(
 function controls(id){return '<div class="widget-controls"><button type="button" data-widget-action="remove" aria-label="Remover '+esc(id)+'">×</button></div><button class="widget-resize" type="button" aria-label="Redimensionar '+esc(id)+'" title="Arraste para ajustar largura e altura. Setas: 10 pixels; Shift + seta: 1 pixel."><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 13l8-8M10 13l3-3"/></svg></button>';}
 function placeWidgets(){
  const grid=document.querySelector('.dashboard-top');if(!grid||!data)return;
- const current=editing?draft:layout,gap=matchMedia('(max-width:760px)').matches?12:18,packed=packWidgets(current,grid.clientWidth,{gap,columns:matchMedia('(max-width:1100px)').matches?2:4});
- positions=new Map(packed.items.map(p=>[p.id,p]));grid.style.height=packed.height+'px';
+ const f=frame(grid);scale=f.scale;layoutWidth=f.width;const current=editing?draft:layout,gap=matchMedia('(max-width:760px)').matches?12:18,packed=packWidgets(current,f.width,{gap,columns:matchMedia('(max-width:1100px)').matches?2:4});
+ positions=new Map(packed.items.map(p=>[p.id,p]));grid.style.height=packed.height+'px';grid.style.transformOrigin='0 0';grid.style.transform=scale<1?'scale('+scale+')':'';grid.style.marginBottom=scale<1?packed.height*(scale-1)+'px':'';
  for(const p of packed.items){const el=grid.querySelector('[data-widget="'+p.id+'"]');if(!el)continue;el.style.width=p.width+'px';el.style.height=p.height+'px';if(gesture?.type==='move'&&gesture.dragging&&el===gesture.widget)continue;el.style.setProperty('transform','translate('+p.x+'px,'+p.y+'px)','important');}
  const slot=grid.querySelector('.widget-drop-slot');slot.hidden=!(gesture?.type==='move'&&gesture.dragging);if(!slot.hidden){const p=positions.get(gesture.item.id);slot.style.width=p.width+'px';slot.style.height=p.height+'px';slot.style.transform='translate('+p.x+'px,'+p.y+'px)';}
 }
 function updateGesture(){
  const g=gesture;if(!g)return;const grid=document.querySelector('.dashboard-top'),rect=grid.getBoundingClientRect();
- if(g.type==='resize'){Object.assign(g.item,pixelSize(g.item,g.width+g.x-g.startX,g.height+g.y-g.startY+scrollY-g.scrollStart,grid.clientWidth));placeWidgets();return;}
+ if(g.type==='resize'){Object.assign(g.item,pixelSize(g.item,g.width+(g.x-g.startX)/scale,g.height+(g.y-g.startY+scrollY-g.scrollStart)/scale,layoutWidth||grid.clientWidth));placeWidgets();return;}
  if(!g.dragging&&Math.hypot(g.x-g.startX,g.y-g.startY)<5)return;
  if(!g.dragging){g.dragging=true;g.widget.classList.add('widget-in-flight');document.body.classList.add('widget-moving');}
- const x=g.x-rect.left,y=g.y-rect.top;
+ const x=(g.x-rect.left)/scale,y=(g.y-rect.top)/scale;
  // O card entra onde o ponteiro está, inclusive em espaço vazio; pequena folga evita troca repetida.
  if(Math.hypot(g.x-g.lastX,g.y-g.lastY)>10&&placeAt(draft,g.item.id,dropIndex(draft,positions,g.item.id,x,y))){g.lastX=g.x;g.lastY=g.y;}
- placeWidgets();g.widget.style.setProperty('transform','translate('+Math.max(0,Math.min(grid.clientWidth-g.width,x-g.offsetX))+'px,'+Math.max(0,y-g.offsetY)+'px)','important');
+ placeWidgets();g.widget.style.setProperty('transform','translate('+Math.max(0,Math.min((layoutWidth||grid.clientWidth)-g.width,x-g.offsetX))+'px,'+Math.max(0,y-g.offsetY)+'px)','important');
 }
 function finishGesture(cancel=false){
  if(!gesture)return;const g=gesture;gesture=null;cancelAnimationFrame(scrollFrame);scrollFrame=0;

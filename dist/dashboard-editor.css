@@ -6,13 +6,13 @@
 #overview .dashboard-widget[hidden]{display:none!important}#overview .metric small{line-height:1.5}#overview .metric label{line-height:1.4}
 #dashboard-edit-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--accent,#159a70);padding:16px;border-radius:12px;margin:0 0 18px}#dashboard-edit-bar>span{font-size:12px;color:var(--muted);margin-right:auto}#dashboard-edit-bar[hidden],#metric-palette[hidden]{display:none!important}
 #metric-palette{position:fixed;inset:0 auto 0 0;width:262px;padding:22px 16px;overflow:auto;z-index:30;background:var(--panel);border-right:1px solid var(--line);box-shadow:8px 0 30px #0003}#metric-palette h2{font-size:18px}#metric-palette p{font-size:11px;line-height:1.5;color:var(--muted)}#metric-palette details{border-bottom:1px solid var(--line);padding:14px 0}#metric-palette summary{font-size:14px;font-weight:600;cursor:pointer}#metric-palette button{display:block;text-align:left;width:100%;margin-top:8px;padding:12px;border:1px dashed var(--line);background:transparent;color:inherit;box-shadow:none;white-space:normal}#metric-palette button:disabled{opacity:.4}#metric-palette button small{display:block;font-size:10px;color:var(--muted);margin-top:4px}
-.dashboard-editing .dashboard-widget{outline:1px dashed var(--accent,#20aa7c);cursor:grab;padding-top:52px!important}.widget-controls{display:flex;gap:4px;position:absolute;right:8px;top:8px;z-index:2}.widget-controls button{padding:3px 7px;min-width:30px;min-height:30px;background:var(--panel);color:inherit;border:1px solid var(--line);box-shadow:none}.chart-widget{min-height:270px!important}.metric-bars{margin-top:14px;max-height:360px;overflow:auto}.metric-bars>div{display:grid;grid-template-columns:minmax(60px,1fr) 1.5fr 32px;gap:10px;align-items:center;margin:10px 0;font-size:11px}.metric-bars span{overflow-wrap:anywhere}.metric-track{height:9px;background:#7d8e8533;border-radius:10px;overflow:hidden}.metric-track i{height:100%;display:block;background:var(--accent,#13a777);border-radius:10px}
+.dashboard-editing aside{visibility:hidden}.dashboard-editing main{margin-left:262px;width:calc(100% - 262px)}.dashboard-editing header{margin-left:286px}.dashboard-editing .dashboard-widget{outline:1px dashed var(--accent,#20aa7c);cursor:grab;padding-top:52px!important}.widget-controls{display:flex;gap:4px;position:absolute;right:8px;top:8px;z-index:2}.widget-controls button{padding:3px 7px;min-width:30px;min-height:30px;background:var(--panel);color:inherit;border:1px solid var(--line);box-shadow:none}.chart-widget{min-height:270px!important}.metric-bars{margin-top:14px;max-height:360px;overflow:auto}.metric-bars>div{display:grid;grid-template-columns:minmax(60px,1fr) 1.5fr 32px;gap:10px;align-items:center;margin:10px 0;font-size:11px}.metric-bars span{overflow-wrap:anywhere}.metric-track{height:9px;background:#7d8e8533;border-radius:10px;overflow:hidden}.metric-track i{height:100%;display:block;background:var(--accent,#13a777);border-radius:10px}
 @media(max-width:1100px){#overview .dashboard-top{grid-template-columns:repeat(2,minmax(0,1fr))!important}#overview .dashboard-widget{grid-column:span min(var(--widget-span,1),2)}}
 @media(max-width:760px){.dashboard-editing main{margin-left:0;width:100%}.dashboard-editing header{margin-left:12px}.dashboard-editing aside{display:none}#metric-palette{position:relative;inset:auto;width:auto;max-height:260px;margin:12px;border:1px solid var(--line);border-radius:12px}#overview .dashboard-top{gap:12px!important}#overview .dashboard-widget{grid-column:span min(var(--widget-span,1),2)}.dashboard-heading{gap:4px}#dashboard-edit-bar{padding:12px}#dashboard-edit-bar>span{width:100%}.dashboard-editing .dashboard-widget{padding-top:90px!important}.widget-controls{flex-wrap:wrap;left:8px;right:8px}.widget-controls button{min-height:36px;min-width:36px}.metric-bars>div{grid-template-columns:1fr 1fr 25px}}
 
 #overview .funnel-panel,#overview .chart-widget{grid-row:span 3}#metric-palette,#dashboard-edit-bar,.widget-controls button{background:var(--surface,var(--panel));color:var(--ink,inherit)}@media(max-width:760px){#overview .funnel-panel,#overview .chart-widget{grid-row:auto}}
 
-
+@media(min-width:761px){body.dashboard-editing main{margin-left:262px!important;width:calc(100% - 262px)!important}body.dashboard-editing header{margin-left:286px!important}}
 
 /* Resumo limpo: explicacoes disponiveis nos tooltips, sem subtitulos fixos. */
 .page-title #scope,.page-title .privacy-field:has(#scope),#overview .metric>small,#overview .section-heading p,#overview .funnel-panel>.fine{display:none!important}
@@ -82,16 +82,5 @@ th .table-sort{display:inline-flex;align-items:center;justify-content:space-betw
 
 /* Editando o dashboard: nada de texto selecionado ao arrastar */
 body.dashboard-editing .dashboard-top,body.dashboard-editing .dashboard-top *{-webkit-user-select:none;user-select:none}
-
-/* Editar não muda a largura do dashboard: as métricas ficam num painel acima dos cards, e o layout continua igual ao de visualização. */
-@media(min-width:761px){
-#metric-palette{position:relative;inset:auto;width:auto;max-height:240px;margin:0 0 16px;padding:14px 18px;border:1px solid var(--line);border-radius:12px;box-shadow:none;z-index:auto}
-#metric-palette h2{display:inline;font-size:15px;margin:0 10px 0 0}#metric-palette>p{display:inline;margin:0}
-#metric-palette details{padding:10px 0}#metric-palette details:last-child{border-bottom:0}
-#metric-palette details[open]{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
-#metric-palette details>summary{flex:0 0 100%}
-#metric-palette button{display:inline-block;width:auto;margin:0;padding:7px 12px;border-radius:999px;font-size:12px}
-#metric-palette button small{display:inline;margin:0 0 0 6px}
-}
-/* Reserve the scrollbar space: the dashboard width does not change when the page grows (e.g. when editing) */
+/* Reserva o espaço da barra de rolagem: a largura não muda quando a página cresce */
 html{scrollbar-gutter:stable}
