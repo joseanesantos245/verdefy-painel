@@ -26,3 +26,25 @@ test('dropping on empty space puts the card in reading order where the pointer i
  assert.equal(placeAt(items,'f',dropIndex(items,pos,'f',5,5)),true);assert.equal(items[0].id,'f');
  const pos2=new Map(packWidgets(items,1100).items.map(p=>[p.id,p]));assert.equal(placeAt(items,'b',dropIndex(items,pos2,'b',1090,pos2.get('e').y+60)),true);assert.equal(items.at(-1).id,'b');
 });
+
+test('free layout: moving a card leaves its spot empty, overlap pushes only the card below',async()=>{
+ const {arrangeFree,snapPosition}=await import('../dist/modules/free-layout.js');
+ const items=['a','b','c','d'].map(id=>({id,width:250,height:120}));
+ // Sem posição salva: igual ao encaixe automático.
+ const legacy=arrangeFree(items,1100).items,packed=packWidgets(items,1100).items;assert.deepEqual(legacy.map(p=>[p.x,p.y]),packed.map(p=>[p.x,p.y]));
+ const saved=items.map((it,i)=>({...it,x:legacy[i].x,y:legacy[i].y}));
+ // "a" vai para baixo: o lugar dele fica vazio e ninguém se mexe.
+ saved[0].y=400;const moved=new Map(arrangeFree(saved,1100).items.map(p=>[p.id,p]));
+ assert.equal(moved.get('a').y,400);assert.equal(moved.get('b').x,legacy[1].x);assert.equal(moved.get('b').y,0);
+ // "a" solto em cima de "c": "a" fica, "c" desce logo abaixo dele.
+ saved[0].x=legacy[2].x;saved[0].y=0;const over=new Map(arrangeFree(saved,1100,{fixed:'a'}).items.map(p=>[p.id,p]));
+ assert.equal(over.get('a').y,0);assert.equal(over.get('c').y,120+18);assert.equal(over.get('b').y,0);
+ // Ímã: 8 px ao lado do vizinho encaixa com o espaçamento certo.
+ assert.deepEqual(snapPosition([{x:0,y:0,width:250,height:120}],250,120,260,6,1100),{x:268,y:0});
+});
+test('magnet: landing slightly over a neighbour slides the card into the free spot',async()=>{
+ const {snapPosition}=await import('../dist/modules/free-layout.js');
+ const others=[{x:0,y:0,width:250,height:120},{x:536,y:0,width:250,height:120}];
+ // Vaga entre os dois é x=268; soltou em x=300 (32 px por cima do vizinho da direita).
+ assert.deepEqual(snapPosition(others,250,120,300,4,1100),{x:268,y:0});
+});

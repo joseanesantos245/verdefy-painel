@@ -559,3 +559,4 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Editando, texto do dashboard não é selecionável. Mesmo ajuste no portal de clientes.
 - Editar o dashboard não muda mais a largura: métricas disponíveis num painel acima dos cards (antes, coluna de 262px empurrava o conteúdo e cards caíam de linha) e espaço da barra de rolagem reservado (scrollbar-gutter). Também no portal.
 - Corrigido: lista de métricas voltou para a lateral esquerda; ao editar, o dashboard mantém o layout da visualização (mesmos cards por linha), apenas reduzido em escala para caber (arrastar/redimensionar convertem a escala).
+- Layout livre no editor do dashboard: cada card guarda x/y; mover não faz os outros subirem (espaço vazio fica vazio); só o card coberto desce; ímã de 24px alinha às bordas dos vizinhos e, se cair um pouco por cima de um vizinho, o próprio card desliza para a vaga livre. Alt+setas movem 10px (Shift 1px). Também no portal.
