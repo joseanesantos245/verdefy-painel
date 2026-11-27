@@ -94,7 +94,8 @@ async function publicTracking(req,env,u){
  const count=await env.DB.prepare('INSERT INTO tracking_limits VALUES(?,?,1) ON CONFLICT(pixel_id,minute) DO UPDATE SET count=count+1 RETURNING count').bind(d.pixel,Math.floor(Date.now()/60000)).first();if(count.count>1000)return new Response('Rate limit',{status:429,headers:cors});
  const tracking=Object.fromEntries(['utm_id','utm_source','utm_medium','utm_campaign','utm_content','utm_term'].map(k=>[k,String(d.tracking?.[k]||'').slice(0,300)]));
  await env.DB.prepare('INSERT INTO tracking_events VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING').bind(d.eventId,d.pixel,Date.now(),String(d.path||'/').split('?')[0].slice(0,300),JSON.stringify({...tracking,_event_type:d.type})).run();
- // O Pixel do navegador ja envia PageView/InitiateCheckout sem event_id compartilhado; o envio servidor so e ligado explicitamente para nao duplicar.
- if(env.CAPI_BROWSER_EVENTS==='true')await enqueueCapi(env.DB,{tracker:d.pixel,eventId:d.eventId,name:d.type,at:Date.now(),url:origin+String(d.path||'/').split('?')[0],user:{fbp:d.fbp,fbc:d.fbc,consent:d.consent,client_ip_address:req.headers.get('CF-Connecting-IP'),client_user_agent:req.headers.get('User-Agent')}});
+ // Visita e checkout vão à Meta pelo servidor quando a página não tem o Pixel da Meta (fbq) — se tiver, o navegador já envia e não duplica.
+ // CAPI_BROWSER_EVENTS='false' desliga; envio só acontece para destino ligado.
+ if(env.CAPI_BROWSER_EVENTS!=='false'&&d.browserPixel!==true)await enqueueCapi(env.DB,{tracker:d.pixel,eventId:d.eventId,name:d.type,at:Date.now(),url:origin+String(d.path||'/').split('?')[0],user:{fbp:d.fbp,fbc:d.fbc,consent:d.consent,client_ip_address:req.headers.get('CF-Connecting-IP'),client_user_agent:req.headers.get('User-Agent')}});
  return Response.json({ok:true},{headers:cors});
 }

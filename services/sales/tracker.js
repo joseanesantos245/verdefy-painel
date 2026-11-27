@@ -22,7 +22,9 @@ export function installTracker(config){
    const tracking=tracker.getTracking();
    // eventId pode ser o mesmo do fbq do navegador ({eventID}) para a Meta deduplicar navegador e servidor.
    const eventId=typeof options.eventId==='string'&&/^[-a-f0-9]{36}$/.test(options.eventId)?options.eventId:crypto.randomUUID();
-   const event={...(testId?{testId}:{}),pixel:config.id,eventId,consent:tracking.consent,type,path:location.pathname.slice(0,300),tracking,fbp:tracking.fbp,fbc:tracking.fbc};
+   // Com o Pixel da Meta no navegador (fbq) e sem eventId compartilhado, o navegador já envia este evento: o servidor não repete.
+   const browserPixel=typeof window.fbq==='function'&&!options.eventId;
+   const event={...(testId?{testId}:{}),pixel:config.id,eventId,consent:tracking.consent,type,path:location.pathname.slice(0,300),tracking,fbp:tracking.fbp,fbc:tracking.fbc,browserPixel};
    fetch(config.receiver+'/v1/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(event),keepalive:true,credentials:'omit'}).catch(()=>{});
    return eventId;
   },
@@ -42,6 +44,13 @@ export function installTracker(config){
    tracker.checkout();
   }
  };
+ // Cookies primários da Meta (_fbp/_fbc) quando o site não tem o Pixel no navegador: mesmo formato que o Pixel usa e reaproveita depois.
+ if(consent!=='denied'){try{
+  const host=location.hostname.split('.').slice(-2).join('.'),domain=/^[\d.]+$|^localhost$/.test(location.hostname)||location.hostname.endsWith('.workers.dev')||location.hostname.endsWith('.pages.dev')?'':';domain=.'+host;
+  const set=(n,v)=>{document.cookie=n+'='+v+';path=/;max-age=7776000;SameSite=Lax'+domain;if(!tracker.cookie(n))document.cookie=n+'='+v+';path=/;max-age=7776000;SameSite=Lax';};
+  if(!tracker.cookie('_fbp'))set('_fbp','fb.1.'+Date.now()+'.'+Math.floor(1e9+Math.random()*9e9));
+  const click=p.get('fbclid');if(click&&!tracker.cookie('_fbc'))set('_fbc','fb.1.'+Date.now()+'.'+click.slice(0,400));
+ }catch{}}
  window.Verdefy=window.Verdefy||{};
  window.Verdefy.getTracking=tracker.getTracking;
  window.Verdefy.track=tracker.track;

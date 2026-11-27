@@ -72,3 +72,16 @@ test('delete-pixel removes an unused pixel, pauses its Meta destination and prot
  assert.equal(await DB.prepare('SELECT source FROM tracking_pixel_sources WHERE pixel_id=?').bind(store).first(),null);
  assert.equal((await (await del(store)).json()).deleted,false);
 });
+
+test('visita e checkout vão à Meta pelo servidor só quando a página não tem o Pixel da Meta',async()=>{
+ const DB=database();const pixel=await (await integrationSettings(post({action:'pixel',name:'Loja',origin:'https://store.invalid'}),DB,async()=>[])).json();
+ await integrationSettings(post({action:'destination',tracker:pixel.id,account:'123456',pixel:'987654'}),DB,async()=>[{id:'123456'}],async()=>[{id:'987654'}]);
+ await integrationSettings(post({action:'activate-destination',tracker:pixel.id,confirmOtherSenderStopped:true}),DB,async()=>[{id:'123456'}],async()=>[{id:'987654'}]);
+ const send=(id,extra={},env={})=>receiver.fetch(new Request('https://receiver.invalid/v1/events',{method:'POST',headers:{Origin:'https://store.invalid','Content-Type':'application/json'},body:JSON.stringify({pixel:pixel.id,eventId:id,type:'PageView',path:'/p',tracking:{},fbp:'fb.1.1700000000000.1234567890',...extra})}),{DB,...env});
+ assert.equal((await send('11111111-1111-1111-1111-111111111111')).status,200);
+ assert.equal((await send('22222222-2222-2222-2222-222222222222',{browserPixel:true})).status,200);
+ assert.equal((await send('33333333-3333-3333-3333-333333333333',{},{CAPI_BROWSER_EVENTS:'false'})).status,200);
+ const queued=(await DB.prepare('SELECT event_id,body FROM capi_outbox').all()).results;
+ assert.deepEqual(queued.map(r=>r.event_id),['11111111-1111-1111-1111-111111111111']);
+ assert.equal(JSON.parse(queued[0].body).user_data.fbp,'fb.1.1700000000000.1234567890');
+});

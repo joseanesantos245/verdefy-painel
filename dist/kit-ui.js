@@ -187,7 +187,7 @@ const RENDER={
  script(b){
   if(!pixel()){b.append(tip('Escolha ou crie o rastreador primeiro.'));return;}
   const simple=state.mode==='simple';
-  b.append(p((simple?'<strong>1) Script do Verdefy.</strong> ':'')+'Copie a linha abaixo e cole dentro do <code>&lt;head&gt;</code> de <strong>todas as páginas</strong>: venda, checkout e obrigado.'+(simple?'':' Pode manter o código do Pixel da Meta normalmente.')));
+  b.append(p((simple?'<strong>1) Script do Verdefy.</strong> ':'')+'Copie a linha abaixo e cole dentro do <code>&lt;head&gt;</code> de <strong>todas as páginas</strong>: venda, checkout e obrigado.'+(simple?'':' Se a página já tem o Pixel da Meta, pode manter, mas tire o evento Purchase (compra) da página de obrigado: a compra vai pelo servidor, com mais dados. Sem o Pixel da Meta na página, o Verdefy envia visitas e checkouts pelo servidor sozinho.')));
   b.append(codeBlock('Script da loja','<script defer src="'+RECEIVER+'/verdefy.js?pixel='+pixel().id+'" data-policy="/privacidade"></script>'));
   b.append(el('h4',null,'O que essa linha faz'),el('ul',null,'<li>Guarda de qual anúncio a pessoa veio (por 30 dias).</li><li>Conta visitas e início de checkout para o funil “Real”.</li><li>Mostra o banner de cookies (Aceitar/Recusar) exigido pela LGPD.</li>'));
   if(simple){

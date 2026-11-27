@@ -30,3 +30,22 @@ test('o script emitido pelo bundle do Worker roda sem helpers do servidor',async
  assert.deepEqual(sent.map(event=>event.type),['PageView','InitiateCheckout']);
  assert.equal(sent[1].tracking.utm_id,'12345');
 });
+
+test('tracker cria _fbp/_fbc primários com consentimento e marca quando a página já tem o Pixel da Meta',()=>{
+ const config={id:'12345678-1234-1234-1234-123456789012',origin:'https://store.invalid',receiver:'https://receiver.invalid'};
+ const run=({fbq=false,consent=null,search='?fbclid=ABC'}={})=>{
+  const jar={},bodies=[],storage=new Map(consent?[['verdefy:consent',consent]]:[]);
+  const document={dispatchEvent(){},get cookie(){return Object.entries(jar).map(([k,v])=>k+'='+v).join('; ');},set cookie(v){if(/domain=/.test(v))return;const [kv]=v.split(';');const i=kv.indexOf('=');jar[kv.slice(0,i)]=kv.slice(i+1);}};
+  const window=fbq?{fbq(){}}:{};
+  const context={location:{origin:config.origin,hostname:'store.invalid',pathname:'/product',search},URLSearchParams,Date,Math,crypto:{randomUUID:()=>config.id},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},window,document,CustomEvent:class{},fetch:(u,o)=>{bodies.push(JSON.parse(o.body));return Promise.resolve();}};
+  vm.runInNewContext('('+installTracker.toString()+')('+JSON.stringify(config)+')',context);
+  return {jar,bodies,window};
+ };
+ const plain=run();
+ assert.match(plain.jar._fbp,/^fb\.1\.\d+\.\d{10}$/);assert.match(plain.jar._fbc,/^fb\.1\.\d+\.ABC$/);
+ assert.equal(plain.bodies[0].browserPixel,false);assert.equal(plain.bodies[0].fbp,plain.jar._fbp);
+ const withPixel=run({fbq:true});assert.equal(withPixel.bodies[0].browserPixel,true);
+ withPixel.window.Verdefy.track('InitiateCheckout',{eventId:'12345678-1234-1234-1234-123456789099'});
+ assert.equal(withPixel.bodies.at(-1).browserPixel,false,'eventId compartilhado: o servidor também envia e a Meta deduplica');
+ const denied=run({consent:'denied'});assert.equal(denied.jar._fbp,undefined);assert.equal(denied.jar._fbc,undefined);
+});
