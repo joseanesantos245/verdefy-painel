@@ -587,3 +587,8 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Assistente "Loja nova" (modo avançado) orienta tirar o `Purchase` do navegador; a compra vai pelo servidor.
 - Commit `db67257`, versão ativa `0c234e76`; `tracker.js` em produção conferido com `browserPixel` e criação de `_fbp`. 158 testes + 1 skip, integrações e check passaram.
 - Limites: fila envia até 10 eventos/minuto (~14 mil/dia). GOKOCO não tem Pixel da Meta no navegador; com o destino ligado passará a ter PageView/InitiateCheckout pelo servidor. Portal de clientes (`customer-source`) tem rastreamento próprio (`services/sales/public-tracking.js`) e ainda não recebeu essas melhorias.
+
+## 2026-11-27 — Celular
+- Menu vira botão ☰ no cabeçalho: abre gaveta lateral sobre a página (fundo escurecido, × e Esc fecham); escolher uma tela fecha a gaveta (mobile-nav.js, mobile.css).
+- Filtros recolhidos em "Filtros · período" no celular; fecham ao aplicar.
+- Cards de número no celular com 92px de altura padrão (antes 130, com espaço vazio). Desktop inalterado. Também no portal.

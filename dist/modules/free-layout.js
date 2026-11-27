@@ -3,9 +3,12 @@ const ROW_TOLERANCE=40;
 const charts=new Set(['funnel','profitHours','hours','products','sources','weekdays']);
 export function minimumSize(id){return charts.has(id)?{width:id==='funnel'?260:300,height:id==='funnel'?260:240}:{width:145,height:120};}
 export function pixelSize(item,width,height,containerWidth){const min=minimumSize(item.id);return {width:Math.round(Math.max(Math.min(min.width,containerWidth),Math.min(containerWidth,width))*10000)/10000,height:Math.round(Math.max(min.height,Math.min(1600,height))*10000)/10000};}
-export function widgetSize(item,containerWidth,gap=18,columns=4){
+export function widgetSize(item,containerWidth,gap=18,columns=4,rowHeight=130){
  const cols=Math.min(columns,containerWidth<300?1:columns),span=Math.min(cols,item.size||1),legacyWidth=(containerWidth-gap*(cols-1))/cols*span+gap*(span-1),rows=item.rows||(charts.has(item.id)?3:1);
- return pixelSize(item,item.width||legacyWidth,item.height||130*rows+gap*(rows-1),containerWidth);
+ const size=pixelSize(item,item.width||legacyWidth,item.height||rowHeight*rows+gap*(rows-1),containerWidth);
+ // Celular: cards de número mais baixos por padrão (sem espaço vazio embaixo); tamanhos salvos são respeitados.
+ if(!item.height&&rowHeight<130&&!charts.has(item.id))size.height=rowHeight*rows+gap*(rows-1);
+ return size;
 }
 export const overlaps=(a,b,gap=0)=>a.x<b.x+b.width+gap-.01&&a.x+a.width+gap>b.x+.01&&a.y<b.y+b.height+gap-.01&&a.y+a.height+gap>b.y+.01;
 export function packWidgets(items,containerWidth,{gap=18,columns=4}={}){
@@ -38,9 +41,9 @@ export function findSlot(placed,id,size,containerWidth,gap=18){
 }
 // Layout livre: cada card fica na posição salva (x, y). Nada sobe para ocupar espaço vazio.
 // Só quando dois cards se sobrepõem o de baixo é empurrado para baixo. "fixed" é o card sendo arrastado/redimensionado, que tem prioridade.
-export function arrangeFree(items,containerWidth,{gap=18,columns=4,fixed=null}={}){
+export function arrangeFree(items,containerWidth,{gap=18,columns=4,fixed=null,rowHeight=130}={}){
  if(!Number.isFinite(containerWidth)||containerWidth<=0)return {items:[],height:0};
- const sized=items.map(item=>({item,size:widgetSize(item,containerWidth,gap,columns)})),has=s=>Number.isFinite(s.item.x)&&Number.isFinite(s.item.y);
+ const sized=items.map(item=>({item,size:widgetSize(item,containerWidth,gap,columns,rowHeight)})),has=s=>Number.isFinite(s.item.x)&&Number.isFinite(s.item.y);
  const placed=[];
  const put=r=>{for(let moved=true,guard=0;moved&&guard<500;guard++){moved=false;for(const p of placed)if(overlaps(r,p,gap-1)){r.y=p.y+p.height+gap;moved=true;}}placed.push(r);};
  const positioned=sized.filter(has).sort((a,b)=>(b.item.id===fixed)-(a.item.id===fixed)||a.item.y-b.item.y||a.item.x-b.item.x);
