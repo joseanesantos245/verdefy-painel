@@ -1,0 +1,86 @@
+// Pixel Verdefy: um cartão por Pixel com script, Pixel da Meta, liga/desliga do envio e excluir.
+// Estrutura do servidor mantida (actions pixel, destination, activate-destination, deactivate-destination, delete-pixel).
+function node(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
+function button(text,cls){const b=node('button',text,cls);b.type='button';return b;}
+const DUPLICATE_WARNING='Ligar o envio de eventos (compra, checkout e visitas) à Meta por este Pixel?\n\nSe outra ferramenta (ex.: Utmify) já envia a compra para o mesmo Pixel da Meta, desligue lá antes para não contar a venda duas vezes. Somente eventos novos serão enviados.';
+export function scriptFor(receiver,id){return '<script defer src="'+receiver+'/tracker.js?pixel='+id+'"></script>';}
+
+async function metaPixels(account){const r=await fetch('/api/meta/pixels?account='+encodeURIComponent(account),{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.message||'Não foi possível consultar os Pixels da Meta.');return d.data||[];}
+// Dois selects ligados: conta de anúncio -> Pixel da Meta da conta.
+export function metaPicker(accounts,onChange,feedback){
+ const wrap=node('div',undefined,'pixel-picker'),account=document.createElement('select'),pixel=document.createElement('select');
+ account.setAttribute('aria-label','Conta de anúncio');pixel.setAttribute('aria-label','Pixel da Meta');
+ account.append(new Option('Conta de anúncio',''));for(const a of accounts)account.append(new Option(a.name,a.id));
+ pixel.append(new Option('Escolha a conta primeiro',''));pixel.disabled=true;
+ account.onchange=async()=>{pixel.disabled=true;onChange();if(!account.value){pixel.replaceChildren(new Option('Escolha a conta primeiro',''));return;}pixel.replaceChildren(new Option('Carregando Pixels…',''));try{const list=await metaPixels(account.value);pixel.replaceChildren(new Option(list.length?'Pixel da Meta':'Nenhum Pixel nesta conta',''));for(const p of list)pixel.append(new Option(p.name+' · '+p.id,p.id));pixel.disabled=!list.length;}catch(e){pixel.replaceChildren(new Option('Consulta indisponível',''));feedback(e.message);}};
+ pixel.onchange=onChange;
+ const l1=node('label','Conta de anúncio'),l2=node('label','Pixel da Meta');l1.append(account);l2.append(pixel);wrap.append(l1,l2);
+ return {element:wrap,value:()=>account.value&&pixel.value?{account:account.value,pixel:pixel.value}:null};
+}
+
+function technicalDetails(pixel,data){
+ const box=node('details',undefined,'pixel-tech');box.append(node('summary','Detalhes técnicos'));
+ box.append(node('small','ID do Pixel Verdefy: '+pixel.id));
+ if(data.capiHealth){let h;try{h=JSON.parse(data.capiHealth.status);}catch{}box.append(node('small',h?.connected?'Conexão com o Facebook: disponível':'Conexão com o Facebook: precisa de atenção'));}
+ box.append(node('small','Fila de envio à Meta: '+((data.capiStates||[]).map(s=>s.state+': '+s.count).join(' · ')||'vazia')));
+ if((data.capiAttempts||[]).length)box.append(node('small','Respostas da Meta: '+data.capiAttempts.map(a=>a.event_name+' '+({accepted:'aceito',failed:'recusado',uncertain:'sem confirmação',retrying:'nova tentativa agendada'}[a.state]||a.state)+(a.code?' (código '+a.code+')':'')+': '+a.count).join(' · ')));
+ return box;
+}
+
+export function renderPixelCards(container,data,ctx){
+ const {api,feedback,copyText,reload,accounts,receiver}=ctx;container.replaceChildren();
+ if(!data.pixels.length){container.append(node('p','Nenhum Pixel Verdefy criado ainda. Crie o primeiro ao lado.'));return;}
+ const issues=(data.capiStates||[]).some(s=>['failed','uncertain'].includes(s.state)&&s.count),stuck=data.queueOldest?.at&&Date.now()-data.queueOldest.at>600000;
+ for(const pixel of data.pixels){
+  const dest=data.destinations?.find(d=>d.tracker_id===pixel.id),on=!!dest?.enabled;
+  const card=node('div',undefined,'integration-profile pixel-card');
+  const head=node('div',undefined,'pixel-head');head.append(node('strong',pixel.name),node('span',!dest?'Sem Pixel da Meta':on?'Enviando à Meta':'Envio desligado','pixel-chip'+(on?' on':'')));
+  card.append(head,node('small',pixel.origin+' · '+(pixel.visits||0)+' visitas'+(pixel.last_visit?' · última em '+new Date(pixel.last_visit).toLocaleString('pt-BR'):'')));
+  // 1. Script do site
+  const snippet=scriptFor(receiver,pixel.id),code=document.createElement('textarea');code.readOnly=true;code.rows=2;code.value=snippet;code.setAttribute('aria-label','Script de '+pixel.name);
+  const copy=button('Copiar script do site');copy.classList.add('fx-copy');copy.onclick=()=>copyText(snippet);
+  const step1=node('div',undefined,'pixel-step');step1.append(node('span','1. Cole no <head> do site','pixel-label'),code,copy);card.append(step1);
+  // 2. Pixel da Meta + liga/desliga
+  const step2=node('div',undefined,'pixel-step');step2.append(node('span','2. Pixel da Meta','pixel-label'));
+  const pickerArea=node('div');let picker=null;const save=button('Salvar Pixel da Meta');save.disabled=true;
+  const openPicker=()=>{picker=metaPicker(accounts(),()=>save.disabled=!picker.value(),feedback);pickerArea.replaceChildren(picker.element,save);};
+  save.onclick=async()=>{const v=picker?.value();if(!v)return;save.disabled=true;try{await api({action:'destination',tracker:pixel.id,...v});if(on)await api({action:'activate-destination',tracker:pixel.id,confirmOtherSenderStopped:true});await reload();feedback(on?'Pixel da Meta trocado e envio mantido ligado.':'Pixel da Meta salvo. Ligue o envio quando quiser.');}catch(e){feedback(e.message);save.disabled=false;}};
+  if(dest){const row=node('div',undefined,'pixel-row');const change=button('Trocar','secondary');change.onclick=()=>{openPicker();change.hidden=true;};row.append(node('span','Pixel '+dest.pixel_id),change);step2.append(row);}
+  else openPicker();
+  step2.append(pickerArea);
+  if(dest){
+   const toggle=node('label',undefined,'integration-account pixel-toggle'),input=document.createElement('input');input.type='checkbox';input.checked=on;input.setAttribute('aria-label','Enviar eventos à Meta');
+   const text=node('span');text.append(node('strong','Enviar eventos à Meta'),node('small',on?'Ligado: compras, checkouts e visitas vão para o Pixel '+dest.pixel_id+'.':'Desligado: nada é enviado à Meta por este Pixel.'));
+   toggle.append(text,input);
+   input.onchange=async()=>{const want=input.checked;if(!confirm(want?DUPLICATE_WARNING:'Desligar o envio à Meta deste Pixel? Eventos ainda não enviados serão cancelados.')){input.checked=!want;return;}input.disabled=true;try{const r=await api(want?{action:'activate-destination',tracker:pixel.id,confirmOtherSenderStopped:true}:{action:'deactivate-destination',tracker:pixel.id});await reload();feedback(want?'Envio à Meta ligado para eventos novos.':(r.message||'Envio à Meta desligado.'));}catch(e){feedback(e.message);input.checked=!want;input.disabled=false;}};
+   step2.append(toggle);
+  }
+  card.append(step2);
+  if(on&&issues)card.append(node('p','Atenção: a Meta recusou ou não confirmou alguns eventos. Veja os detalhes técnicos.','error'));
+  if(on&&stuck)card.append(node('p','Atenção: há eventos aguardando envio há mais de 10 minutos.','error'));
+  // Rodapé: detalhes técnicos e excluir
+  const foot=node('div',undefined,'pixel-foot'),del=button('Excluir Pixel','secondary pixel-delete');
+  del.onclick=async()=>{if(!confirm('Excluir o Pixel Verdefy "'+pixel.name+'"?\n\nO envio à Meta dele é desligado e o script deixa de funcionar no site. O histórico de vendas e visitas continua no painel.'))return;del.disabled=true;
+   try{let r=await fetch('/api/integrations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete-pixel',id:pixel.id}),cache:'no-store'}),d=await r.json();
+    if(r.status===409&&d.inUse){if(!confirm(d.message+'\n\nExcluir mesmo assim?')){del.disabled=false;return;}d=await api({action:'delete-pixel',id:pixel.id,force:true});}
+    else if(!r.ok)throw Error(d.message||'Não foi possível excluir.');
+    await reload();feedback('Pixel "'+pixel.name+'" excluído.');}catch(e){feedback(e.message);del.disabled=false;}};
+  foot.append(technicalDetails(pixel,data),del);card.append(foot);
+  container.append(card);
+ }
+}
+
+// Formulário "Criar Pixel Verdefy": nome, domínio, conta + Pixel da Meta (opcional) e ligar envio.
+export function initPixelForm(form,ctx){
+ const {api,feedback,reload,accounts}=ctx,slot=form.querySelector('#pixel-meta-slot'),send=form.querySelector('[name=send]');let picker=null;
+ const mount=()=>{picker=metaPicker(accounts(),()=>{if(send)send.disabled=!picker.value();},feedback);slot.replaceChildren(picker.element);if(send){send.disabled=true;send.checked=false;}};
+ mount();
+ form.addEventListener('verdefy:accounts',mount);
+ form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button[type=submit],button:not([type])');b.disabled=true;
+  try{const f=new FormData(form),meta=picker?.value();if(send?.checked&&!confirm(DUPLICATE_WARNING)){b.disabled=false;return;}
+   const created=await api({action:'pixel',name:f.get('name'),origin:f.get('origin')});
+   if(meta)await api({action:'destination',tracker:created.id,...meta});
+   if(meta&&send?.checked)await api({action:'activate-destination',tracker:created.id,confirmOtherSenderStopped:true});
+   form.reset();mount();await reload();feedback('Pixel Verdefy criado. Copie o script do site no cartão ao lado e cole no <head> da página.');}
+  catch(err){feedback(err.message);}finally{b.disabled=false;}};
+}

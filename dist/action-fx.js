@@ -1,5 +1,5 @@
 // Botões de copiar, baixar e exportar: verdes e com animação de confirmação em todo o painel.
-const SEL='.fx-copy,.fx-download,#export,#integration-test-copy,#copy-credential,#copy-facebook-utms,#copy-utm-tracker,#utm-copy,#utm-export,#report-csv';
+const SEL='.fx-copy,.fx-download,#export,#integration-test-copy,#copy-credential,#copy-facebook-utms,#utm-copy,#utm-export,#report-csv';
 const isCopy=b=>b.matches('.fx-copy,[id*="copy"]');
 document.addEventListener('click',e=>{
  const b=e.target.closest(SEL);if(!b||b.disabled)return;

@@ -51,3 +51,24 @@ test('tracker script is public but events require configured origin; only PageVi
  const event=(origin,type='PageView')=>new Request('https://receiver.invalid/v1/events',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({pixel:pixel.id,eventId:'12345678-1234-1234-1234-123456789012',type,path:'/product',tracking:{utm_id:'123456'}})});
  assert.equal((await receiver.fetch(event('https://evil.invalid'),{DB})).status,403);assert.equal((await receiver.fetch(event('https://store.invalid','Purchase'),{DB})).status,400);assert.equal((await receiver.fetch(event('https://store.invalid'),{DB})).status,200);assert.equal((await receiver.fetch(event('https://store.invalid'),{DB})).status,200);assert.equal((await DB.prepare('SELECT count(*) AS n FROM tracking_events').first()).n,1);
 });
+
+test('delete-pixel removes an unused pixel, pauses its Meta destination and protects pixels in use',async()=>{
+ const DB=database();await initIntegrations(DB);
+ const create=async name=>(await (await integrationSettings(post({action:'pixel',name,origin:'https://'+name+'.invalid'}),DB,async()=>[])).json()).id;
+ const idle=await create('idle'),busy=await create('busy'),store=await create('store');
+ await integrationSettings(post({action:'destination',tracker:idle,account:'123456',pixel:'987654'}),DB,async()=>[{id:'123456'}],async()=>[{id:'987654'}]);
+ await DB.prepare('UPDATE capi_destinations SET enabled=1 WHERE tracker_id=?').bind(idle).run();
+ await DB.prepare('INSERT INTO tracking_events VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),busy,Date.now(),'/','{}').run();
+ await DB.prepare('INSERT INTO tracking_pixel_sources VALUES(?,?)').bind(store,'gokoco').run();
+ const del=async(id,force)=>integrationSettings(post({action:'delete-pixel',id,...(force?{force:true}:{})}),DB,async()=>[]);
+ assert.equal((await del('nope')).status,400);
+ const ok=await del(idle);assert.equal(ok.status,200);assert.equal((await ok.json()).deleted,true);
+ assert.equal(await DB.prepare('SELECT id FROM tracking_pixels WHERE id=?').bind(idle).first(),null);
+ assert.equal(await DB.prepare('SELECT tracker_id FROM capi_destinations WHERE tracker_id=?').bind(idle).first(),null);
+ for(const id of [busy,store]){const r=await del(id);assert.equal(r.status,409);assert.equal((await r.json()).inUse,true);}
+ assert.equal((await del(busy,true)).status,200);
+ assert.equal((await DB.prepare('SELECT count(*) AS n FROM tracking_events WHERE pixel_id=?').bind(busy).first()).n,1,'history is kept');
+ assert.equal((await del(store,true)).status,200);
+ assert.equal(await DB.prepare('SELECT source FROM tracking_pixel_sources WHERE pixel_id=?').bind(store).first(),null);
+ assert.equal((await (await del(store)).json()).deleted,false);
+});

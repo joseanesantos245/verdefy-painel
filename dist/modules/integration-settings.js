@@ -44,7 +44,7 @@ export async function integrationSettings(req,db,accountList,pixelList=async()=>
   const accounts=await accountList();if(!accounts.some(a=>a.id===d.account))return json({message:'Conta nao autorizada.'},403);
   const pixels=await pixelList(d.account);if(!pixels.some(p=>p.id===d.pixel))return json({message:'Pixel nao autorizado nessa conta.'},403);
   await pauseDestination(db,d.tracker);
-  await db.prepare('INSERT INTO capi_destinations(tracker_id,account_id,pixel_id,enabled,cutoff) VALUES(?,?,?,0,0) ON CONFLICT(tracker_id) DO UPDATE SET account_id=excluded.account_id,pixel_id=excluded.pixel_id,enabled=0,cutoff=0').bind(d.tracker,d.account,d.pixel).run();return json({ok:true,enabled:false,message:'Destino salvo em pausa para evitar duplicacao com a Utmify.'});
+  await db.prepare('INSERT INTO capi_destinations(tracker_id,account_id,pixel_id,enabled,cutoff) VALUES(?,?,?,0,0) ON CONFLICT(tracker_id) DO UPDATE SET account_id=excluded.account_id,pixel_id=excluded.pixel_id,enabled=0,cutoff=0').bind(d.tracker,d.account,d.pixel).run();return json({ok:true,enabled:false,message:'Pixel da Meta salvo. O envio fica desligado ate voce ligar.'});
  }
  if(d.action==='revoke'){
 
@@ -67,6 +67,20 @@ export async function integrationSettings(req,db,accountList,pixelList=async()=>
   if(!row)return json({ok:true});
   if(!row.revoked_at)return json({message:'Revogue o token antes de exclui-lo da lista.'},409);
   await db.prepare('DELETE FROM api_credentials WHERE id=? AND revoked_at IS NOT NULL').bind(d.id).run();return json({ok:true});
+ }
+ // Excluir Pixel Verdefy: desliga o envio à Meta e remove o Pixel. O histórico de visitas e vendas é mantido.
+ // Pixel com visitas nos últimos 3 dias ou ligado a uma loja só sai com force=true (o site deixa de rastrear).
+ if(d.action==='delete-pixel'){
+  if(!/^[-a-f0-9]{36}$/.test(d.id||''))return json({message:'Pixel invalido.'},400);
+  const pixel=await db.prepare('SELECT id,name FROM tracking_pixels WHERE id=?').bind(d.id).first();if(!pixel)return json({ok:true,deleted:false});
+  if(d.force!==true){
+   const last=(await db.prepare('SELECT max(at) AS at FROM tracking_events WHERE pixel_id=?').bind(d.id).first())?.at||0;
+   const store=await db.prepare('SELECT source FROM tracking_pixel_sources WHERE pixel_id=?').bind(d.id).first();
+   if(store||last>Date.now()-3*86400000)return json({inUse:true,message:'Este Pixel '+(store?'esta ligado a uma loja':'recebeu visitas nos ultimos 3 dias')+'. Se excluir, o site para de registrar UTMs e visitas ate instalar outro Pixel.'},409);
+  }
+  await pauseDestination(db,d.id);
+  await db.batch([db.prepare('DELETE FROM capi_destinations WHERE tracker_id=?').bind(d.id),db.prepare('DELETE FROM tracking_pixel_origins WHERE pixel_id=?').bind(d.id),db.prepare('DELETE FROM tracking_pixel_sources WHERE pixel_id=?').bind(d.id),db.prepare('DELETE FROM tracking_pixels WHERE id=?').bind(d.id)]);
+  return json({ok:true,deleted:true});
  }
  if(d.action==='pixel'){
   const name=String(d.name||'').trim();let origin;try{const u=new URL(d.origin);if(u.protocol!=='https:'||u.username||u.password||u.port||u.pathname!=='/'||u.search||u.hash)throw Error();origin=u.origin;}catch{return json({message:'Informe apenas o dominio HTTPS, por exemplo https://sua-loja.com.'},400);}
