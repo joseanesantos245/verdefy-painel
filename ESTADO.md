@@ -592,3 +592,4 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Menu vira botão ☰ no cabeçalho: abre gaveta lateral sobre a página (fundo escurecido, × e Esc fecham); escolher uma tela fecha a gaveta (mobile-nav.js, mobile.css).
 - Filtros recolhidos em "Filtros · período" no celular; fecham ao aplicar.
 - Cards de número no celular com 92px de altura padrão (antes 130, com espaço vazio). Desktop inalterado. Também no portal.
+- Celular estilo app: barra de cima com logo, nome do painel no meio (sem "Dashboard -"), editar e botão de tema com contraste (preto no claro, branco no escuro); só a barra de faturamento abaixo. Barra de abas fixa embaixo (Resumo, Campanhas, Pedidos, Relatórios, Meta Ads) e "Mais" abre a coluna lateral com as demais telas e o perfil (Meu painel/Sair). Também no portal.

@@ -1,26 +1,84 @@
-// Celular: menu escondido atrás do botão ☰. Abre uma coluna lateral por cima da página; ao escolher uma tela, a coluna fecha.
+// Celular: barra de cima (logo, nome do painel no meio, editar e tema), barra de abas embaixo e "⋯" que abre a coluna lateral.
 const small=matchMedia('(max-width:760px)');
-function setup(){
- const header=document.querySelector('header'),aside=document.querySelector('aside');
- if(!header||!aside||document.querySelector('.mobile-menu-btn'))return;
- aside.id=aside.id||'main-menu';
- const button=document.createElement('button');button.type='button';button.className='mobile-menu-btn';button.setAttribute('aria-label','Abrir menu');button.setAttribute('aria-controls',aside.id);button.setAttribute('aria-expanded','false');
- button.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
- header.prepend(button);
- const close=document.createElement('button');close.type='button';close.className='mobile-menu-close';close.setAttribute('aria-label','Fechar menu');close.innerHTML='×';aside.prepend(close);
- const backdrop=document.createElement('div');backdrop.className='mobile-nav-backdrop';backdrop.setAttribute('aria-hidden','true');document.body.append(backdrop);
- const set=open=>{document.body.classList.toggle('mobile-nav-open',open);button.setAttribute('aria-expanded',String(open));button.setAttribute('aria-label',open?'Fechar menu':'Abrir menu');if(open)aside.querySelector('nav button.active,nav button')?.focus({preventScroll:true});};
- button.onclick=()=>set(!document.body.classList.contains('mobile-nav-open'));
- close.onclick=()=>{set(false);button.focus({preventScroll:true});};
- backdrop.onclick=()=>set(false);
- aside.addEventListener('click',e=>{if(small.matches&&e.target.closest('nav [data-view]')){set(false);window.scrollTo({top:0});}});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('mobile-nav-open')){set(false);button.focus({preventScroll:true});}});
- small.addEventListener('change',()=>{if(!small.matches)set(false);});
+const TABS=['overview','explorer','orders','reports','campaigns'];
+const icon=(path)=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
+let built=false,parts={};
+
+function setOpen(open){
+ document.body.classList.toggle('mobile-nav-open',open);
+ parts.more?.setAttribute('aria-expanded',String(open));
+ if(open)document.querySelector('aside nav button.active,aside nav button')?.focus({preventScroll:true});
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
-// O cabeçalho pode ser montado depois por outro script: tenta de novo quando ele aparecer.
-new MutationObserver((_,o)=>{if(document.querySelector('.mobile-menu-btn'))return o.disconnect();setup();}).observe(document.documentElement,{childList:true,subtree:true});
-// Celular: filtros recolhidos num botão "Filtros · período". Abre ao tocar e fecha depois de aplicar.
+
+function themeIsDark(){return document.documentElement.dataset.theme==='black';}
+function paintTheme(){
+ const b=parts.theme;if(!b)return;const dark=themeIsDark();
+ b.innerHTML=dark?icon('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/>'):icon('<circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>');
+ b.setAttribute('aria-label',dark?'Mudar para o tema claro':'Mudar para o tema escuro');b.title=b.getAttribute('aria-label');
+}
+
+// Coloca/retira as peças do cabeçalho nos lugares do celular, sem perder os eventos de cada botão.
+function place(){
+ const header=document.querySelector('header'),aside=document.querySelector('aside'),heading=document.querySelector('.dashboard-heading');
+ if(!header||!aside||!heading||!parts.actions)return;
+ const edit=document.getElementById('edit-dashboard'),profile=document.querySelector('.profile-wrap'),accountBox=document.querySelector('.account-box');
+ if(small.matches){
+  if(edit&&edit.parentElement!==parts.actions)parts.actions.prepend(edit);
+  if(profile&&profile.parentElement!==parts.profileSlot)parts.profileSlot.append(profile);
+ }else{
+  if(edit&&edit.parentElement!==heading)heading.append(edit);
+  if(profile&&accountBox&&profile.parentElement!==accountBox)accountBox.append(profile);
+  setOpen(false);
+ }
+}
+
+function syncTabs(){
+ const active=document.querySelector('aside nav button.active')?.dataset.view;
+ for(const b of parts.tabs?.querySelectorAll('[data-tab]')||[])b.classList.toggle('active',b.dataset.tab===active);
+ parts.more?.classList.toggle('active',!!active&&!TABS.includes(active));
+}
+
+function setup(){
+ const header=document.querySelector('header'),aside=document.querySelector('aside'),heading=document.querySelector('.dashboard-heading'),nav=aside?.querySelector('nav');
+ if(built||!header||!aside||!heading||!nav||!nav.querySelector('[data-view] svg'))return;
+ built=true;aside.id=aside.id||'main-menu';
+
+ // Barra de cima: logo · nome do painel (sem "Dashboard -") · editar e tema.
+ const bar=document.createElement('div');bar.className='mobile-topbar';
+ const logo=document.createElement('a');logo.className='mobile-logo';logo.href='/';logo.setAttribute('aria-label','Verdefy - Início');logo.innerHTML='<img src="/icons/verdefy-mark.svg?v=emerald1" alt="" width="30" height="30"><strong>Verdefy</strong>';
+ const title=document.createElement('span');title.className='mobile-title';
+ const setTitle=()=>{const t=[...heading.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();title.textContent=t.replace(/^dashboard\s*[-–—]\s*/i,'')||t;};setTitle();
+ new MutationObserver(setTitle).observe(heading,{childList:true,characterData:true,subtree:true});
+ const actions=document.createElement('div');actions.className='mobile-actions';
+ const theme=document.createElement('button');theme.type='button';theme.className='mobile-theme';
+ theme.onclick=()=>{const target=themeIsDark()?'light':'black';const opt=document.querySelector('.theme-option[data-theme-value="'+target+'"]');if(opt)opt.click();else document.documentElement.dataset.theme=target;requestAnimationFrame(paintTheme);};
+ new MutationObserver(paintTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ actions.append(theme);bar.append(logo,title,actions);header.prepend(bar);
+
+ // Coluna lateral: botão de fechar e lugar do perfil (Meu painel / Sair).
+ const close=document.createElement('button');close.type='button';close.className='mobile-menu-close';close.setAttribute('aria-label','Fechar menu');close.textContent='×';aside.prepend(close);
+ const profileSlot=document.createElement('div');profileSlot.className='mobile-profile-slot';aside.append(profileSlot);
+ const backdrop=document.createElement('div');backdrop.className='mobile-nav-backdrop';backdrop.setAttribute('aria-hidden','true');document.body.append(backdrop);
+
+ // Barra de baixo: telas principais + "⋯" para o resto.
+ const tabs=document.createElement('nav');tabs.className='mobile-tabbar';tabs.setAttribute('aria-label','Navegação rápida');
+ for(const view of TABS){const src=nav.querySelector('[data-view="'+view+'"]');if(!src)continue;const b=document.createElement('button');b.type='button';b.dataset.tab=view;const label=src.querySelector('.nav-text')?.textContent?.trim()||view;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=(src.querySelector('svg')?.outerHTML||'')+'<span>'+label+'</span>';b.onclick=()=>{src.click();setOpen(false);window.scrollTo({top:0});};tabs.append(b);}
+ const more=document.createElement('button');more.type='button';more.className='mobile-more';more.setAttribute('aria-label','Mais telas');more.setAttribute('aria-controls',aside.id);more.setAttribute('aria-expanded','false');more.innerHTML=icon('<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>')+'<span>Mais</span>';
+ more.onclick=()=>setOpen(!document.body.classList.contains('mobile-nav-open'));tabs.append(more);document.body.append(tabs);
+
+ parts={bar,actions,theme,profileSlot,tabs,more};
+ close.onclick=()=>{setOpen(false);more.focus({preventScroll:true});};
+ backdrop.onclick=()=>setOpen(false);
+ aside.addEventListener('click',e=>{if(small.matches&&e.target.closest('nav [data-view]')){setOpen(false);window.scrollTo({top:0});}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('mobile-nav-open')){setOpen(false);more.focus({preventScroll:true});}});
+ new MutationObserver(syncTabs).observe(nav,{attributes:true,subtree:true,attributeFilter:['class']});
+ small.addEventListener('change',place);
+ paintTheme();syncTabs();place();
+ // O botão de editar é criado depois pelo editor do dashboard: reposiciona quando ele aparecer.
+ new MutationObserver(()=>{if(small.matches)place();}).observe(header,{childList:true,subtree:true});
+}
+
+// Filtros recolhidos em "Filtros · período" no celular. Abre ao tocar e fecha depois de aplicar.
 function setupFilters(){
  for(const panel of document.querySelectorAll('.filters-panel')){
   if(panel.querySelector('.mobile-filter-toggle'))continue;
@@ -35,5 +93,8 @@ function setupFilters(){
   title.after(toggle);
  }
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setupFilters);else setupFilters();
-new MutationObserver((_,o)=>{if(document.querySelector('.filters-panel .mobile-filter-toggle'))return o.disconnect();setupFilters();}).observe(document.documentElement,{childList:true,subtree:true});
+
+function boot(){setup();setupFilters();}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+// Cabeçalho, menu e filtros são montados por outros scripts: tenta de novo até tudo existir.
+new MutationObserver((_,o)=>{boot();if(built&&document.querySelector('.filters-panel .mobile-filter-toggle'))o.disconnect();}).observe(document.documentElement,{childList:true,subtree:true});
