@@ -1,5 +1,5 @@
 import {renderFunnel} from './funnel.js?v=forest-tangerine1';
-import {arrangeFree,dropTarget,pixelSize} from './modules/free-layout.js?v=free4';
+import {arrangeFree,dropTarget,pixelSize} from './modules/free-layout.js?v=free5';
 import {metrics,defaultLayout,normalizeLayout,dashboardValues,chartRows} from './modules/dashboard-metrics.js?v=free2';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 let data,layout,draft,editing=false,ready=false,mode,gesture=null,positions=new Map(),scrollFrame=0,profitMode='net',scale=1,viewWidth=0,layoutWidth=0;
@@ -62,7 +62,7 @@ function showGuides(){document.querySelectorAll('.dashboard-top .layout-guide').
 function commit(){for(const item of draft||[]){const p=positions.get(item.id);if(p){item.x=p.x;item.y=p.y;item.width=p.width;item.height=p.height;}}}
 function placeWidgets(fixed=gesture?.item?.id){
  const grid=document.querySelector('.dashboard-top');if(!grid||!data)return;
- const f=frame(grid);scale=f.scale;layoutWidth=f.width;const current=editing?draft:layout,gap=gapSize(),packed=arrangeFree(current,f.width,{gap,columns:matchMedia('(max-width:1100px)').matches?2:4,fixed});
+ const f=frame(grid);scale=f.scale;layoutWidth=f.width;const current=editing?draft:layout,gap=gapSize(),packed=arrangeFree(current,f.width,{gap,columns:matchMedia('(max-width:1100px)').matches?2:4,fixed,rowHeight:mode==='mobile'?92:130});
  positions=new Map(packed.items.map(p=>[p.id,p]));if(editing&&!gesture)for(const item of draft){const p=positions.get(item.id);if(p&&!Number.isFinite(item.x)){item.x=p.x;item.y=p.y;item.width=p.width;item.height=p.height;}}grid.style.height=packed.height+'px';grid.style.transformOrigin='0 0';grid.style.transform=scale<1?'scale('+scale+')':'';grid.style.marginBottom=scale<1?packed.height*(scale-1)+'px':'';
  for(const p of packed.items){const el=grid.querySelector('[data-widget="'+p.id+'"]');if(!el)continue;el.style.width=p.width+'px';el.style.height=p.height+'px';if(gesture?.type==='move'&&gesture.dragging&&el===gesture.widget)continue;el.style.setProperty('transform','translate('+p.x+'px,'+p.y+'px)','important');}
  const slot=grid.querySelector('.widget-drop-slot');slot.hidden=!(gesture?.type==='move'&&gesture.dragging);if(!slot.hidden){const p=positions.get(gesture.item.id);slot.style.width=p.width+'px';slot.style.height=p.height+'px';slot.style.transform='translate('+p.x+'px,'+p.y+'px)';}
