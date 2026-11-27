@@ -20,3 +20,21 @@ test('CAPI aceita só hashes SHA-256 do comprador, respeita recusa de cookies e 
  const pix=JSON.parse((await db.prepare("SELECT body FROM capi_outbox WHERE event_id='pix-1'").first()).body);assert.equal(pix.event_name,'AddPaymentInfo');assert.equal(pix.custom_data.value,37.94);
 });
 test('banner LGPD servido funciona mesmo com helpers do empacotador (__name)',async()=>{const {installConsent}=await import('../services/sales/consent.js');const src="var __name=globalThis.__name||function(f){return f};("+installConsent.toString().replace('{','{__name(function(){},"x");')+")({id:'x'});";let opened=false;const body={append(){opened=true;}};globalThis.window={};globalThis.document={currentScript:{dataset:{}},body,createElement:()=>({style:{},setAttribute(){},append(){},dataset:{}}),getElementById:()=>null};globalThis.localStorage={getItem:()=>null,setItem(){}};try{new Function(src)();assert.equal(opened,true);assert.equal(typeof window.Verdefy.openConsent,'function');}finally{delete globalThis.window;delete globalThis.document;delete globalThis.localStorage;}});
+
+test('o conector central aceita enviar Pix gerado (AddPaymentInfo) à Meta, além de Purchase',async()=>{
+ const {createCapi}=await import('../services/meta/capi-entry.js');
+ const sent=[];const original=globalThis.fetch;
+ globalThis.fetch=async(url,init)=>{sent.push({url:String(url),body:JSON.parse(init.body)});return Response.json({events_received:1});};
+ const key='00'.repeat(32),raw=new Uint8Array(32);
+ const iv=crypto.getRandomValues(new Uint8Array(12)),k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt']);
+ const enc=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode('token-de-teste')));
+ const b64=a=>Buffer.from(a).toString('base64url');
+ const DB={prepare:()=>({first:async()=>({access_token_ciphertext:b64(iv)+'.'+b64(enc),expires_at:new Date(Date.now()+86400000).toISOString()})})};
+ try{
+  const capi=createCapi({DB,META_TOKEN_ENCRYPTION_KEY:key});
+  const now=Math.floor(Date.now()/1000);
+  for(const name of ['AddPaymentInfo','Purchase'])await capi.sendEvent('1542362403143695',{event_name:name,event_id:'e-'+name,event_time:now,action_source:'website',user_data:{},custom_data:{value:10,currency:'BRL'}});
+  assert.deepEqual(sent.map(s=>s.body.data[0].event_name),['AddPaymentInfo','Purchase']);
+  await assert.rejects(capi.sendEvent('1542362403143695',{event_name:'Lead',event_id:'x',event_time:now}),/INVALID_EVENT/);
+ }finally{globalThis.fetch=original;}
+});
