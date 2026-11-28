@@ -596,6 +596,7 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 
 ## 2026-11-27 — Loja nova: cartões de verificação
 - Passo "Conferir tudo": cartões redesenhados com gradiente suave, faixa lateral colorida, ícone em círculo com gradiente (✓ verde / ! âmbar) e rótulo Concluído/Pendente; versões para tema escuro e claro (kit-ui.js v7, operations.css v12). Só visual; regras de status inalteradas.
+- Ajuste a pedido: cartões com fundo claro (branco → cinza claro) em ambos os temas, texto escuro e bolinha verde (✓) para concluído / âmbar (!) para pendente (operations.css v13).
 
 ## 2026-11-27 — Integrações: "Comece aqui" e Integrar com IA
 - Aba "Loja nova" renomeada para "▶ Comece aqui", agora a primeira e a aba padrão de Integrações para quem ainda não escolheu outra (navigation-state default kit).

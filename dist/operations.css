@@ -68,16 +68,13 @@ html[data-theme=light] .flow-real{color:#087f53}
 .kit-code textarea{width:100%;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}
 .kit-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .kit-status{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-.kit-status li{--tone:#2fd39a;--tone2:#14a374;position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;border:1px solid color-mix(in srgb,var(--tone) 32%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--tone) 16%,var(--surface,#171a19)) 0%,var(--surface,#171a19) 72%);box-shadow:0 6px 18px #0000001f,inset 0 1px 0 #ffffff0a;transition:transform .15s,box-shadow .15s,border-color .15s}
-.kit-status li::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,var(--tone),var(--tone2))}
-.kit-status li:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--tone) 55%,transparent);box-shadow:0 10px 24px #0000002e,0 0 0 1px color-mix(in srgb,var(--tone) 12%,transparent)}
-.kit-status li.is-pending{--tone:#f5b544;--tone2:#e08a1e}
-.kit-status-icon{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;font-size:15px;font-weight:800;color:#fff;background:linear-gradient(145deg,var(--tone),var(--tone2));box-shadow:0 0 0 4px color-mix(in srgb,var(--tone) 16%,transparent),0 4px 12px color-mix(in srgb,var(--tone) 35%,transparent)}
+.kit-status li{--tone:#16a34a;--tone2:#22c55e;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;border:1px solid #e3e8e5;background:linear-gradient(180deg,#ffffff 0%,#f1f4f2 100%);box-shadow:0 4px 14px #0000001a;transition:transform .15s,box-shadow .15s}
+.kit-status li:hover{transform:translateY(-1px);box-shadow:0 8px 20px #00000026}
+.kit-status li.is-pending{--tone:#d97706;--tone2:#f59e0b}
+.kit-status-icon{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:15px;font-weight:800;color:#fff;background:linear-gradient(145deg,var(--tone2),var(--tone));box-shadow:0 0 0 4px color-mix(in srgb,var(--tone2) 20%,transparent)}
 .kit-status-text{display:flex;flex-direction:column;gap:2px;min-width:0}
-.kit-status li strong{color:var(--ink,#f1f6f3);font-size:13px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
-.kit-status li small{margin:0;font-size:11px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:var(--tone);opacity:1}
-:root[data-theme=light] .kit-status li{--tone:#0c9a68;--tone2:#087a52;background:linear-gradient(135deg,color-mix(in srgb,var(--tone) 10%,#fff) 0%,#fff 72%);box-shadow:0 4px 14px #193c2812}
-:root[data-theme=light] .kit-status li.is-pending{--tone:#d98a0b;--tone2:#b86e00}
+.kit-status li strong{color:#1f2a24;font-size:13px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.kit-status li small{margin:0;font-size:11px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:#6b7a72}
 @media(prefers-reduced-motion:reduce){.kit-status li{transition:none}.kit-status li:hover{transform:none}}
 .kit-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .kit-form label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700}
