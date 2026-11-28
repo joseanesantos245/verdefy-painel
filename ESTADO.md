@@ -593,3 +593,6 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Filtros recolhidos em "Filtros · período" no celular; fecham ao aplicar.
 - Cards de número no celular com 92px de altura padrão (antes 130, com espaço vazio). Desktop inalterado. Também no portal.
 - Celular estilo app: barra de cima com logo, nome do painel no meio (sem "Dashboard -"), editar e botão de tema com contraste (preto no claro, branco no escuro); só a barra de faturamento abaixo. Barra de abas fixa embaixo (Resumo, Campanhas, Pedidos, Relatórios, Meta Ads) e "Mais" abre a coluna lateral com as demais telas e o perfil (Meu painel/Sair). Também no portal.
+
+## 2026-11-27 — Loja nova: cartões de verificação
+- Passo "Conferir tudo": cartões redesenhados com gradiente suave, faixa lateral colorida, ícone em círculo com gradiente (✓ verde / ! âmbar) e rótulo Concluído/Pendente; versões para tema escuro e claro (kit-ui.js v7, operations.css v12). Só visual; regras de status inalteradas.

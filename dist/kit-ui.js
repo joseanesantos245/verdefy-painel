@@ -256,7 +256,7 @@ const RENDER={
   const items=simple
    ?[[!!pixel(),'Rastreador criado'],[!!pixel()?.last_visit,visitText()],[!!state.utmDone,'UTMs nos anúncios'],[!!state.privacyDone,'Política de privacidade']]
    :[[!!pixel(),'Rastreador criado'],[!!destination()?.enabled,'Envio para a Meta ligado'],[!!pixel()?.last_visit,visitText()],[!!state.utmDone,'UTMs nos anúncios'],[state.checkout==='own'?hasToken():false,state.checkout==='own'?'Token de vendas ativo':'Webhook da plataforma (em preparação)'],[(data?.receipt?.count||0)>0,'Vendas chegando ao Verdefy ('+(data?.receipt?.count||0)+' recebimentos)'],[!!state.privacyDone,'Política de privacidade']];
-  const ul=el('ul','kit-status');for(const [ok,t]of items){ul.append(el('li',ok?'is-ok':'is-pending','<strong>'+(ok?'✓ ':'○ ')+esc(t)+'</strong>'));}b.append(ul);
+  const ul=el('ul','kit-status');for(const [ok,t]of items){ul.append(el('li',ok?'is-ok':'is-pending','<span class="kit-status-icon" aria-hidden="true">'+(ok?'✓':'!')+'</span><span class="kit-status-text"><strong>'+esc(t)+'</strong><small>'+(ok?'Concluído':'Pendente')+'</small></span>'));}b.append(ul);
   if(!pixel()?.last_visit&&pixel())b.append(tip('Script ainda amarelo? Vá ao passo <strong>'+(simple?'Scripts':'Script')+' na página</strong> e use <em>Abrir minha página</em> e <em>Testar agora</em>.'));
   b.append(tip(simple?'Tudo verde? Pronto: visitas, funil e origem dos anúncios aparecem no painel. Quando quiser ver as vendas e o lucro por anúncio, clique em <strong>Recomeçar</strong> e escolha o modo avançado — o que você já fez continua valendo.':'Tudo verde? Pronto: as vendas aparecem no Resumo, em Campanhas e nos Relatórios, e as compras seguem para a Meta pelo servidor.'));
  },
