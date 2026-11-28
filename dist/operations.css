@@ -68,9 +68,10 @@ html[data-theme=light] .flow-real{color:#087f53}
 .kit-code textarea{width:100%;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}
 .kit-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .kit-status{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
-.kit-status li{--tone:#22c55e;display:flex;align-items:center;gap:10px;min-height:42px;padding:8px 16px 8px 8px;border-radius:999px;background:#eef1ef;border:1px solid #e1e6e3}
+.kit-status li{--tone:#22c55e;display:flex;align-items:center;justify-content:center;text-align:center;gap:10px;min-height:44px;padding:8px 16px;border-radius:999px;background:linear-gradient(135deg,#ffffff 0%,#eef2f0 55%,#dcfce7 100%);border:1px solid #d7e9de;box-shadow:0 2px 10px #0000001a}
+.kit-status li.is-pending{background:linear-gradient(135deg,#ffffff 0%,#f1f2ef 55%,#fef3c7 100%);border-color:#efe3c4}
 .kit-status li.is-pending{--tone:#f59e0b}
-.kit-status-icon{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font-size:13px;font-weight:800;color:#fff;background:var(--tone);box-shadow:0 0 0 4px color-mix(in srgb,var(--tone) 22%,transparent)}
+.kit-status-icon{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font-size:13px;font-weight:800;color:#fff;background:linear-gradient(145deg,color-mix(in srgb,var(--tone) 70%,#fff),var(--tone));box-shadow:0 0 0 4px color-mix(in srgb,var(--tone) 22%,transparent)}
 .kit-status-text{display:block;min-width:0}
 .kit-status li strong{color:#1c2620;font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .kit-status li small{display:none}

@@ -598,6 +598,7 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Passo "Conferir tudo": cartões redesenhados com gradiente suave, faixa lateral colorida, ícone em círculo com gradiente (✓ verde / ! âmbar) e rótulo Concluído/Pendente; versões para tema escuro e claro (kit-ui.js v7, operations.css v12). Só visual; regras de status inalteradas.
 - Ajuste a pedido: cartões com fundo claro (branco → cinza claro) em ambos os temas, texto escuro e bolinha verde (✓) para concluído / âmbar (!) para pendente (operations.css v13).
 - Estilo final escolhido pelo proprietário: pílula compacta — cápsula cinza-clara, bolinha verde (✓) ou âmbar (!) e só o título (operations.css v14).
+- Pílula com gradiente (branco → cinza → verde-claro no OK, âmbar-claro no pendente), bolinha com gradiente, ícone e título centralizados (operations.css v15).
 
 ## 2026-11-27 — Integrações: "Comece aqui" e Integrar com IA
 - Aba "Loja nova" renomeada para "▶ Comece aqui", agora a primeira e a aba padrão de Integrações para quem ainda não escolheu outra (navigation-state default kit).
