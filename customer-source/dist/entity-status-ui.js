@@ -1,0 +1,4 @@
+
+import {directStatus,actionMessage} from './modules/ad-action.js';
+async function api(path,body){const r=await fetch('/api'+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.message||'Consulta indisponivel.');return d;}
+export async function editEntityStatus(row,level,refresh){try{if(!['ACTIVE','PAUSED'].includes(row.status))throw Error('Status indisponivel.');actionMessage('Atualizando status...');const r=await directStatus({accountId:row.account_id,campaignId:row.campaign_id,targetId:row.id,level,desiredStatus:row.status==='ACTIVE'?'PAUSED':'ACTIVE',api});if(!r.busy){actionMessage('Status salvo: '+(r.value==='ACTIVE'?'Ativo':'Pausado')+(r.parentPaused?' (veiculacao depende dos pais).':'.'));await refresh();}}catch(e){actionMessage(e.message,true);}}

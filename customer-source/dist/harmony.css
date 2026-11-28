@@ -1,0 +1,84 @@
+/* Ajustes de layout da tabela de Campanhas. Cores e linhas da tabela seguem o tema original. */
+html[data-theme] .explorer-name[data-explorer-account]::after,html[data-theme] .explorer-name[data-explorer-drill]::after{content:none}
+html[data-theme] .explorer-name:hover{cursor:pointer}
+html[data-theme] #explorer-message:empty{display:none}
+html[data-theme] .explorer-data td{padding-top:10px;padding-bottom:10px}
+html[data-theme] .explorer-data td.budget-cell{white-space:nowrap}
+html[data-theme] .explorer-data td.budget-cell small{display:inline;margin:0 0 0 6px}
+html[data-theme] .explorer-data td.budget-cell .campaign-pencil{display:inline-flex;vertical-align:middle;margin:0 6px 0 0;padding:0}
+/* Campanhas sem gasto no período: levemente esmaecidas. Com gasto: cores normais. */
+html[data-theme] .explorer-data tr.row-idle td:not(:has(.explorer-name,.explorer-toggle,.campaign-toggle,input,strong)){opacity:.6}
+html[data-theme] .explorer-data tr.row-idle :is(.explorer-name,td strong){opacity:.8}
+/* Campanha selecionada no Funil do Resumo em destaque */
+html[data-theme] #funnel-scope.pill{background:color-mix(in srgb,var(--accent) 16%,transparent);border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);color:var(--accent);font-size:12.5px;font-weight:700;padding:6px 14px;border-radius:999px;max-width:min(60%,420px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 8%,transparent)}
+/* Contador de selecionadas: clique filtra só as campanhas marcadas */
+html[data-theme] .bulk-toolbar .bulk-count{margin-right:auto;background:transparent;border:1px solid var(--edge,#383d3b);color:var(--ink);font-size:13px;font-weight:700;padding:6px 14px;border-radius:999px;cursor:pointer;box-shadow:none}
+html[data-theme] .bulk-toolbar .bulk-count:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+html[data-theme] .bulk-toolbar .bulk-count[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 16%,transparent);border-color:var(--accent);color:var(--accent)}
+html[data-theme] .bulk-toolbar .bulk-count:disabled{cursor:default;border-color:transparent;color:var(--subtle);opacity:1;padding-left:0}
+/* Selo do Funil clicável e lista das campanhas selecionadas */
+html[data-theme] :has(> #funnel-scope){position:relative}
+html[data-theme] button#funnel-scope.pill{font-family:inherit;line-height:1.2;cursor:default}
+html[data-theme] button#funnel-scope.pill:not(:disabled){cursor:pointer}
+html[data-theme] button#funnel-scope.pill:not(:disabled)::after{content:' ▾';font-size:11px}
+html[data-theme] button#funnel-scope.pill:not(:disabled):hover,html[data-theme] button#funnel-scope.pill[aria-expanded=true]{background:color-mix(in srgb,var(--accent) 26%,transparent)}
+html[data-theme] button#funnel-scope.pill:disabled{opacity:1;color:var(--accent)}
+html[data-theme] .funnel-scope-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:40;width:min(360px,86vw);max-height:340px;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;background:var(--surface,#171a19);border:1px solid var(--edge,#383d3b);box-shadow:0 18px 40px #00000066;color:var(--ink)}
+html[data-theme] .funnel-scope-menu[hidden]{display:none}
+html[data-theme] .funnel-scope-menu>strong{font-size:13px}
+html[data-theme] .funnel-scope-list{overflow:auto;display:flex;flex-direction:column;gap:2px}
+html[data-theme] .funnel-scope-list label{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;font-size:12.5px;cursor:pointer;margin:0;color:var(--ink)}
+html[data-theme] .funnel-scope-list label:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+html[data-theme] .funnel-scope-list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-theme] .funnel-scope-list input{accent-color:var(--accent);margin:0;flex:none}
+html[data-theme] .funnel-scope-actions{display:flex;gap:8px;justify-content:flex-end}
+html[data-theme] .funnel-scope-actions button{font-size:12px;padding:7px 12px}
+/* Linhas alternadas ("zebra") em todas as tabelas, para o olho seguir cada linha */
+html[data-theme=black] :is(.explorer-data,.table-wrap table) tbody tr:nth-child(even)>td{background:#ffffff08}
+html[data-theme=black] :is(.explorer-data,.table-wrap table) tbody tr:hover>td{background:#28e2a40f}
+html[data-theme=light] :is(.explorer-data,.table-wrap table) tbody tr:nth-child(even)>td{background:#f3f6f4}
+html[data-theme=light] :is(.explorer-data,.table-wrap table) tbody tr:hover>td{background:#e8f3ec}
+/* Campanhas marcadas: verde mais vivo que o hover e faixa na esquerda */
+html[data-theme=black] :is(.explorer-data,.table-wrap table) tbody tr:has(input[data-bulk-id]:checked)>td{background:#28e2a430}
+html[data-theme=black] :is(.explorer-data,.table-wrap table) tbody tr:has(input[data-bulk-id]:checked):hover>td{background:#28e2a43d}
+:is(.explorer-data,.table-wrap table) tbody tr:has(input[data-bulk-id]:checked)>td:first-child{box-shadow:inset 3px 0 0 #28e2a4}
+html[data-theme=light] :is(.explorer-data,.table-wrap table) tbody tr:has(input[data-bulk-id]:checked)>td{background:#c6efd9}
+/* Negrito nas tabelas de contas/campanhas/conjuntos/anúncios (aprovado pelo proprietário). */
+:is(.explorer-data,.table-wrap table) :is(td,td *):not(svg,path){font-weight:600}
+:is(.explorer-data,.table-wrap table) :is(th,th *):not(svg,path){font-weight:700}
+:is(.explorer-data,.table-wrap table) :is(.explorer-name,td strong){font-weight:700}
+/* Tabela mais limpa: setas só na coluna ordenada (ou ao passar o mouse), linhas mais baixas, números alinhados */
+th .table-sort:not(.is-sorted) .sort-arrow{opacity:0;transition:opacity .15s}
+th:hover .table-sort:not(.is-sorted) .sort-arrow,th .table-sort:focus-visible .sort-arrow{opacity:.55}
+html[data-theme] .explorer-data td{padding-top:7px;padding-bottom:7px;font-variant-numeric:tabular-nums}
+html[data-theme] .explorer-data th{padding-top:11px;padding-bottom:11px}
+:is(.explorer-data,.table-wrap table) td{font-variant-numeric:tabular-nums}
+/* Cabeçalho e totais fixos: a tabela rola por dentro e o cabeçalho/total ficam sempre visíveis */
+#explorer-table,#campaign-list .table-wrap{max-height:calc(100vh - 150px);overflow:auto}
+:is(#explorer-table,#campaign-list .table-wrap) thead th{position:sticky;top:0;z-index:3}
+:is(#explorer-table,#campaign-list .table-wrap) tfoot tr.totals-row td{position:sticky;bottom:0;z-index:2;padding-top:10px;padding-bottom:10px;white-space:nowrap}
+tr.totals-row td small{display:inline!important;margin:0 0 0 8px!important}
+html[data-theme=black] tr.totals-row td{background:#17302a!important;color:#eff8f3;border-top:2px solid #28e2a4!important;font-weight:700}
+html[data-theme=light] tr.totals-row td{background:#dff2e7!important;color:#14392a;border-top:2px solid #087f53!important;font-weight:700}
+tr.totals-row td.positive{color:var(--green,#2bd38b)!important}
+tr.totals-row td.negative{color:var(--red,#ff5b69)!important}
+/* Coluna Veiculação: pílula com bolinha (verde Ativo, vermelho Desativado, âmbar outros) */
+.delivery-pill{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:9px;border:1px solid #ffffff1f;background:#ffffff08;white-space:nowrap;font-size:12px;font-weight:700}
+.delivery-pill i{width:9px;height:9px;border-radius:50%;flex:none}
+.delivery-pill.is-on i{background:#22c55e;box-shadow:0 0 8px #22c55e99}
+.delivery-pill.is-off i{background:#ef4444;box-shadow:0 0 8px #ef444499}
+.delivery-pill.is-warn i{background:#f59e0b;box-shadow:0 0 8px #f59e0b99}
+.delivery-pill.is-on span{color:#4ade80}.delivery-pill.is-off span{color:#f87171}.delivery-pill.is-warn span{color:#fbbf24}
+html[data-theme=light] .delivery-pill{border-color:#d5e3da;background:#fff}
+html[data-theme=light] .delivery-pill.is-on span{color:#15803d}html[data-theme=light] .delivery-pill.is-off span{color:#dc2626}html[data-theme=light] .delivery-pill.is-warn span{color:#b45309}
+td[data-column-id=delivery]{text-align:center}
+/* Rolagem lateral nativa (arrastar a barra como em qualquer site), em verde; substitui o controle deslizante */
+.campaign-scrollbar{display:none!important}
+:is(#explorer-table,#campaign-list .table-wrap,#report-table,.table-wrap)::-webkit-scrollbar{height:12px;width:10px}
+:is(#explorer-table,#campaign-list .table-wrap,#report-table,.table-wrap)::-webkit-scrollbar-track{background:#ffffff0d;border-radius:8px}
+:is(#explorer-table,#campaign-list .table-wrap,#report-table,.table-wrap)::-webkit-scrollbar-thumb{background:#28e2a4b3;border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+:is(#explorer-table,#campaign-list .table-wrap,#report-table,.table-wrap)::-webkit-scrollbar-thumb:hover{background:#28e2a4;background-clip:padding-box}
+:is(#explorer-table,#campaign-list .table-wrap,#report-table,.table-wrap)::-webkit-scrollbar-corner{background:transparent}
+html[data-theme=light] :is(#explorer-table,#campaign-list .table-wrap,#report-table,.table-wrap)::-webkit-scrollbar-track{background:#e3ece6}
+html[data-theme=light] :is(#explorer-table,#campaign-list .table-wrap,#report-table,.table-wrap)::-webkit-scrollbar-thumb{background:#087f53b3;background-clip:padding-box}
+@supports (-moz-appearance:none){:is(#explorer-table,#campaign-list .table-wrap,#report-table,.table-wrap){scrollbar-color:#28e2a4 transparent}}

@@ -1,0 +1,8 @@
+// site = eventos do rastreador próprio (Vis. Página e ICs reais), exibidos abaixo do número da Meta.
+export function renderFunnel(values,number,percent,site){
+ const real=[null,site?.views,site?.checkouts,null,null],realNote=i=>Number.isFinite(real[i])?'<em class="flow-real" title="Registrado pelo rastreador Verdefy no seu site (não depende do Pixel da Meta).">Real: '+number(real[i])+'</em>':'';
+ const labels=['Cliques','Vis. P\u00e1gina','ICs','Vendas Inic.','Vendas Apr.'],colors=['#047857','#16A34A','#65A30D','#D5A312','#F97316'];
+ const max=Math.max(0,...values.filter(Number.isFinite)),height=v=>v===null?0:max?Math.max(1,Math.max(0,v)/max*42):0;
+ const paths=values.map((v,i)=>{if(!Number.isFinite(v))return '';const a=height(v),b=height(Number.isFinite(values[i+1])?values[i+1]:v),x=i*100;return '<path d="M'+x+' '+(50-a)+' C'+(x+50)+' '+(50-a)+' '+(x+50)+' '+(50-b)+' '+(x+100)+' '+(50-b)+' L'+(x+100)+' '+(50+b)+' C'+(x+50)+' '+(50+b)+' '+(x+50)+' '+(50+a)+' '+x+' '+(50+a)+'Z" fill="url(#funnel-gradient)"/>';}).join('');
+ return '<div class="flow-funnel" role="img" aria-label="Funil de convers\u00e3o; percentuais em rela\u00e7\u00e3o aos cliques"><svg viewBox="0 0 500 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="funnel-gradient" gradientUnits="userSpaceOnUse" x1="0" x2="500">'+colors.map((c,i)=>'<stop offset="'+i*25+'%" stop-color="'+c+'"/>').join('')+'</linearGradient></defs>'+paths+'</svg><div class="flow-columns">'+labels.map((label,i)=>'<div class="flow-stage"><span>'+label+'</span><strong>'+(Number.isFinite(values[i])&&values[0]>0?percent(values[i]/values[0]):'\u2014')+'</strong><small>'+number(values[i])+realNote(i)+'</small></div>').join('')+'</div></div>';
+}

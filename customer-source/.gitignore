@@ -1,0 +1,11 @@
+node_modules/
+.wrangler/
+*.local.json
+.dev.vars*
+.env*
+*.log
+*.sql
+*.png
+*.jpg
+*.zip
+services/customer-provisioner/runtime.generated.js

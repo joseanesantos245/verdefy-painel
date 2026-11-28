@@ -1,0 +1,36 @@
+{
+  "name": "verdefy-auth",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-19",
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": {
+      "invocation_logs": false
+    },
+    "traces": {
+      "enabled": false
+    }
+  },
+  "assets": {
+    "directory": "../../dist",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "services": [
+    {
+      "binding": "INSTALLATION_5ed9b15944c04e3084d573b6d7226751",
+      "service": "verdefy-customer-5ed9b15944c04e3084d573b6d7226751"
+    },
+    {
+      "binding": "PROVISIONER",
+      "service": "verdefy-customer-shared"
+    }
+  ],
+  "vars": {
+    "SHARED_CUSTOMERS": "enabled"
+  }
+}

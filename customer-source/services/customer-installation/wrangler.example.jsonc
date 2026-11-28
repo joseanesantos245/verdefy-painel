@@ -1,0 +1,22 @@
+{
+  "name": "verdefy-installation-example",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-19",
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_names": false,
+  "keep_vars": true,
+  "observability": { "enabled": true, "redact_query_string": true, "logs": { "invocation_logs": false }, "traces": { "enabled": false } },
+  "vars": {
+    "CUSTOMER_OWNER": "00000000-0000-4000-8000-000000000000",
+    "PORTAL_ORIGIN": "https://conta.example.invalid",
+    "PUBLIC_RECEIVER": "https://conta.example.invalid/r/00000000000000000000000000000000"
+  },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "verdefy-installation-example",
+    "database_id": "00000000-0000-4000-8000-000000000000"
+  }],
+  "triggers": { "crons": ["* * * * *"] },
+  "services": [{"binding":"META_APP","service":"verdefy-meta-app"}]
+}

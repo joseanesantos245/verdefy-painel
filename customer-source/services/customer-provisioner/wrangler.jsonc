@@ -1,0 +1,33 @@
+{
+  "name": "verdefy-provisioner",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-20",
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false
+    },
+    "traces": {
+      "enabled": false
+    }
+  },
+  "vars": {
+    "CF_ACCOUNT_ID": "bcd17c285a1b68f8c3932676db6588c5",
+    "PROVISIONER_NAME": "verdefy-provisioner",
+    "PORTAL_ORIGIN": "https://verdefy-auth.loja-oficial.workers.dev",
+    "MAX_INSTALLATIONS": "5",
+    "META_APP_SERVICE": "verdefy-meta-app"
+  },
+  "d1_databases": [
+    {
+      "binding": "REGISTRY",
+      "database_name": "verdefy-customer-registry",
+      "database_id": "2d780361-8597-4f85-b5ff-2f11154f5cd1"
+    }
+  ]
+}
