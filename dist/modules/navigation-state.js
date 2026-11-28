@@ -13,7 +13,7 @@ export function normalizeNavigation(raw={}){
  const campaigns=account?items(e.campaigns):[],parents=new Set(campaigns.map(c=>c.id)),adsets=account?items(e.adsets,true).filter(a=>!parents.size||parents.has(a.campaign_id)):[];
  let period=periods.includes(e.period)?e.period:'today',since=date(e.since),until=date(e.until);
  if(period==='custom'&&(!since||!until||since>until)){period='today';since=until='';}
- return {view:views.includes(raw.view)?raw.view:'overview',integrationTab:tabs.includes(raw.integrationTab)?raw.integrationTab:'ads',explorer:{level:levels.includes(e.level)?e.level:'accounts',account,period,since,until,search:text(e.search,160),status:['all','ACTIVE','PAUSED','DISAPPROVED','PENDING_REVIEW','ARCHIVED','DELETED','IN_PROCESS'].includes(e.status)?e.status:'all',campaigns,adsets}};
+ return {view:views.includes(raw.view)?raw.view:'overview',integrationTab:tabs.includes(raw.integrationTab)?raw.integrationTab:'kit',explorer:{level:levels.includes(e.level)?e.level:'accounts',account,period,since,until,search:text(e.search,160),status:['all','ACTIVE','PAUSED','DISAPPROVED','PENDING_REVIEW','ARCHIVED','DELETED','IN_PROCESS'].includes(e.status)?e.status:'all',campaigns,adsets}};
 }
 export function readNavigation(storage){try{const value=(storage??globalThis.sessionStorage)?.getItem(KEY);return normalizeNavigation(value&&value.length<=64000?JSON.parse(value):{});}catch{return normalizeNavigation();}}
 export function saveNavigation(patch,storage){const next=normalizeNavigation({...readNavigation(storage),...patch});try{(storage??globalThis.sessionStorage)?.setItem(KEY,JSON.stringify(next));}catch{}return next;}

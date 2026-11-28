@@ -175,3 +175,9 @@ html .kit-choice-card.kit-mode.is-selected:after{content:'✓';position:absolute
 html .kit-mode-simple .kit-badge{background:#fff;color:#c26a00}
 html[data-theme=light] .kit-choice-card.kit-mode{box-shadow:0 0 0 1px #0000001f,0 6px 18px -10px #0006!important}
 html .kit-mode-advanced .kit-badge{background:#fff;color:#1d4ed8}
+
+.kit-ai-copy{background:linear-gradient(135deg,#7c5cff,#28b98a);color:#fff;border:0;font-weight:700}
+.kit-ai-copy:hover{filter:brightness(1.08)}
+.kit-ai textarea{width:100%;box-sizing:border-box;font:12px/1.5 ui-monospace,Consolas,monospace}
+.integration-tabs .integration-start{font-weight:700}
+.integration-tabs .integration-start:not(.selected){border-color:#28e2a4;color:#13a874}

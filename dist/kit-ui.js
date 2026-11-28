@@ -1,4 +1,4 @@
-// Integrações → Loja nova: assistente passo a passo (simples ou avançado) para ligar o rastreamento em qualquer projeto.
+// Integrações → Comece aqui: assistente passo a passo (simples ou avançado) para ligar o rastreamento em qualquer projeto.
 const $=id=>document.getElementById(id);
 const RECEIVER='https://verdefy.loja-oficial.workers.dev';
 const UTM='utm_source=FB&utm_id={{campaign.id}}&utm_campaign={{campaign.name}}|{{campaign.id}}&utm_medium={{adset.name}}|{{adset.id}}&utm_content={{ad.name}}|{{ad.id}}&utm_term={{placement}}';
@@ -29,8 +29,10 @@ await verdefy.venda({ ...dadosDoPedido, pagoEm, reembolsadoEm }, 'reembolsado');
 // itens: [{ id: 'produto-fixo', nome: 'Nome', quantidade: 1 }]  ← sempre o mesmo id por produto
 // cliente: { email, telefone, nome, cidade, uf, cep }          ← vai só criptografado (SHA-256)`;
 // Pedido pronto para colar no assistente de IA que programa a loja (sem token: ele fica no segredo do servidor).
-const AI_PROMPT=`Quero ligar minha loja ao Verdefy (painel de rastreamento de vendas). Anexei o arquivo verdefy-connector.js. Faça exatamente assim:
+const salesPrompt=px=>`Quero ligar minha loja ${px?.origin||''} ao Verdefy (painel de rastreamento de vendas) com rastreamento avançado. Anexei o arquivo verdefy-connector.js. Faça exatamente assim:
 
+0. Confira se esta linha está dentro do <head> de todas as páginas (venda, checkout e obrigado). Se não estiver, cole sem alterar:
+   ${px?scriptTag(px.id):'(script do passo Script na página)'}
 1. Coloque verdefy-connector.js junto do código do SERVIDOR da loja (backend / Worker / API). Nunca na pasta pública do site (HTML, imagens), porque ele usa um token secreto.
 2. O token já está salvo como segredo VERDEFY_TOKEN no servidor. Leia de env.VERDEFY_TOKEN (ou process.env.VERDEFY_TOKEN). Não escreva o token no código.
 3. No checkout (navegador), quando o cliente pedir o Pix, envie junto do pedido para o servidor:
@@ -51,7 +53,28 @@ const AI_PROMPT=`Quero ligar minha loja ao Verdefy (painel de rastreamento de ve
      rastreio, ip: IP do cliente (CF-Connecting-IP ou X-Forwarded-For), navegador: User-Agent }
 6. Uma falha do Verdefy nunca pode travar a venda: use try/catch e registre só a mensagem do erro, sem dados do cliente. Em Cloudflare Workers, rode com ctx.waitUntil.
 7. Toda cobrança real (produto principal, order bump, upsell) vai como venda, com o ID fixo de cada produto. Não envie pedidos de teste.
-8. Crie um teste com fetch simulado e me mostre em quais arquivos e linhas ficou cada chamada.`;
+8. Crie um teste com fetch simulado e me mostre em quais arquivos e linhas ficou cada chamada.
+9. Se a página tiver o Pixel da Meta (fbq), mantenha, mas remova o evento Purchase (compra) da página de obrigado: a compra vai pelo servidor do Verdefy. Não mexa em mais nenhum rastreamento.`;
+const scriptTag=id=>'<script defer src="'+RECEIVER+'/verdefy.js?pixel='+id+'" data-policy="/privacidade"></script>';
+const scriptPrompt=(px,simple)=>`Quero instalar o rastreamento do Verdefy no meu site ${px.origin}. Faça exatamente assim:
+
+1. Cole esta linha, sem alterar nada, dentro do <head> de TODAS as páginas do site (venda, checkout e obrigado), o mais no alto possível:
+   ${scriptTag(px.id)}
+2. Se o site usa construtor (Elementor, WordPress, Webflow, Lovable, tema pronto), use o campo de código do <head> que vale para o site inteiro. A linha deve aparecer uma única vez em cada página.
+3. Não remova o atributo data-policy="/privacidade": é o link do aviso de cookies (LGPD).
+${simple?`4. Pixel da Meta: se a página ainda não tem o código base do Pixel da Meta (fbq), me peça o código (Gerenciador de Eventos → Pixel → Configurar → Instalar o código manualmente) e cole logo abaixo da linha do Verdefy. Use um só código de Pixel por página.`:`4. Se a página já tem o Pixel da Meta (fbq), mantenha, mas remova o evento Purchase (compra) da página de obrigado: a compra vai pelo servidor do Verdefy. Se não tem, não instale: o Verdefy envia visitas e início de checkout pelo servidor.`}
+5. Não remova nem altere nenhum outro script.
+6. Publique o site e confira: abra ${px.origin}/?utm_source=verdefy-teste e veja na aba Rede (Network) do navegador uma chamada para ${RECEIVER}/v1/events com resposta 2xx.
+7. Me mostre em quais arquivos a linha foi colocada.`;
+const privacyPrompt=(px,html)=>`Publique uma página de Política de Privacidade e Cookies no meu site${px?' '+px.origin:''}, no endereço /privacidade (ex.: ${px?px.origin:'https://minha-loja.com'}/privacidade).
+
+1. Use exatamente o HTML abaixo como conteúdo da página. Não resuma nem altere os textos legais.
+2. Se o site usa construtor (Elementor, WordPress, Webflow, Lovable), crie a página com o endereço /privacidade e cole o HTML num bloco de HTML personalizado.
+3. Coloque um link "Política de privacidade" no rodapé de todas as páginas.
+4. Publique e confirme que o endereço /privacidade abre.
+
+HTML da página:
+${html}`;
 
 let data=null,catalog=null,freshToken=null,lastStep=null,loading=false,scriptNote='',metaSaved=false;
 let state=(()=>{try{return JSON.parse(localStorage.getItem(STORE_KEY)||'{}');}catch{return {};}})();
@@ -137,6 +160,15 @@ function render(){
 }
 const p=(html,cls)=>el('p',cls,html);
 const tip=html=>el('div','kit-tip',html);
+// Botão "Integrar com IA": copia um pedido pronto (sem token) para colar na IA que programa a loja.
+function aiBlock(desc,text,extra=''){
+ const box=el('div','kit-ai');box.append(el('h4',null,'✨ Integrar com IA'),p(desc));
+ const row=el('div','kit-actions'),copy=el('button','kit-ai-copy');copy.type='button';copy.textContent='✨ Copiar pedido para a IA';
+ const msg=el('p','kit-msg');msg.setAttribute('role','status');
+ const see=explain('Ver o pedido que será copiado',''),area=document.createElement('textarea');area.readOnly=true;area.rows=12;area.value=text;area.setAttribute('aria-label','Pedido para a IA');see.querySelector('div').append(area);
+ copy.onclick=async()=>{try{await navigator.clipboard.writeText(text);msg.textContent='Copiado! Agora cole na sua IA (Claude, ChatGPT, Cursor, Lovable…)'+extra+'.';}catch{see.open=true;area.select();msg.textContent='Não deu para copiar sozinho: o pedido está selecionado abaixo, use Ctrl+C.';}};
+ row.append(copy);box.append(row,msg,see);return box;
+}
 const explain=(title,html)=>{const d=el('details','kit-explain');d.innerHTML='<summary>'+title+'</summary><div>'+html+'</div>';return d;};
 const RENDER={
  start(b){
@@ -153,6 +185,7 @@ const RENDER={
   }
   b.append(grid);
   const ul=el('ul','kit-need');ul.innerHTML='<li><strong>Endereço da página de venda</strong> (ex.: https://minha-oferta.com).</li><li><strong>Acesso para editar o &lt;head&gt;</strong> da página (construtor de páginas, HTML ou tema).</li><li><strong>Facebook conectado</strong> no painel (aba <em>Anúncios</em>) — no avançado, também o Pixel da oferta.</li>';b.append(el('h4',null,'Você vai precisar de'),ul);
+  b.append(tip('✨ <strong>Vai usar IA para programar a loja?</strong> Nos passos com código aparece o botão <strong>Integrar com IA</strong>: ele copia um pedido pronto, com o seu script, para você colar na IA (Claude, ChatGPT, Cursor, Lovable…). Ela faz a instalação para você.'));
   b.append(tip('O progresso fica salvo neste navegador: pode fechar, recarregar ou voltar outro dia que o assistente continua de onde parou.'));
  },
  checkout(b){
@@ -188,7 +221,8 @@ const RENDER={
   if(!pixel()){b.append(tip('Escolha ou crie o rastreador primeiro.'));return;}
   const simple=state.mode==='simple';
   b.append(p((simple?'<strong>1) Script do Verdefy.</strong> ':'')+'Copie a linha abaixo e cole dentro do <code>&lt;head&gt;</code> de <strong>todas as páginas</strong>: venda, checkout e obrigado.'+(simple?'':' Se a página já tem o Pixel da Meta, pode manter, mas tire o evento Purchase (compra) da página de obrigado: a compra vai pelo servidor, com mais dados. Sem o Pixel da Meta na página, o Verdefy envia visitas e checkouts pelo servidor sozinho.')));
-  b.append(codeBlock('Script da loja','<script defer src="'+RECEIVER+'/verdefy.js?pixel='+pixel().id+'" data-policy="/privacidade"></script>'));
+  b.append(codeBlock('Script da loja',scriptTag(pixel().id)));
+  b.append(aiBlock('Prefere que a IA instale? Clique no botão, abra a IA que cuida do seu site e cole. O pedido já vai com o seu script, onde colar e como conferir.',scriptPrompt(pixel(),simple)));
   b.append(el('h4',null,'O que essa linha faz'),el('ul',null,'<li>Guarda de qual anúncio a pessoa veio (por 30 dias).</li><li>Conta visitas e início de checkout para o funil “Real”.</li><li>Mostra o banner de cookies (Aceitar/Recusar) exigido pela LGPD.</li>'));
   if(simple){
    const meta=el('div','kit-sub');
@@ -199,7 +233,7 @@ const RENDER={
   if(pixel().last_visit)status.append(tip('✓ <strong>Funcionando.</strong> Última visita recebida em '+new Date(pixel().last_visit).toLocaleString('pt-BR')+'.'));
   else{
    status.append(p('Depois de colar e publicar a página: 1) clique em <strong>Abrir minha página</strong>; 2) espere ela carregar; 3) volte aqui e clique em <strong>Testar agora</strong>. Pode levar alguns segundos.'));
-   status.append(tip('<strong>Não colou ainda?</strong> Sem problema. Siga para os próximos passos: este item fica <strong>amarelo</strong> e o assistente guarda seu progresso. Quando colar o script, volte em <em>Integrações → Loja nova</em> e teste aqui.'));
+   status.append(tip('<strong>Não colou ainda?</strong> Sem problema. Siga para os próximos passos: este item fica <strong>amarelo</strong> e o assistente guarda seu progresso. Quando colar o script, volte em <em>Integrações → Comece aqui</em> e teste aqui.'));
   }
   const row=el('div','kit-actions');
   const open=el('button','secondary');open.type='button';open.onclick=()=>window.open(pixel().origin+'/?utm_source=verdefy-teste','_blank','noopener');open.textContent='Abrir minha página ↗';
@@ -239,14 +273,13 @@ const RENDER={
   calls.append(p('São só duas mudanças no código da loja:'));
   calls.append(el('dl','kit-facts','<dt>1. No checkout (navegador)</dt><dd>Na hora em que o cliente pede o Pix, a página pega <code>Verdefy.checkoutData()</code> — de qual anúncio ele veio, os cookies da Meta e se aceitou cookies — e manda junto com o pedido para o seu servidor. Sem isso, a venda chega sem saber de qual anúncio veio.</dd><dt>2. No servidor</dt><dd>Guarda esse “rastreio” no pedido e chama <code>verdefy.venda(pedido, etapa)</code> em cada momento: <code>pix_gerado</code> quando o gateway gerar o Pix, <code>pago</code> só depois que o gateway confirmar, <code>expirado</code> e <code>reembolsado</code> quando acontecerem. Toda cobrança real (produto, order bump, upsell) entra como venda.</dd>'));
   const ex=explain('Ver exemplo de código',''),exBody=ex.querySelector('div');exBody.append(p('Checkout (navegador):'),codeBlock('Código do checkout',CHECKOUT),p('Servidor:'),codeBlock('Código do servidor',SERVER));calls.append(ex);
-  const ai=el('div','kit-ai');ai.append(el('h4',null,'✨ Vai pedir para uma IA fazer? Use este pedido'),p('Abra a IA que programa sua loja (Claude, ChatGPT, Cursor…), <strong>anexe o arquivo verdefy-connector.js</strong> e cole o texto abaixo. Ele explica exatamente o que fazer, sem expor o token.'),codeBlock('Pedido para a IA',AI_PROMPT));
-  calls.append(ai);b.append(calls);
+  calls.append(aiBlock('Prefere que a IA programe? 1) Baixe o <strong>verdefy-connector.js</strong> acima; 2) salve o token como segredo <code>VERDEFY_TOKEN</code> no servidor; 3) clique no botão, abra a IA que programa sua loja, <strong>anexe o arquivo</strong> e cole. O pedido não leva o token: ele fica só no servidor.',salesPrompt(pixel()),' e anexe o verdefy-connector.js'));b.append(calls);
  },
  privacy(b){
   b.append(el('dl','kit-facts','<dt>O que é a LGPD</dt><dd>A Lei Geral de Proteção de Dados (Lei 13.709/2018). Ela pede duas coisas simples a qualquer loja online: <strong>avisar</strong> quais dados coleta e para quê, e <strong>pedir permissão</strong> antes de usar cookies de marketing (como os do Pixel da Meta).</dd><dt>O que o Verdefy já faz</dt><dd>O script do passo anterior já mostra o aviso de cookies (Aceitar/Recusar) e, se a pessoa recusar, não envia nada dela para a Meta.</dd><dt>O que falta você fazer</dt><dd>Só publicar a página de política de privacidade, que é para onde o aviso aponta. Leva 2 minutos: preencha o formulário, clique em <strong>Gerar página</strong>, baixe o arquivo e publique no endereço <code>/privacidade</code> da loja (ex.: minha-oferta.com/privacidade).</dd><dt>Por que vale a pena</dt><dd>Sem ela, o link do aviso fica quebrado, a loja fica exposta a reclamações (Procon, ANPD) e a Meta pode reprovar anúncios de sites sem política. Não muda nada no visual da loja.</dd>'));
   b.append(tip('Já tem política de privacidade? Marque a caixa abaixo — só confira se ela fala de cookies de marketing e do envio de dados à Meta.'));
   const f=el('form','kit-form');f.innerHTML='<label>Nome da loja<input name="store" maxlength="80" required></label><label>Razão social ou seu nome completo<input name="company" maxlength="120" required></label><label>CNPJ (se tiver)<input name="cnpj" maxlength="20" placeholder="00.000.000/0000-00"></label><label>E-mail de contato<input name="email" type="email" maxlength="120" required></label><label>Encarregado (DPO), opcional<input name="dpo" maxlength="80"></label><button>Gerar página</button>';
-  const out=el('div');f.onsubmit=e=>{e.preventDefault();const v={...Object.fromEntries(new FormData(f)),pixel:state.pixel||''};out.replaceChildren(codeBlock('Página de privacidade',policyHtml(v),{name:'privacidade.html',type:'text/html'}));state.privacyDone=true;save();};
+  const out=el('div');f.onsubmit=e=>{e.preventDefault();const v={...Object.fromEntries(new FormData(f)),pixel:state.pixel||''};const html=policyHtml(v);out.replaceChildren(codeBlock('Página de privacidade',html,{name:'privacidade.html',type:'text/html'}),aiBlock('Prefere que a IA publique? Clique no botão e cole na IA que cuida do seu site. O pedido já leva a página pronta.',privacyPrompt(pixel(),html)));state.privacyDone=true;save();};
   const have=el('label','kit-check');have.innerHTML='<input type="checkbox"'+(state.privacyDone?' checked':'')+'> A loja já tem política de privacidade publicada';have.querySelector('input').onchange=e=>{state.privacyDone=e.target.checked;save();render();};
   b.append(have,f,out,p('É um modelo geral; para casos especiais vale a revisão de um advogado.','fine'));
  },

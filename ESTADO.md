@@ -596,3 +596,8 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 
 ## 2026-11-27 — Loja nova: cartões de verificação
 - Passo "Conferir tudo": cartões redesenhados com gradiente suave, faixa lateral colorida, ícone em círculo com gradiente (✓ verde / ! âmbar) e rótulo Concluído/Pendente; versões para tema escuro e claro (kit-ui.js v7, operations.css v12). Só visual; regras de status inalteradas.
+
+## 2026-11-27 — Integrações: "Comece aqui" e Integrar com IA
+- Aba "Loja nova" renomeada para "▶ Comece aqui", agora a primeira e a aba padrão de Integrações para quem ainda não escolheu outra (navigation-state default kit).
+- Botão "✨ Integrar com IA" (copia um pedido pronto, sem token) nos passos Script na página (simples/avançado), Vendas pelo servidor (substitui o pedido antigo; inclui o script e a regra de remover Purchase do navegador) e Privacidade (publicar /privacidade com o HTML gerado). Se o navegador bloquear a cópia, o pedido fica selecionado para Ctrl+C.
+- Passo "Salvar e ligar o envio" mostra "Salvando…" e "Salvo e ligado!" (antes não havia retorno visível). kit-ui.js v8, operations.css v13.
