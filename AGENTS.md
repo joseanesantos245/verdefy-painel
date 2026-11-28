@@ -36,3 +36,7 @@ Rotina: `npm test`, `npm run test:integrations`, `npm run check`. Ler o guia de 
 ## Painel individual
 
 Ler ASSISTENTE-CONFIGURACAO-E-USUARIOS.md. Usar exclusivamente uma instalação independente e recursos próprios por usuário. Não reintroduzir identidade/IDs da operação de origem.
+
+## Repositório único
+- Painel admin na raiz e portal de clientes em `customer-source/`, no mesmo repositório `analuiza214/verdefy-painel`. Não usar mais `analuiza214/verdefy-customer` nem cópias antigas em outras pastas.
+- Ler também `customer-source/AGENTS.md` antes de alterar o portal. Rodar `npm run test:portal`, `npm run test:portal:integrations` e `npm run check:portal` quando o portal mudar.

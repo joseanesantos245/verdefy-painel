@@ -1,5 +1,7 @@
 # Matriz do Painel geral
 
+> **Repositório único (desde 27/11/2026):** este repositório (`analuiza214/verdefy-painel`) contém o painel admin na raiz e o portal de clientes em [customer-source/](customer-source/README.md). O antigo `analuiza214/verdefy-customer` foi incorporado aqui com histórico e não recebe mais alterações. Testes do portal: `npm run test:portal`, `npm run test:portal:integrations`, `npm run check:portal`. O Workers Builds publica só o Worker `verdefy` (raiz); os Workers do portal continuam publicados com Wrangler a partir de `customer-source/`.
+
 Modelo reutilizável, sem site publicado. Comece por [INSTALAR-MATRIZ.md](INSTALAR-MATRIZ.md).
 
 Matriz privada: https://github.com/organizacao-exemplo/gestao-lojas-central-matriz. Origem do código: https://github.com/organizacao-exemplo/gestao-lojas-central. O deploy publica somente `dist/`; documentação e referências ficam fora do site.
