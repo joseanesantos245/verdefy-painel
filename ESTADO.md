@@ -611,3 +611,7 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Testes: 158 + 1 skip (painel), 45 + 4 integração (portal), checks e dry-runs passaram. Versão ativa após o push: `2db2735c` (02:22 UTC). Sem sessão: `/login` 200, `/api/session` 401, `/` 303.
 - Backups `git bundle` dos dois repositórios e a alteração local não commitada de `customer-source/tests/panel.test.js` estão em `Downloads\verdefy-backups\unificacao-2026-11-27`.
 - Pasta local oficial: `Downloads\Verdefy-Painel` (clone de `analuiza214/verdefy-painel`). O conteúdo antigo dela foi para `Downloads\verdefy-backups\unificacao-2026-11-27\pasta-antiga-Verdefy-Painel`. `Downloads\verdefy-painel-admin` é cópia obsoleta: não usar; apagar quando nenhuma sessão estiver aberta nela.
+
+## 2026-11-28 — Funil sem cliques
+- Cliques, vis. de página e ICs vêm da Meta e não dependem do câmbio: summarize(…, funnelAvailable) mostra o funil mesmo quando a cotação falha (gasto/lucro continuam indisponíveis, sem inventar câmbio). Painel e portal.
+- Tokens Meta válidos (geral até 2027-01-02, unificado até 2027-01-18). Causa exata do "—" de 28/11 ainda a confirmar com log de uma carga real do Resumo.

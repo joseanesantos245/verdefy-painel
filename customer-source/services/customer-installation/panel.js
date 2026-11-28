@@ -161,7 +161,7 @@ async function handleRequest(request,env){
 
 
     const site=await siteFunnel(env.CENTRAL_DB,p,filters,data.campaigns);
-    const stats=summarize(data.orders,data.insights,financialAvailable,fees);
+    const stats=summarize(data.orders,data.insights,financialAvailable,fees,available);
     stats.allTimeRevenue=store.allTimeRevenue;stats.allTimePaid=store.allTimePaid;
     const projectResults=panelProjects.filter(p=>matchesSelection(filters.project,p.id)).map(project=>({project:project.id,name:project.name,stats:summarize(data.orders.filter(o=>o.project===project.id),data.insights.filter(r=>mapping.results.some(m=>m.project_id===project.id&&m.account_id===r.account_id&&m.campaign_id===r.campaign_id)),financialAvailable,fees.filter(f=>f.project===project.id))}));
     Object.assign(stats,withExpenses(stats,await readExpenses(env.CENTRAL_DB).catch(()=>[]),p,filters));

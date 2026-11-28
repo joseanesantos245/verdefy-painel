@@ -145,7 +145,7 @@ async function handleRequest(request,env){
 
 
     const site=await siteFunnel(env.CENTRAL_DB,p,filters,data.campaigns);
-    const stats={...summarize(data.orders,data.insights,financialAvailable,fees),allTimeRevenue:store.allTimeRevenue||0,allTimePaid:store.allTimePaid||0},projectResults=panelProjects.filter(p=>matchesSelection(filters.project,p.id)).map(project=>({project:project.id,name:project.name,stats:summarize(data.orders.filter(o=>o.project===project.id),data.insights.filter(r=>mapping.results.some(m=>m.project_id===project.id&&m.account_id===r.account_id&&m.campaign_id===r.campaign_id)),financialAvailable,fees.filter(f=>f.project===project.id))}));
+    const stats={...summarize(data.orders,data.insights,financialAvailable,fees,available),allTimeRevenue:store.allTimeRevenue||0,allTimePaid:store.allTimePaid||0},projectResults=panelProjects.filter(p=>matchesSelection(filters.project,p.id)).map(project=>({project:project.id,name:project.name,stats:summarize(data.orders.filter(o=>o.project===project.id),data.insights.filter(r=>mapping.results.some(m=>m.project_id===project.id&&m.account_id===r.account_id&&m.campaign_id===r.campaign_id)),financialAvailable,fees.filter(f=>f.project===project.id))}));
     Object.assign(stats,withExpenses(stats,await readExpenses(env.CENTRAL_DB).catch(()=>[]),p,filters));
     const reports=campaignReport(data.campaigns,data.orders,data.insights,financialAvailable,fees.map(f=>({...f,campaign:campaignFor(f,campaigns)})));
     for(const r of reports){const native=selected.find(a=>a.id===r.account_id)?.currency;r.metaAccount=selected.find(a=>a.id===r.account_id);r.currency='BRL';r.nativeCurrency=native;r.budgetRate=native==='BRL'?1:native==='USD'?exchange?.rate:null;}
