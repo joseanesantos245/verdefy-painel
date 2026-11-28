@@ -604,3 +604,9 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Aba "Loja nova" renomeada para "▶ Comece aqui", agora a primeira e a aba padrão de Integrações para quem ainda não escolheu outra (navigation-state default kit).
 - Botão "✨ Integrar com IA" (copia um pedido pronto, sem token) nos passos Script na página (simples/avançado), Vendas pelo servidor (substitui o pedido antigo; inclui o script e a regra de remover Purchase do navegador) e Privacidade (publicar /privacidade com o HTML gerado). Se o navegador bloquear a cópia, o pedido fica selecionado para Ctrl+C.
 - Passo "Salvar e ligar o envio" mostra "Salvando…" e "Salvo e ligado!" (antes não havia retorno visível). kit-ui.js v8, operations.css v13.
+
+## Repositório único — 27/11/2026
+- `analuiza214/verdefy-customer` incorporado com histórico em `customer-source/` deste repositório (commits `95ab64c` e `1dba85e`). Esse repositório antigo não recebe mais alterações; a pasta local `Downloads\Verdefy-Painel` é cópia antiga e vai para `Downloads\verdefy-backups\unificacao-2026-11-27`.
+- Scripts na raiz: `npm run test:portal`, `test:portal:integrations`, `check:portal`. CI único em `.github/workflows/validate.yml`. Workers Builds continua publicando só o Worker `verdefy`; Workers do portal seguem com Wrangler a partir de `customer-source/` (nenhum Worker do portal foi republicado nesta mudança).
+- Testes: 158 + 1 skip (painel), 45 + 4 integração (portal), checks e dry-runs passaram. Versão ativa após o push: `2db2735c` (02:22 UTC). Sem sessão: `/login` 200, `/api/session` 401, `/` 303.
+- Backups `git bundle` dos dois repositórios e a alteração local não commitada de `customer-source/tests/panel.test.js` estão em `Downloads\verdefy-backups\unificacao-2026-11-27`.
