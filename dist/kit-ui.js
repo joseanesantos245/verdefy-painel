@@ -53,7 +53,7 @@ const AI_PROMPT=`Quero ligar minha loja ao Verdefy (painel de rastreamento de ve
 7. Toda cobrança real (produto principal, order bump, upsell) vai como venda, com o ID fixo de cada produto. Não envie pedidos de teste.
 8. Crie um teste com fetch simulado e me mostre em quais arquivos e linhas ficou cada chamada.`;
 
-let data=null,catalog=null,freshToken=null,lastStep=null,loading=false,scriptNote='';
+let data=null,catalog=null,freshToken=null,lastStep=null,loading=false,scriptNote='',metaSaved=false;
 let state=(()=>{try{return JSON.parse(localStorage.getItem(STORE_KEY)||'{}');}catch{return {};}})();
 // Quem começou antes da escolha simples/avançado continua no avançado.
 if(!state.mode&&state.checkout)state.mode='advanced';
@@ -176,12 +176,12 @@ const RENDER={
  meta(b){
   if(!pixel()){b.append(tip('Escolha ou crie o rastreador no passo anterior.'));return;}
   b.append(p('Escolha a <strong>conta de anúncios</strong> e o <strong>Pixel da Meta</strong> desta oferta. O Verdefy passa a enviar <strong>Compra</strong> e <strong>Pix gerado</strong> direto do servidor para esse Pixel, com os dados do comprador criptografados.'));
-  const dest=destination();if(dest)b.append(tip('Destino atual: Pixel '+esc(dest.pixel_id)+(dest.enabled?' · <strong>envio ligado ✓</strong>':' · salvo, <strong>envio desligado</strong>')));
-  const form=el('form','kit-form');form.innerHTML='<label>Conta de anúncios<select name="account" required><option value="">Carregando…</option></select></label><label>Pixel da Meta<select name="pixel" required><option value="">Escolha a conta primeiro</option></select></label><label class="kit-check"><input type="checkbox" name="alone" required> Confirmo que <strong>nenhuma outra ferramenta</strong> (Utmify, plugin, plataforma) envia compras pelo servidor para este Pixel — senão as compras contam em dobro.</label><button>Salvar e ligar o envio</button><p class="kit-msg" role="status"></p>';
+  const dest=destination();if(metaSaved&&dest?.enabled){b.append(tip('✅ <strong>Salvo e ligado!</strong> A partir de agora, compras e Pix gerados deste rastreador vão para o Pixel '+esc(dest.pixel_id)+'. Pode seguir para o próximo passo.'));metaSaved=false;}else if(dest)b.append(tip('Destino atual: Pixel '+esc(dest.pixel_id)+(dest.enabled?' · <strong>envio ligado ✓</strong>. Só mexa abaixo se quiser trocar de Pixel.':' · salvo, <strong>envio desligado</strong>')));
+  const form=el('form','kit-form');form.innerHTML='<label>Conta de anúncios<select name="account" required><option value="">Carregando…</option></select></label><label>Pixel da Meta<select name="pixel" required><option value="">Escolha a conta primeiro</option></select></label><label class="kit-check"><input type="checkbox" name="alone" required> Confirmo que <strong>nenhuma outra ferramenta</strong> (Utmify, plugin, plataforma) envia compras pelo servidor para este Pixel — senão as compras contam em dobro.</label><button>'+(dest?.enabled?'Trocar Pixel (envio continua ligado)':'Salvar e ligar o envio')+'</button><p class="kit-msg" role="status"></p>';
   const acc=form.elements.account,px=form.elements.pixel,msg=form.querySelector('.kit-msg');
   (async()=>{try{if(!catalog){const r=await fetch('/api/catalog',{cache:'no-store'});catalog=await r.json();}acc.replaceChildren(new Option('Escolha a conta',''),...(catalog.accounts||[]).filter(a=>a.enabled!==false).map(a=>new Option(a.name,a.id)));if(dest)acc.value=dest.account_id;if(acc.value)acc.onchange();}catch{acc.replaceChildren(new Option('Conecte o Facebook na aba Anúncios',''));}})();
   acc.onchange=async()=>{px.replaceChildren(new Option('Carregando Pixels…',''));try{const r=await fetch('/api/meta/pixels?account='+encodeURIComponent(acc.value),{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.message);px.replaceChildren(new Option('Escolha o Pixel',''),...d.data.map(x=>new Option(x.name+' · '+x.id,x.id)));if(dest)px.value=dest.pixel_id;}catch(e){px.replaceChildren(new Option('Pixels indisponíveis',''));msg.textContent=e.message||'';}};
-  form.onsubmit=async e=>{e.preventDefault();try{await api({action:'destination',tracker:state.pixel,account:acc.value,pixel:px.value});await api({action:'activate-destination',tracker:state.pixel,confirmOtherSenderStopped:true});await load();}catch(err){msg.textContent=err.message;}};
+  form.onsubmit=async e=>{e.preventDefault();const go=form.querySelector('button');go.disabled=true;msg.textContent='Salvando…';try{await api({action:'destination',tracker:state.pixel,account:acc.value,pixel:px.value});await api({action:'activate-destination',tracker:state.pixel,confirmOtherSenderStopped:true});metaSaved=true;await load();}catch(err){msg.textContent=err.message;go.disabled=false;}};
   b.append(form);
  },
  script(b){
