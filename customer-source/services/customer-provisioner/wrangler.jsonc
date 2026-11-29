@@ -17,7 +17,7 @@
     }
   },
   "vars": {
-    "CF_ACCOUNT_ID": "bcd17c285a1b68f8c3932676db6588c5",
+    "CF_ACCOUNT_ID": "62c74bf64b910b45ce905546caf44a8a",
     "PROVISIONER_NAME": "verdefy-provisioner",
     "PORTAL_ORIGIN": "https://verdefy-auth.loja-oficial.workers.dev",
     "MAX_INSTALLATIONS": "5",
@@ -27,7 +27,7 @@
     {
       "binding": "REGISTRY",
       "database_name": "verdefy-customer-registry",
-      "database_id": "2d780361-8597-4f85-b5ff-2f11154f5cd1"
+      "database_id": "3281f9f7-c052-4cd5-b134-ff1884f3fef3"
     }
   ]
 }

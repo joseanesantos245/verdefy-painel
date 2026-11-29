@@ -1,7 +1,7 @@
 {
   "name": "verdefy",
   "main": "worker.js",
-  "account_id": "bcd17c285a1b68f8c3932676db6588c5",
+  "account_id": "62c74bf64b910b45ce905546caf44a8a",
   "compatibility_date": "2026-11-03",
   "workers_dev": true,
   "preview_urls": false,
@@ -14,12 +14,12 @@
     {
       "binding": "CENTRAL_DB",
       "database_name": "verdefy-central",
-      "database_id": "63e6b95a-cd1b-4dde-b564-2da1d26ff958"
+      "database_id": "29313538-1d31-4e7c-90f6-324badbda626"
     },
     {
       "binding": "META_DB",
       "database_name": "verdefy-meta",
-      "database_id": "809b9a16-be9a-4fd4-92da-d4d2f1fab76b",
+      "database_id": "e89b00ce-d705-4ed1-934a-8d22c9d3ce44",
       "migrations_dir": "services/meta/migrations"
     }
   ],

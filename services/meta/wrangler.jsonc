@@ -1,7 +1,7 @@
 {
   "name": "verdefy-meta",
   "main": "runtime-entry.js",
-  "account_id": "bcd17c285a1b68f8c3932676db6588c5",
+  "account_id": "62c74bf64b910b45ce905546caf44a8a",
   "compatibility_date": "2026-11-02",
   "workers_dev": false,
   "preview_urls": false,
@@ -9,7 +9,7 @@
     {
       "binding": "DB",
       "database_name": "verdefy-meta",
-      "database_id": "809b9a16-be9a-4fd4-92da-d4d2f1fab76b",
+      "database_id": "e89b00ce-d705-4ed1-934a-8d22c9d3ce44",
       "migrations_dir": "migrations"
     }
   ],
