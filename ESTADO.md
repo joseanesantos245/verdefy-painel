@@ -615,3 +615,8 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 ## 2026-11-28 — Funil sem cliques
 - Cliques, vis. de página e ICs vêm da Meta e não dependem do câmbio: summarize(…, funnelAvailable) mostra o funil mesmo quando a cotação falha (gasto/lucro continuam indisponíveis, sem inventar câmbio). Painel e portal.
 - Tokens Meta válidos (geral até 2027-01-02, unificado até 2027-01-18). Causa exata do "—" de 28/11 ainda a confirmar com log de uma carga real do Resumo.
+
+## 2026-12-03 — Conferência da conta Cloudflare nova (62c74bf6…)
+- Subdomínio loja-oficial.workers.dev agora na conta nova; workers Verdefy (verdefy, -meta, -sales, -auth, -customer-*, -provisioner, -meta-app) publicados em 29/11 e loja gokoco-tiktok em 01/12. Ativo: verdefy eb93a0b5.
+- Dados copiados: verdefy-central com 536 vendas (última paga 01/12, recebida já na conta nova), 23 tabelas, 2 rastreadores, 3.071 eventos (último 03/12), 3 tokens ativos; fila CAPI 58 accepted / 1 uncertain. verdefy-meta com conexão geral e unificada (expira 2027-01-02).
+- Login 200 e API sem sessão 401. Pendentes: confirmar Workers Builds (GitHub) na conta nova e desativar crons/workers da conta antiga depois de validar.
