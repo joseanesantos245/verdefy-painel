@@ -9,10 +9,22 @@ export async function exchangeQuote(send=fetch,now=Date.now()){
  url.search=new URLSearchParams({'@dataInicial':"'"+fmt(start)+"'",'@dataFinalCotacao':"'"+fmt(today)+"'",'$format':'json','$orderby':'dataHoraCotacao desc','$top':'1','$select':'cotacaoVenda,dataHoraCotacao'}).toString().replaceAll('+','%20');
  // Tenta duas vezes; se o BCB falhar, usa a última cotação válida de até 4 dias (marcada como stale).
  let r=null;for(let attempt=0;attempt<2&&!r?.ok;attempt++){try{r=await send(url,{signal:AbortSignal.timeout(6000),redirect:'manual'});}catch{r=null;}}
- if(!r?.ok){if(cached&&now-cached.fetchedAt<4*86400000)return {...cached,stale:true};throw Error('Cotacao BCB indisponivel.');}
+ // O BCB recusa (403) consultas vindas da Cloudflare: a mesma PTAX de fechamento é lida pela BrasilAPI, que republica os boletins do BCB.
+ if(!r?.ok){const mirror=await brasilApiPtax(send,today,start);if(mirror)return cached={day:today,...mirror,fetchedAt:now,previousDay:mirror.date!==today};if(cached&&now-cached.fetchedAt<4*86400000)return {...cached,stale:true};throw Error('Cotacao BCB indisponivel.');}
  const row=(await r.json()).value?.[0],rate=Number(row?.cotacaoVenda);
  if(!Number.isFinite(rate)||rate<=0||!/^\d{4}-\d{2}-\d{2}/.test(row?.dataHoraCotacao||'')||row.dataHoraCotacao.slice(0,10)>today||row.dataHoraCotacao.slice(0,10)<start)throw Error('Cotacao BCB invalida.');
  return cached={day:today,rate,date:row.dataHoraCotacao.slice(0,10),timestamp:row.dataHoraCotacao,source:'BCB PTAX venda',fetchedAt:now,previousDay:row.dataHoraCotacao.slice(0,10)!==today};
+}
+// Boletim "FECHAMENTO PTAX" do dia útil mais recente disponível na BrasilAPI (que não serve o dia de hoje: normalmente o fechamento de ontem), dentro da mesma janela de 10 dias. Nada inventado: sem fechamento válido, devolve null.
+async function brasilApiPtax(send,today,start){
+ for(let day=today,tries=0;day>=start&&tries<6;tries++){
+  // A BrasilAPI não serve o dia de hoje (400 NO_TODAY_DATE): segue para o dia anterior. Falha de rede encerra.
+  let d=null;try{const r=await send('https://brasilapi.com.br/api/cambio/v1/cotacao/USD/'+day,{signal:AbortSignal.timeout(6000),redirect:'manual'});if(r?.ok)d=await r.json();else d={};}catch{return null;}
+  const close=(d.cotacoes||[]).filter(c=>c.tipo_boletim==='FECHAMENTO PTAX').at(-1),rate=Number(close?.cotacao_venda),at=String(close?.data_hora_cotacao||'');
+  if(Number.isFinite(rate)&&rate>0&&/^\d{4}-\d{2}-\d{2}/.test(at)&&at.slice(0,10)<=today&&at.slice(0,10)>=start)return {rate,date:at.slice(0,10),timestamp:at,source:'BCB PTAX venda (via BrasilAPI)'};
+  day=new Date(Date.parse(day+'T12:00:00Z')-86400000).toISOString().slice(0,10);
+ }
+ return null;
 }
 export function convertInsights(rows,accounts,quote){
  return rows.map(row=>{const currency=accounts.find(a=>a.id===row.account_id)?.currency||row.currency;
