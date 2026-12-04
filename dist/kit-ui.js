@@ -126,6 +126,10 @@ const destination=()=>(data?.destinations||[]).find(d=>d.tracker_id===state.pixe
 // Status desta loja (rastreador escolhido), nunca de todas as vendas/tokens do painel.
 const storeSales=()=>Number(pixel()?.sales||0),storePix=()=>Number(pixel()?.pix_orders||0);
 const salesArriving=()=>storeSales()+storePix()>0;
+// Venda com o rastreio do checkout (Verdefy.checkoutData): sem ele não há anúncio de origem nem Compra para a Meta.
+const salesTracked=()=>Number(pixel()?.tracked||0)>0;
+const metaAccepted=()=>Number(pixel()?.meta_accepted||0)>0,metaFailed=()=>Number(pixel()?.meta_failed||0);
+const metaOk=()=>!destination()?.enabled||metaAccepted();
 // Token ativo ligado ao rastreador; vendas já recebidas desta loja também provam que o envio autenticado funciona (ex.: token antigo da GOKOCO).
 const hasToken=()=>Number(pixel()?.active_tokens||0)>0||storeSales()+storePix()>0;
 const visitText=()=>pixel()?.last_visit?'Script recebendo visitas — '+new Date(pixel().last_visit).toLocaleString('pt-BR'):'Script recebendo visitas';
@@ -141,7 +145,7 @@ function steps(){
   {id:'utm',title:'UTMs nos anúncios',done:()=>!!state.utmDone},
   {id:'sales',title:own?'Vendas pelo servidor':'Vendas da plataforma',done:()=>own?hasToken()&&(!!state.connectorDone||salesArriving()):false,advanced:true},
   {id:'privacy',title:'Privacidade (LGPD)',done:()=>!!state.privacyDone},
-  {id:'check',title:'Conferir tudo',done:()=>simple?!!pixel()?.last_visit&&!!state.utmDone:salesArriving()&&!!pixel()?.last_visit},
+  {id:'check',title:'Conferir tudo',done:()=>simple?!!pixel()?.last_visit&&!!state.utmDone:salesArriving()&&salesTracked()&&metaOk()&&!!pixel()?.last_visit},
  ];
  return simple?all.filter(s=>!s.advanced):all;
 }
@@ -294,8 +298,10 @@ const RENDER={
   b.append(p('Faça um teste real: abra a página de venda pelo link de um anúncio (ou adicione <code>?utm_source=teste</code> no fim do endereço)'+(simple?'':', avance até o checkout e gere um Pix')+'. Depois clique em <strong>Atualizar status</strong>.'));
   const items=simple
    ?[[!!pixel(),'Rastreador criado'],[!!pixel()?.last_visit,visitText()],[!!state.utmDone,'UTMs nos anúncios'],[!!state.privacyDone,'Política de privacidade']]
-   :[[!!pixel(),'Rastreador criado'],[!!destination()?.enabled,'Envio para a Meta ligado'],[!!pixel()?.last_visit,visitText()],[!!state.utmDone,'UTMs nos anúncios'],[state.checkout==='own'?hasToken():false,state.checkout==='own'?'Token de vendas desta loja':'Webhook da plataforma (em preparação)'],[salesArriving(),'Vendas desta loja chegando ao Verdefy ('+storeSales()+' pagas, '+storePix()+' Pix gerados)'],[!!state.privacyDone,'Política de privacidade']];
+   :[[!!pixel(),'Rastreador criado'],[!!destination()?.enabled,'Envio para a Meta ligado'],[!!pixel()?.last_visit,visitText()],[!!state.utmDone,'UTMs nos anúncios'],[state.checkout==='own'?hasToken():false,state.checkout==='own'?'Token de vendas desta loja':'Webhook da plataforma (em preparação)'],[salesArriving(),'Vendas desta loja chegando ao Verdefy ('+storeSales()+' pagas, '+storePix()+' Pix gerados)'],[salesTracked(),'Vendas com dados do anúncio (rastreio do checkout)'],[!!destination()?.enabled&&metaAccepted(),'Meta recebendo os eventos deste Pixel'+(metaFailed()&&!metaAccepted()?' ('+metaFailed()+' recusados)':'')],[!!state.privacyDone,'Política de privacidade']];
   const ul=el('ul','kit-status');for(const [ok,t]of items){ul.append(el('li',ok?'is-ok':'is-pending','<span class="kit-status-icon" aria-hidden="true">'+(ok?'✓':'!')+'</span><span class="kit-status-text"><strong>'+esc(t)+'</strong><small>'+(ok?'Concluído':'Pendente')+'</small></span>'));}b.append(ul);
+  if(!simple&&salesArriving()&&!salesTracked())b.append(tip('<strong>Vendas chegando sem dados do anúncio.</strong> O checkout precisa mandar <code>Verdefy.checkoutData()</code> junto do pedido, e o servidor repassar em <code>rastreio</code>. Sem isso a venda não aparece na campanha e a Compra não vai para a Meta.'));
+  if(!simple&&destination()?.enabled&&metaFailed()&&!metaAccepted())b.append(tip('<strong>A Meta recusou os eventos.</strong> Veja o motivo na aba <em>Pixel Verdefy</em> (detalhes da fila) e confira se a conta e o Pixel escolhidos no passo <em>Envio para a Meta</em> estão certos.'));
   if(!pixel()?.last_visit&&pixel())b.append(tip('Script ainda amarelo? Vá ao passo <strong>'+(simple?'Scripts':'Script')+' na página</strong> e use <em>Abrir minha página</em> e <em>Testar agora</em>.'));
   b.append(tip(simple?'Tudo verde? Pronto: visitas, funil e origem dos anúncios aparecem no painel. Quando quiser ver as vendas e o lucro por anúncio, clique em <strong>Recomeçar</strong> e escolha o modo avançado — o que você já fez continua valendo.':'Tudo verde? Pronto: as vendas aparecem no Resumo, em Campanhas e nos Relatórios, e as compras seguem para a Meta pelo servidor.'));
  },

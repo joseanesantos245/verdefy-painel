@@ -106,4 +106,10 @@ test('Comece aqui: token ligado ao rastreador e status contam só as vendas dest
  px=await list();
  assert.equal(px[nova].active_tokens,2);assert.equal(px[nova].pix_orders,1);assert.equal(px[nova].sales,0);assert.equal(px[nova].source,cred.source);
  assert.equal(px[antiga].pix_orders,0);assert.equal(px[antiga].sales,3);
+ assert.equal(px[nova].tracked,1,'Pix com rastreio do checkout');assert.equal(px[antiga].tracked,3);
+ assert.equal((await send({orderId:'N2',status:'pending',confirmedByProvider:true,currency:'BRL',amount:1000,createdAt:new Date().toISOString()})).status,200);
+ px=await list();assert.equal(px[nova].pix_orders,2);assert.equal(px[nova].tracked,1,'sem rastreio não conta como ligado ao anúncio');
+ await DB.prepare('INSERT INTO capi_destinations VALUES(?,?,?,1,0)').bind(nova,'123','555').run();
+ await DB.prepare("INSERT INTO capi_outbox(event_id,pixel_id,body,state,next_at) VALUES('e1','555','{}','accepted',0),('e2','555','{}','failed',0),('e3','999','{}','accepted',0)").run();
+ px=await list();assert.equal(px[nova].meta_accepted,1);assert.equal(px[nova].meta_failed,1);assert.equal(px[antiga].meta_accepted,0);
 });
