@@ -620,3 +620,6 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Subdomínio loja-oficial.workers.dev agora na conta nova; workers Verdefy (verdefy, -meta, -sales, -auth, -customer-*, -provisioner, -meta-app) publicados em 29/11 e loja gokoco-tiktok em 01/12. Ativo: verdefy eb93a0b5.
 - Dados copiados: verdefy-central com 536 vendas (última paga 01/12, recebida já na conta nova), 23 tabelas, 2 rastreadores, 3.071 eventos (último 03/12), 3 tokens ativos; fila CAPI 58 accepted / 1 uncertain. verdefy-meta com conexão geral e unificada (expira 2027-01-02).
 - Login 200 e API sem sessão 401. Pendentes: confirmar Workers Builds (GitHub) na conta nova e desativar crons/workers da conta antiga depois de validar.
+
+## 2026-12-04 — Repositório oficial no GitHub
+- Repositório oficial agora é `joseanesantos245/verdefy-painel` (`origin` da pasta `Downloads\Verdefy-Painel`; `main` conferida igual à local no commit `b919550`). AGENTS.md, README.md, `customer-source/README.md` e `customer-source/docs/28-PLATAFORMA-INDEPENDENTE.md` atualizados. Menções a `analuiza214/verdefy-painel` em registros históricos foram mantidas como estavam. Workers Builds ligado ao novo repositório ainda não conferido.

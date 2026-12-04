@@ -4,7 +4,7 @@
 
 | Serviço | Responsabilidade | Fonte de publicação |
 | --- | --- | --- |
-| `verdefy` | Painel administrativo, Meta, recebedor da GOKOCO e filas de CAPI e push. O agendamento roda a cada minuto. | `analuiza214/verdefy-painel`, branch `main`, entrada `worker.js`. |
+| `verdefy` | Painel administrativo, Meta, recebedor da GOKOCO e filas de CAPI e push. O agendamento roda a cada minuto. | `joseanesantos245/verdefy-painel`, branch `main`, entrada `worker.js`. |
 | `verdefy-sales` | Recebedor separado, com o mesmo D1 da operação existente. A GOKOCO usa um binding privado para `verdefy`. | Worker separado. |
 | `verdefy-meta` | Conector Meta separado, utilizado pelo recebedor separado. | Worker separado. |
 | `gokoco-tiktok` | Loja, confirmação do provedor e envio ao recebedor unificado. O reconciliador tem seu próprio agendamento. | `analuiza214/gokoco-tiktok`, branch `main`. |
