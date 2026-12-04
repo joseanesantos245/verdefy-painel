@@ -17,3 +17,10 @@ Testes: `tests/kit-connector.test.js` valida o pacote do conector contra `valida
 
 O status (rastreador, visitas, destino, token) é buscado ao abrir a página, mesmo quando ela já recarrega na aba Loja nova; o progresso fica em `localStorage` (`verdefy:kit-wizard`). "Recomeçar" volta ao primeiro passo mantendo rastreador, UTMs e privacidade marcados.
 O passo de vendas traz explicação do conector, o fluxo da venda e um pedido pronto para colar numa IA (sem token). Botões de copiar/baixar/exportar do painel são verdes e animados (`action-fx.js`).
+
+## Status por loja (desde 04/12/2026)
+- Os itens do passo "Conferir tudo" valem só para o rastreador escolhido: "Token de vendas desta loja" e "Vendas desta loja chegando" não contam mais tokens e vendas de outras lojas (antes, as vendas da GOKOCO deixavam uma loja nova verde).
+- O token gerado no assistente vai com `tracker` e cria o vínculo rastreador → origem (`tracking_pixel_sources`). Um segundo token da mesma loja reaproveita a origem. A venda conta para a loja pela origem vinculada ou por `tracking.verdefy_pixel`; Pix gerados também contam.
+- Token antigo fora do painel (ex.: SALES_TOKEN da GOKOCO): vendas já recebidas da loja contam como token funcionando.
+- Início de checkout: além de `/checkout`, `/pagamento` e `/tl/cep`, o script reconhece `/finalizar` e `/finalizar-compra`; em outros endereços, `Verdefy.checkoutData()` registra um início por página. Checkout aberto na mesma página sem o conector: `Verdefy.track('InitiateCheckout')`.
+- Limite: a lista de lojas do filtro do Resumo continua fixa (lojas configuradas + GOKOCO); uma loja nova aparece só em "todas".

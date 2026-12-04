@@ -9,6 +9,8 @@ export function installTracker(config){
  let consent='';try{consent=localStorage.getItem('verdefy:consent')||'';}catch{}
  // O Worker serializa esta função para o navegador. Métodos de objeto não capturam helpers do bundle.
  let previousPath=location.pathname;
+ // Um início de checkout por página: pelo endereço do checkout ou, em lojas com outro endereço, quando o checkout pede os dados de rastreio.
+ let checkoutTracked=false;
  const tracker={
   cookie(name){
    try{return decodeURIComponent(document.cookie.split(';').map(v=>v.trim()).find(v=>v.startsWith(name+'='))?.slice(name.length+1)||'').slice(0,300);}catch{return '';}
@@ -35,11 +37,13 @@ export function installTracker(config){
    document.dispatchEvent(new CustomEvent('verdefy:consent',{detail:{consent:value}}));
   },
   checkout(){
-   if(/(^|\/)(pagamento(?:-[\w-]+)?|(?:whitepage-)?checkout)(\/|$|\.)/.test(location.pathname)||location.pathname==='/tl/cep')tracker.track('InitiateCheckout');
+   if(checkoutTracked)return;
+   if(/(^|\/)(pagamento(?:-[\w-]+)?|(?:whitepage-)?checkout|finalizar(?:-compra)?)(\/|$|\.)/.test(location.pathname)||location.pathname==='/tl/cep'){checkoutTracked=true;tracker.track('InitiateCheckout');}
   },
   moved(){
    if(location.pathname===previousPath)return;
    previousPath=location.pathname;
+   checkoutTracked=false;
    tracker.track('PageView');
    tracker.checkout();
   }
@@ -57,7 +61,7 @@ export function installTracker(config){
  window.Verdefy.setConsent=tracker.setConsent;
  window.Verdefy.getConsent=()=>consent;
  // Kit: o checkout envia isto ao servidor da loja junto do pedido (conector verdefy-connector.js).
- window.Verdefy.checkoutData=()=>Object.assign(tracker.getTracking(),{event_source_url:location.href.slice(0,2000)});
+ window.Verdefy.checkoutData=()=>{if(!checkoutTracked){checkoutTracked=true;tracker.track('InitiateCheckout');}return Object.assign(tracker.getTracking(),{event_source_url:location.href.slice(0,2000)});};
  tracker.track('PageView');
  tracker.checkout();
  if(typeof history!=='undefined'&&typeof window.addEventListener==='function'){

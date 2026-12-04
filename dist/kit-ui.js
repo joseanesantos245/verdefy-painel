@@ -64,6 +64,7 @@ const scriptPrompt=(px,simple)=>`Quero instalar o rastreamento do Verdefy no meu
 3. Não remova o atributo data-policy="/privacidade": é o link do aviso de cookies (LGPD).
 ${simple?`4. Pixel da Meta: se a página ainda não tem o código base do Pixel da Meta (fbq), me peça o código (Gerenciador de Eventos → Pixel → Configurar → Instalar o código manualmente) e cole logo abaixo da linha do Verdefy. Use um só código de Pixel por página.`:`4. Se a página já tem o Pixel da Meta (fbq), mantenha, mas remova o evento Purchase (compra) da página de obrigado: a compra vai pelo servidor do Verdefy. Se não tem, não instale: o Verdefy envia visitas e início de checkout pelo servidor.`}
 5. Não remova nem altere nenhum outro script.
+5b. Início de checkout: se o checkout NÃO fica num endereço com /checkout, /pagamento ou /finalizar (ex.: abre na mesma página), adicione Verdefy.track('InitiateCheckout') no momento em que o checkout abre (uma vez). Se fica num desses endereços, não faça nada.
 6. Publique o site e confira: abra ${px.origin}/?utm_source=verdefy-teste e veja na aba Rede (Network) do navegador uma chamada para ${RECEIVER}/v1/events com resposta 2xx.
 7. Me mostre em quais arquivos a linha foi colocada.`;
 const privacyPrompt=(px,html)=>`Publique uma página de Política de Privacidade e Cookies no meu site${px?' '+px.origin:''}, no endereço /privacidade (ex.: ${px?px.origin:'https://minha-loja.com'}/privacidade).
@@ -122,7 +123,11 @@ function policyHtml(f){
 
 const pixel=()=>(data?.pixels||[]).find(p=>p.id===state.pixel)||null;
 const destination=()=>(data?.destinations||[]).find(d=>d.tracker_id===state.pixel)||null;
-const hasToken=()=>(data?.credentials||[]).some(c=>!c.revoked_at);
+// Status desta loja (rastreador escolhido), nunca de todas as vendas/tokens do painel.
+const storeSales=()=>Number(pixel()?.sales||0),storePix=()=>Number(pixel()?.pix_orders||0);
+const salesArriving=()=>storeSales()+storePix()>0;
+// Token ativo ligado ao rastreador; vendas já recebidas desta loja também provam que o envio autenticado funciona (ex.: token antigo da GOKOCO).
+const hasToken=()=>Number(pixel()?.active_tokens||0)>0||storeSales()+storePix()>0;
 const visitText=()=>pixel()?.last_visit?'Script recebendo visitas — '+new Date(pixel().last_visit).toLocaleString('pt-BR'):'Script recebendo visitas';
 // Cada passo: título e se já está concluído. O modo simples pula checkout, Meta pelo servidor e vendas.
 function steps(){
@@ -134,9 +139,9 @@ function steps(){
   {id:'meta',title:'Envio para a Meta',done:()=>!!destination()?.enabled,advanced:true},
   {id:'script',title:simple?'Scripts na página':'Script na página',done:()=>!!pixel()?.last_visit},
   {id:'utm',title:'UTMs nos anúncios',done:()=>!!state.utmDone},
-  {id:'sales',title:own?'Vendas pelo servidor':'Vendas da plataforma',done:()=>own?hasToken()&&!!state.connectorDone:false,advanced:true},
+  {id:'sales',title:own?'Vendas pelo servidor':'Vendas da plataforma',done:()=>own?hasToken()&&(!!state.connectorDone||salesArriving()):false,advanced:true},
   {id:'privacy',title:'Privacidade (LGPD)',done:()=>!!state.privacyDone},
-  {id:'check',title:'Conferir tudo',done:()=>simple?!!pixel()?.last_visit&&!!state.utmDone:(data?.receipt?.count||0)>0&&!!pixel()?.last_visit},
+  {id:'check',title:'Conferir tudo',done:()=>simple?!!pixel()?.last_visit&&!!state.utmDone:salesArriving()&&!!pixel()?.last_visit},
  ];
  return simple?all.filter(s=>!s.advanced):all;
 }
@@ -223,7 +228,7 @@ const RENDER={
   b.append(p((simple?'<strong>1) Script do Verdefy.</strong> ':'')+'Copie a linha abaixo e cole dentro do <code>&lt;head&gt;</code> de <strong>todas as páginas</strong>: venda, checkout e obrigado.'+(simple?'':' Se a página já tem o Pixel da Meta, pode manter, mas tire o evento Purchase (compra) da página de obrigado: a compra vai pelo servidor, com mais dados. Sem o Pixel da Meta na página, o Verdefy envia visitas e checkouts pelo servidor sozinho.')));
   b.append(codeBlock('Script da loja',scriptTag(pixel().id)));
   b.append(aiBlock('Prefere que a IA instale? Clique no botão, abra a IA que cuida do seu site e cole. O pedido já vai com o seu script, onde colar e como conferir.',scriptPrompt(pixel(),simple)));
-  b.append(el('h4',null,'O que essa linha faz'),el('ul',null,'<li>Guarda de qual anúncio a pessoa veio (por 30 dias).</li><li>Conta visitas e início de checkout para o funil “Real”.</li><li>Mostra o banner de cookies (Aceitar/Recusar) exigido pela LGPD.</li>'));
+  b.append(el('h4',null,'O que essa linha faz'),el('ul',null,'<li>Guarda de qual anúncio a pessoa veio (por 30 dias).</li><li>Conta visitas e início de checkout para o funil “Real”. O início de checkout é contado sozinho em endereços com <code>/checkout</code>, <code>/pagamento</code> ou <code>/finalizar</code>; no modo avançado, também quando o checkout chama <code>Verdefy.checkoutData()</code>. Checkout em outro endereço ou aberto na mesma página: chame <code>Verdefy.track("InitiateCheckout")</code> quando ele abrir.</li><li>Mostra o banner de cookies (Aceitar/Recusar) exigido pela LGPD.</li>'));
   if(simple){
    const meta=el('div','kit-sub');
    meta.append(el('h4',null,'2) Pixel da Meta'),p('Cole também o código do seu Pixel no <code>&lt;head&gt;</code>, logo abaixo do script do Verdefy. Onde pegar: <strong>Gerenciador de Eventos</strong> da Meta → seu Pixel → <em>Configurar</em> → <em>Instalar o código manualmente</em> → copiar o código base. Se a página já tem o Pixel, não precisa colar de novo.'));
@@ -250,6 +255,7 @@ const RENDER={
   const ok=el('label','kit-check');ok.innerHTML='<input type="checkbox"'+(state.utmDone?' checked':'')+'> Já colei nos anúncios';ok.querySelector('input').onchange=e=>{state.utmDone=e.target.checked;save();render();};b.append(ok);
  },
  sales(b){
+  if(!pixel()){b.append(tip('Escolha ou crie o rastreador da loja no passo <strong>Rastreador da loja</strong> primeiro: o token e as vendas ficam ligados a ele.'));return;}
   if(state.checkout==='platform'){
    b.append(p('Na plataforma, quem confirma o pagamento é ela. As vendas chegam ao Verdefy por <strong>webhook</strong>: você cola um link do Verdefy nas configurações de webhook da plataforma.'));
    const label=el('label',null,'Qual plataforma?');const sel=document.createElement('select');sel.append(new Option('Escolha…',''),...PLATFORMS.map(x=>new Option(x,x)));sel.value=state.platform||'';sel.onchange=()=>{state.platform=sel.value;save();render();};label.append(sel);b.append(label);
@@ -259,9 +265,9 @@ const RENDER={
   }
   b.append(p('No checkout próprio, é o <strong>servidor da loja</strong> que avisa o Verdefy quando o gateway gera o Pix e quando confirma o pagamento. O caminho de cada venda fica assim:'));
   b.append(el('ol','kit-flow','<li><strong>Cliente</strong> clica em “Gerar Pix” no checkout</li><li><strong>Checkout</strong> manda o pedido + dados de rastreio ao seu servidor</li><li><strong>Servidor</strong> pede o Pix ao gateway e avisa o Verdefy: <code>pix_gerado</code></li><li><strong>Gateway</strong> confirma o pagamento → servidor avisa: <code>pago</code></li><li><strong>Verdefy</strong> marca a venda no anúncio certo e envia a Compra à Meta</li>'));
-  const tok=el('div','kit-sub');tok.append(el('h4',null,'a) Token de vendas'),p(hasToken()?'✓ Já existe um token ativo. Se não souber onde ele está guardado, gere outro abaixo (o antigo continua valendo até ser revogado na aba Webhooks / API).':'O token é a “senha” que prova ao Verdefy que a venda veio da sua loja. Gere e guarde no servidor como segredo <code>VERDEFY_TOKEN</code> (na Cloudflare: Worker → Configurações → Variáveis e segredos → tipo <em>Secret</em>). Ele só aparece uma vez.'));
+  const tok=el('div','kit-sub');tok.append(el('h4',null,'a) Token de vendas'),p(hasToken()?'✓ Esta loja já tem token ativo'+(Number(pixel()?.active_tokens||0)?'':' (vendas já chegando)')+'. Se não souber onde ele está guardado, gere outro abaixo (o antigo continua valendo até ser revogado na aba Webhooks / API).':'O token é a “senha” que prova ao Verdefy que a venda veio da sua loja. Gere e guarde no servidor como segredo <code>VERDEFY_TOKEN</code> (na Cloudflare: Worker → Configurações → Variáveis e segredos → tipo <em>Secret</em>). Ele só aparece uma vez.'));
   const tf=el('form','kit-form');tf.innerHTML='<label>Nome<input name="name" maxlength="80" required placeholder="Loja de moldes"></label><button>Gerar token</button><p class="kit-msg" role="status"></p>';
-  tf.onsubmit=async e=>{e.preventDefault();try{const d=await api({action:'credential',name:new FormData(tf).get('name')});freshToken=d.token;await load();}catch(err){tf.querySelector('.kit-msg').textContent=err.message;}};
+  tf.onsubmit=async e=>{e.preventDefault();try{const d=await api({action:'credential',name:new FormData(tf).get('name'),tracker:state.pixel});freshToken=d.token;await load();}catch(err){tf.querySelector('.kit-msg').textContent=err.message;}};
   tok.append(tf);
   if(freshToken){tok.append(tip('<strong>Copie agora e guarde como segredo VERDEFY_TOKEN no servidor.</strong> Por segurança, ele não aparece de novo depois que você sair deste passo. Nunca cole o token no HTML, no chat da IA ou em prints.'),codeBlock('Token de vendas',freshToken));}b.append(tok);
   const con=el('div','kit-sub');con.append(el('h4',null,'b) Conector no servidor'));
@@ -288,7 +294,7 @@ const RENDER={
   b.append(p('Faça um teste real: abra a página de venda pelo link de um anúncio (ou adicione <code>?utm_source=teste</code> no fim do endereço)'+(simple?'':', avance até o checkout e gere um Pix')+'. Depois clique em <strong>Atualizar status</strong>.'));
   const items=simple
    ?[[!!pixel(),'Rastreador criado'],[!!pixel()?.last_visit,visitText()],[!!state.utmDone,'UTMs nos anúncios'],[!!state.privacyDone,'Política de privacidade']]
-   :[[!!pixel(),'Rastreador criado'],[!!destination()?.enabled,'Envio para a Meta ligado'],[!!pixel()?.last_visit,visitText()],[!!state.utmDone,'UTMs nos anúncios'],[state.checkout==='own'?hasToken():false,state.checkout==='own'?'Token de vendas ativo':'Webhook da plataforma (em preparação)'],[(data?.receipt?.count||0)>0,'Vendas chegando ao Verdefy ('+(data?.receipt?.count||0)+' recebimentos)'],[!!state.privacyDone,'Política de privacidade']];
+   :[[!!pixel(),'Rastreador criado'],[!!destination()?.enabled,'Envio para a Meta ligado'],[!!pixel()?.last_visit,visitText()],[!!state.utmDone,'UTMs nos anúncios'],[state.checkout==='own'?hasToken():false,state.checkout==='own'?'Token de vendas desta loja':'Webhook da plataforma (em preparação)'],[salesArriving(),'Vendas desta loja chegando ao Verdefy ('+storeSales()+' pagas, '+storePix()+' Pix gerados)'],[!!state.privacyDone,'Política de privacidade']];
   const ul=el('ul','kit-status');for(const [ok,t]of items){ul.append(el('li',ok?'is-ok':'is-pending','<span class="kit-status-icon" aria-hidden="true">'+(ok?'✓':'!')+'</span><span class="kit-status-text"><strong>'+esc(t)+'</strong><small>'+(ok?'Concluído':'Pendente')+'</small></span>'));}b.append(ul);
   if(!pixel()?.last_visit&&pixel())b.append(tip('Script ainda amarelo? Vá ao passo <strong>'+(simple?'Scripts':'Script')+' na página</strong> e use <em>Abrir minha página</em> e <em>Testar agora</em>.'));
   b.append(tip(simple?'Tudo verde? Pronto: visitas, funil e origem dos anúncios aparecem no painel. Quando quiser ver as vendas e o lucro por anúncio, clique em <strong>Recomeçar</strong> e escolha o modo avançado — o que você já fez continua valendo.':'Tudo verde? Pronto: as vendas aparecem no Resumo, em Campanhas e nos Relatórios, e as compras seguem para a Meta pelo servidor.'));

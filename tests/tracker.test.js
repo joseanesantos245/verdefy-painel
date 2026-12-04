@@ -49,3 +49,13 @@ test('tracker cria _fbp/_fbc primários com consentimento e marca quando a pági
  assert.equal(withPixel.bodies.at(-1).browserPixel,false,'eventId compartilhado: o servidor também envia e a Meta deduplica');
  const denied=run({consent:'denied'});assert.equal(denied.jar._fbp,undefined);assert.equal(denied.jar._fbc,undefined);
 });
+
+test('checkoutData conta um início de checkout quando o endereço do checkout não é reconhecido',()=>{
+ const config={id:'12345678-1234-1234-1234-123456789012',origin:'https://store.invalid',receiver:'https://receiver.invalid'};
+ const run=pathname=>{const sent=[];const c={location:{origin:config.origin,pathname,search:'',href:config.origin+pathname},URLSearchParams,Date,crypto:{randomUUID:()=>config.id},localStorage:{getItem(){return null;},setItem(){}},window:{},document:{dispatchEvent(){}},CustomEvent:class{},fetch(_u,o){sent.push(JSON.parse(o.body).type);return Promise.resolve();}};vm.runInNewContext('('+installTracker.toString()+')('+JSON.stringify(config)+')',c);return {sent,c};};
+ const page=run('/oferta');assert.deepEqual(page.sent,['PageView']);
+ assert.equal(page.c.window.Verdefy.checkoutData().verdefy_pixel,config.id);page.c.window.Verdefy.checkoutData();
+ assert.deepEqual(page.sent,['PageView','InitiateCheckout'],'um só início por página');
+ const checkout=run('/finalizar-compra');checkout.c.window.Verdefy.checkoutData();
+ assert.deepEqual(checkout.sent,['PageView','InitiateCheckout'],'sem repetir quando o endereço já contou');
+});

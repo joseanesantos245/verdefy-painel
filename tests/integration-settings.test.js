@@ -85,3 +85,25 @@ test('visita e checkout vão à Meta pelo servidor só quando a página não tem
  assert.deepEqual(queued.map(r=>r.event_id),['11111111-1111-1111-1111-111111111111']);
  assert.equal(JSON.parse(queued[0].body).user_data.fbp,'fb.1.1700000000000.1234567890');
 });
+
+test('Comece aqui: token ligado ao rastreador e status contam só as vendas desta loja',async()=>{
+ const DB=database();await initIntegrations(DB);
+ const pixel=async name=>(await (await integrationSettings(post({action:'pixel',name,origin:'https://'+name+'.invalid'}),DB,async()=>[])).json()).id;
+ const nova=await pixel('nova'),antiga=await pixel('antiga');
+ await DB.prepare('INSERT INTO tracking_pixel_sources VALUES(?,?)').bind(antiga,'gokoco').run();
+ for(let i=0;i<3;i++)await DB.prepare('INSERT INTO verdefy_sales VALUES(?,?,?,?)').bind('gokoco','G'+i,Date.now(),JSON.stringify({status:'paid',tracking:{verdefy_pixel:antiga}})).run();
+ const list=async()=>Object.fromEntries((await (await integrationSettings(new Request('https://panel.invalid/api/integrations'),DB,async()=>[])).json()).pixels.map(p=>[p.id,p]));
+ let px=await list();
+ assert.equal(px[nova].sales,0,'vendas de outra loja não contam');assert.equal(px[nova].active_tokens,0);assert.equal(px[antiga].sales,3);
+ const bad=await integrationSettings(post({action:'credential',name:'x',tracker:'00000000-0000-0000-0000-000000000000'}),DB,async()=>[]);assert.equal(bad.status,400);
+ const cred=await (await integrationSettings(post({action:'credential',name:'Loja nova',tracker:nova}),DB,async()=>[])).json();
+ assert.match(cred.source,/^src_/);
+ const again=await (await integrationSettings(post({action:'credential',name:'Loja nova 2',tracker:nova}),DB,async()=>[])).json();
+ assert.equal(again.source,cred.source,'novo token da mesma loja mantém a origem');
+ const reuse=await (await integrationSettings(post({action:'credential',name:'GOKOCO',tracker:antiga}),DB,async()=>[])).json();assert.equal(reuse.source,'gokoco');
+ const send=body=>receiver.fetch(new Request('https://receiver.invalid/v1/sales',{method:'POST',headers:{Authorization:'Bearer '+cred.token,'Content-Type':'application/json'},body:JSON.stringify(body)}),{DB});
+ assert.equal((await send({orderId:'N1',status:'pending',confirmedByProvider:true,currency:'BRL',amount:1000,createdAt:new Date().toISOString(),tracking:{verdefy_pixel:nova}})).status,200);
+ px=await list();
+ assert.equal(px[nova].active_tokens,2);assert.equal(px[nova].pix_orders,1);assert.equal(px[nova].sales,0);assert.equal(px[nova].source,cred.source);
+ assert.equal(px[antiga].pix_orders,0);assert.equal(px[antiga].sales,3);
+});

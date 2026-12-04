@@ -623,3 +623,8 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 
 ## 2026-12-04 — Repositório oficial no GitHub
 - Repositório oficial agora é `joseanesantos245/verdefy-painel` (`origin` da pasta `Downloads\Verdefy-Painel`; `main` conferida igual à local no commit `b919550`). AGENTS.md, README.md, `customer-source/README.md` e `customer-source/docs/28-PLATAFORMA-INDEPENDENTE.md` atualizados. Menções a `analuiza214/verdefy-painel` em registros históricos foram mantidas como estavam. Workers Builds ligado ao novo repositório ainda não conferido.
+
+## 2026-12-04 — Comece aqui: status por loja
+- Auditoria: "Vendas chegando ao Verdefy" contava todas as vendas do D1 (536, quase todas da GOKOCO) e "Token de vendas ativo" qualquer token do painel; uma loja nova ficava verde sem enviar nada. Não tinha relação com a conexão do Facebook.
+- Corrigido: status por rastreador (vendas, Pix gerados, tokens ativos e origem vinculada em `/api/integrations`); token do assistente nasce ligado ao rastreador; início de checkout também por `/finalizar` e por `Verdefy.checkoutData()` (um por página). kit-ui v9.
+- Testes: 161 + 1 skip, integrações 9, check ok; prévia local conferida (token de outra loja não marca, token da loja marca). Não publicado nesta etapa. Rastreador Moldes de Natal 2.0 não tem origem vinculada: fica pendente até gerar o token pelo assistente.
