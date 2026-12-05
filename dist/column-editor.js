@@ -34,9 +34,11 @@ export function configureMetricTable(table,{scope,rows,baseIds,report={},onReord
   });
  }
 }
+// Troca a célula Veiculação de uma linha sem recarregar a tabela (usada pela chave instantânea).
+export function refreshDelivery(tr,row){const old=tr?.querySelector('td[data-column-id="delivery"]');if(old)old.replaceWith(deliveryCell(row));}
 // Pílula de veiculação: verde = Ativo, vermelho = Desativado (pausado no item ou no pai), âmbar = outros estados da Meta.
 const DELIVERY_OFF=['PAUSED','CAMPAIGN_PAUSED','ADSET_PAUSED','ARCHIVED','DELETED'];
-function deliveryCell(row){
+export function deliveryCell(row){
  const state=row.effective_status||row.status||'',td=el('td'),pill=el('span',null,'delivery-pill '+(state==='ACTIVE'?'is-on':DELIVERY_OFF.includes(state)?'is-off':'is-warn'));
  td.dataset.columnId='delivery';const label=state==='ACTIVE'?'Ativo':DELIVERY_OFF.includes(state)?'Desativado':(statusLabels[state]||state||'—');
  pill.append(el('i'),el('span',label));pill.querySelector('i').setAttribute('aria-hidden','true');td.title=state==='ACTIVE'?'Veiculando':(statusLabels[state]||state||'Estado indisponível');td.append(pill);return td;

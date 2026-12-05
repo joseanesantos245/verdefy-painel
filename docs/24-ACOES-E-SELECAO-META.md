@@ -33,3 +33,4 @@ Para reverter esta interface, usar o Pages anterior a7411a54. Banco e integraç�
 - Cliques repetidos durante um envio valem pelo último estado escolhido, enviados em sequência (nunca em paralelo). Recargas que chegam antes da confirmação mantêm o estado escolhido.
 - Só em erro aparece aviso, e a tabela é conferida de novo em silêncio, voltando a chave ao estado real da Meta. Sucesso não mostra mensagem.
 - Portal de clientes (`customer-source`) ainda usa o comportamento anterior.
+- 05/12/2026: a coluna "Veiculação" da linha também muda junto com a chave (`refreshDelivery` em `dist/column-editor.js`); antes só a bolinha mudava até a próxima recarga.

@@ -1,4 +1,4 @@
-import {configureMetricTable,openColumnEditor} from './column-editor.js?v=harmony9';
+import {configureMetricTable,openColumnEditor,refreshDelivery} from './column-editor.js?v=harmony9';
 import {matchesStatus,statusLabels} from './modules/column-metrics.js';
 import {selectedColumns} from './modules/column-preferences.js';
 import {readNavigation,saveNavigation} from './modules/navigation-state.js';
@@ -65,4 +65,4 @@ async function loadAccountMetrics(requestId){const since=$('explorer-since').val
 
 // Chave de status: atualiza só o botão (sem recarregar a tabela) e mantém o estado escolhido se uma recarga chegar antes da confirmação da Meta.
 function keepPendingStatus(row){const wanted=pendingStatus(row.account_id+':'+row.id);return wanted&&wanted!==row.status?localStatus({...row},wanted):row;}
-function paintStatus(row){for(const b of $('explorer-table').querySelectorAll('[data-entity-status]')){if(b.dataset.entityStatus!==row.id)continue;b.setAttribute('aria-checked',String(row.status==='ACTIVE'));const state=row.effective_status||row.status;b.title=state==='CAMPAIGN_PAUSED'?'Campanha pai pausada':state==='ADSET_PAUSED'?'Conjunto pai pausado':'Alterar status';}}
+function paintStatus(row){for(const b of $('explorer-table').querySelectorAll('[data-entity-status]')){if(b.dataset.entityStatus!==row.id)continue;b.setAttribute('aria-checked',String(row.status==='ACTIVE'));const state=row.effective_status||row.status;b.title=state==='CAMPAIGN_PAUSED'?'Campanha pai pausada':state==='ADSET_PAUSED'?'Conjunto pai pausado':'Alterar status';refreshDelivery(b.closest('tr'),row);}}

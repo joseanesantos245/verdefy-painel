@@ -1,5 +1,5 @@
 import {directStatus,withAdAction,actionMessage,backgroundStatus,localStatus} from './modules/ad-action.js';
-import {configureMetricTable,openColumnEditor} from './column-editor.js?v=harmony9';
+import {configureMetricTable,openColumnEditor,refreshDelivery} from './column-editor.js?v=harmony9';
 export function renderCampaignTable(rows,catalog,{esc,money,number,percent,multiple}){
   const tone=n=>n==null?'':n<0?'negative':'positive';
   const cell=(v,cls='')=>'<td class="'+cls+'">'+v+'</td>';
@@ -12,7 +12,7 @@ export function renderCampaignTable(rows,catalog,{esc,money,number,percent,multi
 }
 const stateLabels={ACTIVE:'Ativo',PAUSED:'Pausado',CAMPAIGN_PAUSED:'Campanha pausada',ADSET_PAUSED:'Conjunto pausado'};
 // Chave de status instantânea: a tela muda no clique e a Meta confirma em segundo plano; só um erro gera aviso e nova consulta.
-function paintCampaignToggle(button,row,status){const state=row?.effective_status||status;if(!button)return;button.dataset.statusValue=status==='ACTIVE'?'PAUSED':'ACTIVE';button.classList.toggle('status-active',state==='ACTIVE');button.classList.toggle('status-paused',state==='PAUSED');const dot=button.querySelector('.meta-state-dot');if(dot){dot.classList.toggle('is-active',state==='ACTIVE');dot.classList.toggle('is-paused',state!=='ACTIVE');}const label=button.querySelector('span:not(.meta-state-dot)');if(label)label.textContent=stateLabels[state]||state;}
+function paintCampaignToggle(button,row,status){const state=row?.effective_status||status;if(!button)return;button.dataset.statusValue=status==='ACTIVE'?'PAUSED':'ACTIVE';button.classList.toggle('status-active',state==='ACTIVE');button.classList.toggle('status-paused',state==='PAUSED');const dot=button.querySelector('.meta-state-dot');if(dot){dot.classList.toggle('is-active',state==='ACTIVE');dot.classList.toggle('is-paused',state!=='ACTIVE');}const label=button.querySelector('span:not(.meta-state-dot)');if(label)label.textContent=stateLabels[state]||state;refreshDelivery(button.closest('tr'),row||{status,effective_status:state});}
 export async function editCampaign(key,mode,{api,esc,money,refresh,desiredStatus,button,rows}){
   const $=id=>document.getElementById(id),[accountId,campaignId]=key.split(':');
   if(mode==='status'){if(!['ACTIVE','PAUSED'].includes(desiredStatus)){actionMessage('Atualize a tabela antes de alterar o status.',true);return;}const row=(rows?.()||[]).find(c=>c.account_id+':'+c.id===key);const apply=status=>{const target=row||{effective_status:status};localStatus(target,status);paintCampaignToggle(button,target,status);};apply(desiredStatus);backgroundStatus(key,desiredStatus,want=>directStatus({accountId,campaignId,desiredStatus:want,api}),{onError:e=>{actionMessage('Não foi possível alterar o status: '+e.message+' A chave voltou ao estado atual da Meta.',true);refresh();}});return;}
