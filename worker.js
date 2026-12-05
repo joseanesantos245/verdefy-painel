@@ -3,8 +3,25 @@ import meta from './services/meta/entry.js';
 import sales from './services/sales/worker.js';
 import { createCapi } from './services/meta/capi-entry.js';
 import { customerApp,customerCallback } from './services/meta/customer-app.js';
+import { createSession } from './dist/modules/app-session.js';
+import { profitAlerts } from './dist/modules/profit-alerts.js';
 
 const salesRoutes = new Set(['/tracker.js', '/consent.js', '/verdefy.js', '/v1/events', '/v1/connection', '/v1/sales']);
+
+function panelEnvironment(env, ctx) {
+  const metaEnv = { ...env, DB: env.META_DB };
+  return { ...env, META_CONNECTOR: { fetch: (internalRequest) => meta.fetch(internalRequest, metaEnv, ctx) } };
+}
+
+// Resumo de hoje calculado pelo próprio painel (mesmas regras do card Lucro), só dentro do Worker.
+// A sessão interna dura 2 minutos e nunca sai do servidor.
+async function todayDashboard(env, ctx) {
+  const token = await createSession(env, 120000);
+  const origin = env.CANONICAL_ORIGIN || 'https://verdefy.internal';
+  const r = await panel.fetch(new Request(origin + '/api/dashboard?preset=today', { headers: { Cookie: 'verdefy_session=' + token } }), panelEnvironment(env, ctx));
+  if (!r.ok) throw Error('Resumo indisponível (HTTP ' + r.status + ').');
+  return r.json();
+}
 
 function salesEnvironment(env) {
   return { ...env, DB: env.CENTRAL_DB, META_CAPI: createCapi({ ...env, DB: env.META_DB }) };
@@ -22,14 +39,14 @@ export default {
     if (!env.ADMIN_PASSWORD || !env.SESSION_SIGNING_KEY) {
       return new Response('Verdefy em configuração.', { status: 503, headers: { 'Cache-Control': 'no-store' } });
     }
-    const metaEnv = { ...env, DB: env.META_DB };
-    return panel.fetch(request, {
-      ...env,
-      META_CONNECTOR: { fetch: (internalRequest) => meta.fetch(internalRequest, metaEnv, ctx) },
-    });
+    return panel.fetch(request, panelEnvironment(env, ctx));
   },
 
   async scheduled(event, env, ctx) {
+    if (env.ADMIN_PASSWORD && env.SESSION_SIGNING_KEY && env.WEB_PUSH_VAPID && env.CENTRAL_DB) {
+      try { await profitAlerts(env.CENTRAL_DB, () => todayDashboard(env, ctx), event?.scheduledTime || Date.now()); }
+      catch (e) { console.log('profit-alerts', e?.message || 'falha'); }
+    }
     if (env.ENABLE_SALES_DRAIN === 'true') {
       await sales.scheduled(event, salesEnvironment(env));
     }

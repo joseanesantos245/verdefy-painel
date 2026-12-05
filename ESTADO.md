@@ -637,3 +637,8 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Corrigido `dist/modules/exchange.js`: BCB primeiro; se recusar, PTAX "FECHAMENTO PTAX" pela BrasilAPI (republica os boletins do BCB). A BrasilAPI não serve o dia de hoje: usa o fechamento do dia útil anterior (`previousDay:true`, fonte "BCB PTAX venda (via BrasilAPI)"). Conferido no edge: 5,6065 (03/12). Sem cotação válida continua indisponível (nada inventado).
 - Portal de clientes tem cópia própria (`customer-source/dist/modules/exchange.js`) com o mesmo problema; não alterado.
 - Publicado ff73214 pelo GitHub (Workers Builds, versão ba2a37af, ~23:30 UTC). Conferido com sessão do proprietário em /api/dashboard (BM Edna): conversão disponível, PTAX 5,6065 de 03/12 via BrasilAPI; Máximo US$ 2.663,93 → R$ 14.935,34 de gasto, lucro R$ 309,11; 7 dias sem gasto (R$ 0). Tela do Resumo não fotografada nesta etapa.
+
+## 2026-12-05 — Chave de status instantânea e mensagens de lucro/prejuízo
+- Chave de ativar/pausar (Meta Ads e Campanhas) agora muda na hora; a Meta é atualizada em segundo plano e só erro gera aviso (volta ao estado real). Detalhes em docs/24.
+- Novas "Mensagens personalizadas" no app: push com "Prejuízo/Lucro de R$ X" e recado conforme o horário (9h, 12h, 15h, 18h, 21h, 23h30), opt-in por aparelho. Detalhes em docs/17.
+- Testes: 168 + 1 skip, integrações e check ok. Prévia local no celular (375x812) conferida com respostas Meta simuladas no navegador: chave instantânea, cliques repetidos = 1 envio, erro reverte; opção visível no diálogo. Não publicado; push real não testado (depende do aparelho e do horário). Portal de clientes não alterado.

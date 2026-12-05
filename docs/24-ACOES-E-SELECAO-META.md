@@ -26,3 +26,10 @@ Somente Pages publicado. Loja, Meta Worker, recebedor, filas, pagamentos, segred
 ## Recuperação
 
 Para reverter esta interface, usar o Pages anterior a7411a54. Banco e integrações não sofreram migração. Este comportamento de clique direto representa a ação do usuário; agentes continuam sem autorização para escolher campanhas, status ou gastos reais durante testes.
+
+## Chave instantânea (05/12/2026)
+
+- A chave de status (Meta Ads: campanha, conjunto e anúncio; Campanhas do Resumo) muda na tela no clique, sem "Atualizando status..." e sem recarregar a tabela. A gravação na Meta (`directStatus`: consulta, `expected`, `operationId`) roda em segundo plano por `backgroundStatus` em `dist/modules/ad-action.js`.
+- Cliques repetidos durante um envio valem pelo último estado escolhido, enviados em sequência (nunca em paralelo). Recargas que chegam antes da confirmação mantêm o estado escolhido.
+- Só em erro aparece aviso, e a tabela é conferida de novo em silêncio, voltando a chave ao estado real da Meta. Sucesso não mostra mensagem.
+- Portal de clientes (`customer-source`) ainda usa o comportamento anterior.
