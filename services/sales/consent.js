@@ -1,9 +1,11 @@
 // Banner de cookies (LGPD) servido pelo recebedor: a loja inclui <script src=".../consent.js?pixel=ID" data-policy="/privacidade"></script>.
 // Modo padrão "opt-out": medição segue até o visitante recusar. data-mode="opt-in" bloqueia o Pixel até o aceite.
 // Botões com o mesmo destaque (aceitar e recusar), link para a política e opção de mudar depois (Verdefy.openConsent()).
+// data-banner="off": o proprietário escolheu não mostrar o aviso sozinho. Sem escolha registrada a medição segue (como opt-out);
+// Verdefy.openConsent() continua disponível (ex.: botão "Preferências de cookies" da página de privacidade) e uma recusa feita ali vale.
 export function installConsent(config){
  const script=document.currentScript;
- const policy=script?.dataset.policy||'/privacidade',mode=script?.dataset.mode==='opt-in'?'opt-in':'opt-out';
+ const policy=script?.dataset.policy||'/privacidade',banner=script?.dataset.banner!=='off',mode=banner&&script?.dataset.mode==='opt-in'?'opt-in':'opt-out';
  const KEY='verdefy:consent';
  const read=()=>{try{return localStorage.getItem(KEY)||'';}catch{return '';}};
  const apply=value=>{
@@ -26,5 +28,5 @@ export function installConsent(config){
   box.append(text,row);document.body.append(box);
  }
  window.Verdefy=window.Verdefy||{};window.Verdefy.openConsent=open;
- if(!current){if(document.body)open();else document.addEventListener('DOMContentLoaded',open,{once:true});}
+ if(!current&&banner){if(document.body)open();else document.addEventListener('DOMContentLoaded',open,{once:true});}
 }

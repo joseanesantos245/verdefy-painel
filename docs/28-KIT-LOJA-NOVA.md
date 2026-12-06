@@ -4,7 +4,7 @@ Painel → Integrações → **Loja nova** é um assistente passo a passo. O pri
 
 1. **Script único** no `<head>` de todas as páginas:
    `<script defer src="https://verdefy.loja-oficial.workers.dev/verdefy.js?pixel=<ID>" data-policy="/privacidade"></script>`
-   Junta o rastreador (UTMs, visitas, início de checkout) e o banner LGPD. `data-mode="opt-in"` bloqueia o Pixel até o aceite. O domínio da loja precisa estar cadastrado no rastreador (aba Pixel).
+   Junta o rastreador (UTMs, visitas, início de checkout) e o banner LGPD. `data-mode="opt-in"` bloqueia o Pixel até o aceite. `data-banner="off"` não mostra o aviso sozinho (chave "Mostrar aviso de cookies" no passo Script do assistente): a medição segue como opt-out e `Verdefy.openConsent()` continua abrindo o aviso. O domínio da loja precisa estar cadastrado no rastreador (aba Pixel).
 2. **Conector** `dist/kit/verdefy-connector.js` copiado para o servidor da loja. Sem dependências; token `vfy_…` da aba Webhooks / API guardado como segredo `VERDEFY_TOKEN`. Nunca no navegador.
 3. **Chamadas**: o checkout envia `Verdefy.checkoutData()` junto do pedido; o servidor chama `verdefy.venda(pedido, 'pix_gerado' | 'pago' | 'expirado' | 'reembolsado')` somente após confirmação do gateway. O conector:
    - normaliza e criptografa (SHA-256) e-mail, telefone, nome, cidade, UF, CEP e ID do cliente;

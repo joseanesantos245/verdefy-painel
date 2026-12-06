@@ -19,6 +19,7 @@ O Verdefy recusa qualquer identificador que não seja um hash SHA-256 hexadecima
 - Botões **Aceitar** e **Recusar** com o mesmo destaque, link para a política e reabertura por `Verdefy.openConsent()` (ex.: link "Preferências de cookies" no rodapé).
 - **Recusou:** o rastreador não envia `fbp`/`fbc`/click IDs, o Pixel do navegador recebe `fbq('consent','revoke')` e o servidor **não envia nenhum evento à Meta** para esse visitante (motivo `no_consent` na fila). A venda continua contando no painel, pela UTM, sem dado pessoal.
 - **Modos:** padrão `opt-out` (mede até o visitante recusar) ou `data-mode="opt-in"` (Pixel bloqueado até o aceite, interpretação mais estrita da ANPD). A escolha do modo é do proprietário com orientação jurídica.
+- **Sem aviso automático:** `data-banner="off"` (chave "Mostrar aviso de cookies" em Integrações → Comece aqui → Scripts na página). Ninguém vê o banner; sem escolha registrada tudo é medido como no opt-out, e o opt-in é ignorado (não haveria como aceitar). O botão "Preferências de cookies" da página /privacidade (`Verdefy.openConsent()`) continua funcionando e uma recusa feita ali vale. Risco LGPD maior: decisão do proprietário.
 
 ## O que a loja precisa fazer (repositório da loja)
 

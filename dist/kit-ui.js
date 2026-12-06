@@ -55,13 +55,15 @@ const salesPrompt=px=>`Quero ligar minha loja ${px?.origin||''} ao Verdefy (pain
 7. Toda cobrança real (produto principal, order bump, upsell) vai como venda, com o ID fixo de cada produto. Não envie pedidos de teste.
 8. Crie um teste com fetch simulado e me mostre em quais arquivos e linhas ficou cada chamada.
 9. Se a página tiver o Pixel da Meta (fbq), mantenha, mas remova o evento Purchase (compra) da página de obrigado: a compra vai pelo servidor do Verdefy. Não mexa em mais nenhum rastreamento.`;
-const scriptTag=id=>'<script defer src="'+RECEIVER+'/verdefy.js?pixel='+id+'" data-policy="/privacidade"></script>';
+// Aviso de cookies: ligado por padrão; o proprietário pode desligar (data-banner="off") no passo Script.
+const bannerOn=()=>state.cookieBanner!==false;
+const scriptTag=id=>'<script defer src="'+RECEIVER+'/verdefy.js?pixel='+id+'" data-policy="/privacidade"'+(bannerOn()?'':' data-banner="off"')+'></script>';
 const scriptPrompt=(px,simple)=>`Quero instalar o rastreamento do Verdefy no meu site ${px.origin}. Faça exatamente assim:
 
 1. Cole esta linha, sem alterar nada, dentro do <head> de TODAS as páginas do site (venda, checkout e obrigado), o mais no alto possível:
    ${scriptTag(px.id)}
 2. Se o site usa construtor (Elementor, WordPress, Webflow, Lovable, tema pronto), use o campo de código do <head> que vale para o site inteiro. A linha deve aparecer uma única vez em cada página.
-3. Não remova o atributo data-policy="/privacidade": é o link do aviso de cookies (LGPD).
+${bannerOn()?'3. Não remova o atributo data-policy="/privacidade": é o link do aviso de cookies (LGPD).':'3. Não remova os atributos data-policy e data-banner="off": o aviso de cookies fica desligado por escolha do dono do site. Não adicione outro banner de cookies.'}
 ${simple?`4. Pixel da Meta: se a página ainda não tem o código base do Pixel da Meta (fbq), me peça o código (Gerenciador de Eventos → Pixel → Configurar → Instalar o código manualmente) e cole logo abaixo da linha do Verdefy. Use um só código de Pixel por página.`:`4. Se a página já tem o Pixel da Meta (fbq), mantenha, mas remova o evento Purchase (compra) da página de obrigado: a compra vai pelo servidor do Verdefy. Se não tem, não instale: o Verdefy envia visitas e início de checkout pelo servidor.`}
 5. Não remova nem altere nenhum outro script.
 5b. Início de checkout: se o checkout NÃO fica num endereço com /checkout, /pagamento ou /finalizar (ex.: abre na mesma página), adicione Verdefy.track('InitiateCheckout') no momento em que o checkout abre (uma vez). Se fica num desses endereços, não faça nada.
@@ -95,7 +97,7 @@ function policyHtml(f){
  const today=new Date().toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
  const id=[f.company&&esc(f.company),f.cnpj&&'CNPJ '+esc(f.cnpj)].filter(Boolean).join(', ');
  return `<!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Política de Privacidade e Cookies — ${esc(f.store)}</title>${f.pixel?'<script defer src="'+RECEIVER+'/verdefy.js?pixel='+esc(f.pixel)+'" data-policy="/privacidade"></script>':''}
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Política de Privacidade e Cookies — ${esc(f.store)}</title>${f.pixel?'<script defer src="'+RECEIVER+'/verdefy.js?pixel='+esc(f.pixel)+'" data-policy="/privacidade"'+(bannerOn()?'':' data-banner="off"')+'></script>':''}
 <style>body{margin:0;background:#f7faf8;color:#1d2b24;font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}main{max-width:760px;margin:0 auto;padding:28px 18px 60px}h1{font-size:26px;line-height:1.25}h2{font-size:18px;margin-top:28px}table{width:100%;border-collapse:collapse;font-size:14px;background:#fff}th,td{border:1px solid #dfe8e2;padding:8px 10px;text-align:left;vertical-align:top}th{background:#eef5f1}button{min-height:42px;padding:0 18px;border-radius:10px;border:0;background:#087f53;color:#fff;font-weight:600;cursor:pointer}</style></head>
 <body><main>
 <h1>Política de Privacidade e Cookies — ${esc(f.store)}</h1>
@@ -230,9 +232,11 @@ const RENDER={
   if(!pixel()){b.append(tip('Escolha ou crie o rastreador primeiro.'));return;}
   const simple=state.mode==='simple';
   b.append(p((simple?'<strong>1) Script do Verdefy.</strong> ':'')+'Copie a linha abaixo e cole dentro do <code>&lt;head&gt;</code> de <strong>todas as páginas</strong>: venda, checkout e obrigado.'+(simple?'':' Se a página já tem o Pixel da Meta, pode manter, mas tire o evento Purchase (compra) da página de obrigado: a compra vai pelo servidor, com mais dados. Sem o Pixel da Meta na página, o Verdefy envia visitas e checkouts pelo servidor sozinho.')));
+  const cookie=el('label','kit-check');cookie.innerHTML='<input type="checkbox"'+(bannerOn()?' checked':'')+'> Mostrar aviso de cookies (Aceitar/Recusar) no site';cookie.querySelector('input').onchange=e=>{state.cookieBanner=e.target.checked;save();render();};b.append(cookie);
+  b.append(tip(bannerOn()?'O aviso aparece uma vez para cada visitante. Quem recusar continua contando nas vendas pela UTM, mas não é enviado à Meta.':'<strong>Aviso de cookies desligado.</strong> O rastreamento funciona igual para todos. A LGPD pede que o visitante possa recusar cookies de marketing: mantenha a página /privacidade com o botão “Preferências de cookies”. Se mudar de ideia, marque a caixa e cole o script de novo.'));
   b.append(codeBlock('Script da loja',scriptTag(pixel().id)));
   b.append(aiBlock('Prefere que a IA instale? Clique no botão, abra a IA que cuida do seu site e cole. O pedido já vai com o seu script, onde colar e como conferir.',scriptPrompt(pixel(),simple)));
-  b.append(el('h4',null,'O que essa linha faz'),el('ul',null,'<li>Guarda de qual anúncio a pessoa veio (por 30 dias).</li><li>Conta visitas e início de checkout para o funil “Real”. O início de checkout é contado sozinho em endereços com <code>/checkout</code>, <code>/pagamento</code> ou <code>/finalizar</code>; no modo avançado, também quando o checkout chama <code>Verdefy.checkoutData()</code>. Checkout em outro endereço ou aberto na mesma página: chame <code>Verdefy.track("InitiateCheckout")</code> quando ele abrir.</li><li>Mostra o banner de cookies (Aceitar/Recusar) exigido pela LGPD.</li>'));
+  b.append(el('h4',null,'O que essa linha faz'),el('ul',null,'<li>Guarda de qual anúncio a pessoa veio (por 30 dias).</li><li>Conta visitas e início de checkout para o funil “Real”. O início de checkout é contado sozinho em endereços com <code>/checkout</code>, <code>/pagamento</code> ou <code>/finalizar</code>; no modo avançado, também quando o checkout chama <code>Verdefy.checkoutData()</code>. Checkout em outro endereço ou aberto na mesma página: chame <code>Verdefy.track("InitiateCheckout")</code> quando ele abrir.</li>'+(bannerOn()?'<li>Mostra o banner de cookies (Aceitar/Recusar) exigido pela LGPD.</li>':'<li>Não mostra o banner de cookies (você desligou acima).</li>')+''));
   if(simple){
    const meta=el('div','kit-sub');
    meta.append(el('h4',null,'2) Pixel da Meta'),p('Cole também o código do seu Pixel no <code>&lt;head&gt;</code>, logo abaixo do script do Verdefy. Onde pegar: <strong>Gerenciador de Eventos</strong> da Meta → seu Pixel → <em>Configurar</em> → <em>Instalar o código manualmente</em> → copiar o código base. Se a página já tem o Pixel, não precisa colar de novo.'));
