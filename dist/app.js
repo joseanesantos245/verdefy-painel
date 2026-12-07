@@ -3,7 +3,7 @@ import {readNavigation,saveNavigation} from './modules/navigation-state.js';
 import {alignHourlySales} from './modules/hourly-profit.js';
 import './dashboard-layout.js?v=harmony9';
 import {renderDashboard,renderDashboardState,needsHourlyData} from './dashboard-editor.js?v=harmony20';
-import './explorer-ui.js?v=harmony9';
+import './explorer-ui.js?v=harmony10';
 import {renderIntegrationAccounts} from './integration-ui.js?v=central6';
 import {renderFunnel} from './funnel.js?v=forest-tangerine1';
 import {MultiSelect} from './multiselect.js?v=search-1';
@@ -30,7 +30,8 @@ import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.
   async function updateProducts(){if(productsLoading||Date.now()-productsUpdatedAt<=300000)return;productsLoading=true;try{const fresh=await api('/products');catalog.products=fresh.products;catalog.productWarning='';productPicker.setOptions(catalog.products.map(p=>({id:p.id,name:p.name+(p.projects.length?'':' · loja não conectada')})));fillCampaigns();productsUpdatedAt=Date.now();}catch{catalog.productWarning='Não foi possível atualizar o catálogo; a última consulta disponível foi preservada.';}finally{productsLoading=false;}}
   async function loadHourly(seq,q){if(!data||data.phase!=='summary'||!needsHourlyData())return;if(!data.meta.available||data.meta.conversionAvailable===false){data.hourly={available:false,message:data.meta.conversionMessage||data.meta.message||'Gasto Meta indisponível.'};renderDashboard(data);return;}const query=new URLSearchParams(q);query.set('phase','hourly');try{const next=await api('/dashboard?'+query,undefined,refreshController?.signal);if(seq!==version)return;let hourly=next.hourly;if(hourly?.available&&!hourly.providerRows&&data.stats.spend>0)hourly={available:false,message:'A Meta ainda não retornou o detalhamento horário deste gasto. Atualize em alguns minutos.'};data.hourly=alignHourlySales(hourly,data.orders,data.period);renderDashboard(data);}catch(e){if(seq!==version||e.name==='AbortError')return;data.hourly={available:false,message:e.message};renderDashboard(data);}}
   async function refresh(options={}){
-    if(view==='explorer'&&!options.summary){document.dispatchEvent(new CustomEvent('verdefy:explorer-refresh'));return;}
+    // Atualização automática (a cada 5 min) roda em segundo plano: a tabela de campanhas continua na tela.
+    if(view==='explorer'&&!options.summary){document.dispatchEvent(new CustomEvent('verdefy:explorer-refresh',{detail:{background:options.background===true}}));return;}
     const seq=++version;refreshController?.abort();refreshController=new AbortController();const signal=refreshController.signal,q=query(),scopeKey=dashboardScope(q);if(options.fresh)q.set('fresh','true');
     const previous=data&&renderedKey===scopeKey&&data.phase==='summary'?data:null;
     const keepCurrent=Boolean(previous);if(!keepCurrent){data=null;renderDashboardState();}
@@ -115,5 +116,5 @@ import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.
   $('funnel-scope-menu').addEventListener('click',e=>e.stopPropagation());
   document.addEventListener('click',()=>{if(!$('funnel-scope-menu').hidden)closeFunnelScope();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('funnel-scope-menu').hidden){closeFunnelScope();$('funnel-scope').focus();}});
-  setInterval(()=>{if(!document.hidden&&!loading&&!$('detail').open)refresh();},300000);applyPrivacy();showView(readNavigation().view);start();
+  setInterval(()=>{if(!document.hidden&&!loading&&!$('detail').open)refresh({background:true});},300000);applyPrivacy();showView(readNavigation().view);start();
 })();
