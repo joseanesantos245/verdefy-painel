@@ -160,18 +160,28 @@ test('página e service worker anunciam o teste marcado antes de qualquer envio'
     CUSTOMER_INSTALLATIONS: { [owner]: handle },
     ['INSTALLATION_' + handle]: { fetch: async () => Response.json({ publicKey: 'isolated' }) },
   };
-  let html = '';
-  const response = await notificationsPage(env, { id: owner }, (title, content) => { html = content; return new Response(content); });
+  let html = '', stylesheet = '';
+  const response = await notificationsPage(env, { id: owner },
+    (title, content, status, styles) => { html = content; stylesheet = styles; return new Response(content); });
   assert.equal(response.status, 200);
+  assert.equal(stylesheet, '/assets/customer-notifications.css', 'o CSS vai no head, porque o CSP é style-src self');
   assert.match(html, /data-push-test/);
   assert.match(html, /\[TESTE\]/);
   assert.match(html, /Nenhuma venda é registrada/);
   assert.match(html, /data-test-amount/);
+  assert.match(html, /class="vf-push"/);
+  assert.match(html, /label class="vf-check"><input type="checkbox" data-test-device>/);
+  assert.doesNotMatch(html, /<style>|style=/, 'CSP da página é style-src self: nenhum estilo inline');
   const asset = path => notificationAsset(path, new Request('https://customer.example.invalid' + path), env, {});
+  const css = await (await asset('/assets/customer-notifications.css')).text();
+  assert.match(css, /\.vf-push label\.vf-check input\{[^}]*width:18px/);
   const worker = await (await asset('/conta/notificacoes/' + handle + '/sw.js')).text();
   for (const title of ['Pix Gerado - Verdefy', 'Venda Aprovada - Verdefy', '[TESTE] Pix gerado', '[TESTE] Venda aprovada'])
     assert.ok(worker.includes("'" + title + "'"), 'service worker reconhece ' + title);
   const client = await (await asset('/assets/customer-notifications.js')).text();
   assert.match(client, /action: 'test'/);
   assert.match(client, /action: 'test-device'/);
+  assert.match(client, /Notification\.permission === 'denied'/);
+  assert.match(client, /cadeado ao lado do endereço/, 'permissão bloqueada explica onde liberar');
+  assert.match(client, /syncStatus\(\)/, 'estado do dispositivo é conferido ao abrir a página');
 });

@@ -150,8 +150,23 @@ test('integration pages permit their local styles and fonts without the dashboar
   assert.doesNotMatch(policy,/unsafe-inline|unsafe-eval/);
   const html=await response.text();assert.match(html,/theme-preference\.js/);assert.doesNotMatch(html,/theme-init\.js/);
   assert.match(html,/<a href="\/conta\/notificacoes"><span class="nav-icon">♧<\/span><span class="nav-text">Notificações<\/span><\/a>/);
+  assert.doesNotMatch(html,/customer-notifications\.css/,'sem instalação a página não carrega o CSS do push');
  }
 });
+
+test('página de notificações carrega o CSS próprio no head e sem estilo inline', async () => {
+  const owner = '163366f7-31e2-48df-9501-c358c8a6f8be', handle = 'b'.repeat(32);
+  const configured = { ...env, CUSTOMER_INSTALLATIONS: { [owner]: handle },
+    ['INSTALLATION_' + handle]: { fetch: async r => json(new URL(r.url).pathname === '/push' ? { publicKey: 'push-key' } : {}) } };
+  const response = await customerAuth(request('/conta/notificacoes', null, '__Host-verdefy-customer=' + token), configured,
+    async () => json({ id: owner, email_confirmed_at: '2026-11-19', user_metadata: { verdefy_profile: { name: 'Cliente' } } }));
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /<link rel="stylesheet" href="\/assets\/customer-notifications.css">/);
+  assert.match(html, /class="vf-push"/);
+  assert.doesNotMatch(html, /<style>|style="/, 'CSP é style-src self: nenhum estilo inline');
+});
+
 
 test('Facebook connect opens OAuth directly using only the verified customer installation',async()=>{
  const id=crypto.randomUUID(),handle='a'.repeat(32);let started=0;

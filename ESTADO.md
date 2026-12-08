@@ -686,6 +686,17 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Publicado: `verdefy-auth` versão `3f729c33-d8f9-4884-b732-32af7aa18b9a` (1 asset novo: `/customer-panel.js`; 84 já existentes). Conferência sem sessão: `/login` 200, `/conta` e `/conta/notificacoes` 303 para `/login`, como antes.
 - Continua valendo o bloqueio de cadastro/login do Supabase pausado: o link novo só aparece depois do login.
 
+## 2026-12-07 — Notificações não chegam: permissão bloqueada no navegador
+
+- Sintoma do proprietário: o item do menu apareceu, mas a notificação de teste nunca chega; print de `/conta/notificacoes` com o bloco de teste e o checkbox renderizado como caixa larga.
+- Diagnóstico sem sessão: D1 real da instalação `verdefy-customer-163366f731e248df9501c358c8a6f8be` (`caed97bd-fafd-4fa8-8f9b-18870f950733`) com `push_devices`, `push_outbox` e `push_test_log` vazios; `/assets/customer-notifications.js` publicado idêntico ao repositório (6554 bytes); Worker individual na versão ativa `a6f631d9-823e-446f-a151-00464d1c89c27` com as ações `test` e `test-device`; `wrangler tail` dos dois Workers sem nenhum `POST /push` durante a reprodução. O clique parava antes do `subscribe`.
+- Causa: permissão de notificações bloqueada no navegador. Com a permissão já negada, `Notification.requestPermission()` responde `denied` sem abrir a janela, o `subscribe` não acontece, nada é gravado e o aviso nunca é enviado. A página só mostrava "Permissão de notificações não concedida." e não dizia onde liberar.
+- Correção no portal (`customer-source/services/customer-auth/notifications.js`): mensagem fixa `blocked` com o caminho de correção (cadeado no endereço, permitir, recarregar); checagem de `Notification.permission === 'denied'` antes do pedido; `syncStatus()` na abertura consulta a ação `test-device` do aparelho salvo e só escreve "Notificações ativas neste dispositivo." quando o servidor confirma o registro.
+- Correção visual: a página herdava `app.css`/`modern.css` (`input` com `padding:10px 12px`), então o `input[type=checkbox]` virava caixa larga. O CSS agora é o asset `/assets/customer-notifications.css` (`notificationAsset`), com escopo `vf-push`, servido com `text/css`. Estilo inline não serve: o CSP do painel é `style-src 'self'`. `render` em `worker.js` ganhou o parâmetro opcional `styles` e `page` em `dashboard.js` aceita `stylesheet` validado por `/^\/[\w./-]+\.css$/`.
+- Testes: portal 52/52 (`npm run test:portal`), integrações 4/4 (`npm run test:portal:integrations`) e `npm run check:portal` ok. Novas asserções em `tests/push-test-mode.test.js` (CSS com `width:18px`, ausência de estilo inline, `Notification.permission === 'denied'`, `syncStatus`) e em `tests/customer-auth.test.js` (stylesheet no `<head>` de `/conta/notificacoes` e ausência dele nas outras páginas).
+- Pendente do proprietário: liberar notificações para `https://verdefy-auth.loja-oficial.workers.dev` no cadeado do endereço, recarregar, clicar **Ativar neste dispositivo**, marcar **Este aparelho é de teste** e enviar o teste. Sem isso, nenhum aparelho entra em `push_devices` e nenhuma notificação real ou de teste é entregue.
+- Observação: o `<script>` do WhatsApp e a confirmação manual de pagamento não foram tocados; nada de venda, CAPI ou cobrança foi criado neste diagnóstico.
+
 
 
 

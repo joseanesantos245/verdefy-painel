@@ -12,6 +12,8 @@ if (section) {
   const handle = section.dataset.notifications;
   const deviceKey = 'verdefy:push:' + handle;
   const scope = '/conta/notificacoes/' + handle + '/';
+  // O navegador só mostra o pedido de permissão uma vez: com a permissão bloqueada, o pedido volta negado na hora.
+  const blocked = 'As notificações estão bloqueadas neste navegador. Abra o cadeado ao lado do endereço, permita as notificações e recarregue a página.';
   async function api(data) {
     const response = await fetch('${apiPath}', {
       method: data ? 'POST' : 'GET',
@@ -22,13 +24,31 @@ if (section) {
     if (!response.ok) throw Error(body.message || 'Entre novamente no painel.');
     return body;
   }
+  // O estado vem do servidor: limpar os dados do site no navegador não remove o aparelho registrado.
+  async function activeDevice() {
+    const device = localStorage.getItem(deviceKey);
+    if (!device) return null;
+    try {
+      const state = await api({ action: 'test-device', id: device });
+      return state.ok ? device : null;
+    } catch { return null; }
+  }
+  async function syncStatus() {
+    if (Notification.permission === 'denied') { status.textContent = blocked; return; }
+    if (await activeDevice()) { status.textContent = 'Notificações ativas neste dispositivo.'; return; }
+    status.textContent = Notification.permission === 'granted'
+      ? 'A permissão está liberada, mas este dispositivo ainda não está ativo. Use Ativar neste dispositivo.'
+      : 'Ative as notificações neste dispositivo para receber os avisos.';
+  }
   if ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window) {
     start.hidden = false;
     stop.hidden = false;
+    syncStatus();
     start.onclick = async () => {
       start.disabled = true;
       try {
-        if (await Notification.requestPermission() !== 'granted') throw Error('Permissão de notificações não concedida.');
+        const granted = await Notification.requestPermission();
+        if (granted !== 'granted') throw Error(granted === 'denied' ? blocked : 'Permissão de notificações não concedida.');
         const { publicKey } = await api();
         if (!publicKey) throw Error('Notificações em configuração.');
         const registration = await navigator.serviceWorker.register(scope + 'sw.js', { scope, updateViaCache: 'none' });
@@ -154,11 +174,27 @@ self.addEventListener('notificationclick', event => {
 });
 `;
 const icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#1b342b"/><path d="M47 56h24l25 59 25-59h24l-38 81H85z" fill="#8ceac5"/></svg>';
+// A página é servida dentro do painel (app.css/modern.css) e o CSP é style-src 'self': o CSS precisa ser
+// um asset próprio, senão o checkbox herda padding/width do painel e vira uma caixa larga.
+const pushStyles = `
+.vf-push p{margin:0 0 10px;line-height:1.5}
+.vf-push [role="status"]{min-height:1.4em}
+.vf-push h2{font-size:17px;margin:22px 0 8px}
+.vf-push .vf-actions,.vf-push .vf-test{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.vf-push .vf-actions button,.vf-push .vf-test button{width:auto;min-width:0}
+.vf-push label.vf-check{display:flex;align-items:center;gap:10px;margin:14px 0;font-weight:600}
+.vf-push label.vf-check input{width:18px;height:18px;min-height:0;padding:0;margin:0;flex:none;accent-color:#81e6bc}
+.vf-push label.vf-field{display:block;margin:14px 0}
+.vf-push label.vf-field input{display:block;width:100%;max-width:220px;margin-top:6px}
+`;
+
 
 export function notificationAsset(path, request, env, headers) {
   if (request.method !== 'GET' || new URL(request.url).origin !== env.CUSTOMER_ORIGIN) return null;
   const script = body => new Response(body, { headers: { ...headers, 'Content-Type': 'application/javascript; charset=utf-8' } });
   if (path === '/assets/customer-notifications.js') return script(registrationScript);
+  if (path === '/assets/customer-notifications.css')
+    return new Response(pushStyles, { headers: { ...headers, 'Content-Type': 'text/css; charset=utf-8' } });
   if (/^\/conta\/notificacoes\/[a-f0-9]{32}\/sw\.js$/.test(path)) return script(serviceWorker);
   if (path === '/assets/customer-icon.svg') return new Response(icon, { headers: { ...headers, 'Content-Type': 'image/svg+xml' } });
   if (path === '/manifest.webmanifest') return new Response(JSON.stringify({
@@ -174,18 +210,19 @@ export async function notificationsPage(env, user, page) {
   const config = await installationRequest(env, user, '/push');
   if (!config?.ok || !handleFormat.test(handle || '') || !(await config.json()).publicKey)
     return page('Notificações', '<p>As notificações deste painel ainda precisam ser configuradas.</p>');
-  return page('Notificações', '<section data-notifications="' + handle + '">' +
+  return page('Notificações', '<section class="vf-push" data-notifications="' + handle + '">' +
     '<p>Receba avisos separados para Pix gerado e venda aprovada.</p><p role="status"></p>' +
-    '<button type="button" data-enable hidden>Ativar neste dispositivo</button>' +
-    '<button type="button" data-disable hidden>Desativar neste dispositivo</button>' +
+    '<div class="vf-actions"><button type="button" data-enable hidden>Ativar neste dispositivo</button>' +
+    '<button type="button" data-disable hidden>Desativar neste dispositivo</button></div>' +
     '<section data-push-test hidden><h2>Teste de notificação</h2>' +
     '<p>Envia uma notificação marcada como <strong>[TESTE]</strong> apenas para os aparelhos marcados como teste. Nenhuma venda é registrada e os números do painel não mudam.</p>' +
-    '<label><input type="checkbox" data-test-device> Este aparelho é de teste</label>' +
-    '<label>Valor do teste (R$)<input type="text" inputmode="decimal" value="0,01" maxlength="12" data-test-amount></label>' +
-    '<button type="button" data-test-pix>Enviar Pix gerado de teste</button>' +
-    '<button type="button" data-test-paid>Enviar venda aprovada de teste</button>' +
+    '<label class="vf-check"><input type="checkbox" data-test-device> Este aparelho é de teste</label>' +
+    '<label class="vf-field">Valor do teste (R$)<input type="text" inputmode="decimal" value="0,01" maxlength="12" data-test-amount></label>' +
+    '<div class="vf-test"><button type="button" data-test-pix>Enviar Pix gerado de teste</button>' +
+    '<button type="button" data-test-paid>Enviar venda aprovada de teste</button></div>' +
     '<p role="status" data-test-status></p></section>' +
-    '</section><script src="/assets/customer-notifications.js" defer></script>');
+    '</section><script src="/assets/customer-notifications.js" defer></script>',
+    200, '/assets/customer-notifications.css');
 }
 
 export async function notificationsApi(request, env, user) {

@@ -28,9 +28,9 @@ const forms = {
   '/recuperar-senha': [email, 'Enviar código', '<a href="/redefinir-senha">Já tenho um código</a><a href="/login">Voltar para o login</a>'],
   '/redefinir-senha': [email + code + password(true), 'Salvar nova senha', '<a href="/recuperar-senha">Pedir outro código</a>'],
 };
-function render(title, content, status = 200, dashboard = false) {
+function render(title, content, status = 200, dashboard = false, styles = '') {
   if(dashboard)return new Response('<!doctype html><html lang="pt-BR" data-theme="black"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' | Verdefy</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">'+
-    '<link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/dashboard-theme.css"><link rel="stylesheet" href="/modern.css"><link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="/customer-setup.css"><script src="/theme-preference.js"></script><script src="/assets/customer.js" defer></script></head><body class="sidebar-fixed">'+content+'</body></html>',
+    '<link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/dashboard-theme.css"><link rel="stylesheet" href="/modern.css"><link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="/customer-setup.css">'+styles+'<script src="/theme-preference.js"></script><script src="/assets/customer.js" defer></script></head><body class="sidebar-fixed">'+content+'</body></html>',
     {status,headers:{...headers,'Content-Type':'text/html; charset=utf-8',
       'Content-Security-Policy':"default-src 'none'; script-src 'self'; worker-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self'; font-src 'self'; style-src 'self'; form-action 'self' https://www.facebook.com; frame-ancestors 'none'; base-uri 'none'"}});
 
