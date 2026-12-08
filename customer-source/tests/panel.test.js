@@ -50,6 +50,13 @@ test('official document and empty installation APIs use the authenticated custom
  assert.equal(data.stats.spend,null);
  assert.deepEqual(data.orders,[]);
 });
+test('o menu do portal abre a página de notificações servida pelo Worker',async()=>{
+ const script=await readFile(new URL('../dist/customer-panel.js',import.meta.url),'utf8');
+ assert.match(script,/data-notifications-link/);
+ assert.match(script,/'\/conta\/notificacoes'/);
+ const dashboard=await readFile(new URL('../services/customer-auth/dashboard.js',import.meta.url),'utf8');
+ assert.match(dashboard,/<a href="\/conta\/notificacoes"><span class="nav-icon">♧<\/span><span class="nav-text">Notificações<\/span><\/a>/);
+});
 test('faturamento accumulates across sales and persists even when Meta is disconnected or in error',async()=>{
  const env={CENTRAL_DB:database(),CUSTOMER_STORES:[{id:'store-1',source:'store-1',name:'Loja 1',origin:'https://example.com'}],
   CUSTOMER_META_CONNECTED:false,CUSTOMER_OWNER:crypto.randomUUID(),ADMIN_EMAIL:'owner@example.invalid',

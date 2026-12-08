@@ -41,7 +41,8 @@ export async function customerDashboard(env, user, profile, url, form, render, t
     ['campaigns','Meta Ads','⚑'],['settings','Integrações','⚙'],['utms','UTMs','↗'],['fees','Taxas','%']
   ];
   const nav='<nav aria-label="Menu principal">'+originalNavigation.map(([view,label,icon])=>
-    '<a href="/conta?view='+view+'"><span class="nav-icon">'+icon+'</span><span class="nav-text">'+label+'</span></a>').join('')+'</nav>';
+    '<a href="/conta?view='+view+'"><span class="nav-icon">'+icon+'</span><span class="nav-text">'+label+'</span></a>').join('')+
+    '<a href="/conta/notificacoes"><span class="nav-icon">♧</span><span class="nav-text">Notificações</span></a></nav>';
   const initials=(name||'Meu painel').split(/\s+/).slice(0,2).map(value=>value[0]).join('').toUpperCase();
   const page=(title,content,status=200)=>render(title,
     '<header><div class="dashboard-heading">'+escape(title)+'</div><div class="account-box">'+

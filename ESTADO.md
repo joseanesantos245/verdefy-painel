@@ -678,5 +678,14 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Prevenção: plano pago não pausa; no Free, atividade diária no projeto evita a pausa. Procedimento de diagnóstico e correção em `customer-source/docs/28-PLATAFORMA-INDEPENDENTE.md`, seção "Autenticação fora do ar".
 - Enquanto não houver restauração, a área autenticada e o push ficam parados; `/r/<slug>` continua servindo a página pública da instalação. Nenhum segredo, binding, banco ou código foi alterado nesta verificação.
 
+## 2026-12-07 — Entrada de Notificações no menu do portal
+- Sintoma relatado pelo proprietário ("não está aparecendo nada", print de `/conta`): o menu do painel mostra Resumo, Campanhas, Pedidos, Relatórios, Despesas, Meta Ads, Integrações, UTMs e Taxas, sem nenhum item de notificações.
+- Causa: `/conta` é servida por `panelDocument` (`services/customer-auth/panel.js`), que devolve a SPA de `customer-source/dist/index.html`. O menu dessa SPA é estático e não tem Notificações; a página existe em `/conta/notificacoes`, servida por `customerDashboard`/`notificationsPage`, alcançável só por URL direta. O array `navigation` de `dashboard.js` com o item era código morto.
+- Correção no portal: `dist/customer-panel.js` (carregado só no portal por `panelDocument`) cria o botão "Notificações" no `aside nav`, com as classes `nav-icon`/`nav-text` usadas por `dashboard-layout.js`, e navega para `/conta/notificacoes` (`location.assign`, listener em fase de captura para o `app.js` não tratar como view). `panel.js` subiu `customer-panel.js?v=4` para `v=5`. O menu das páginas servidas pelo Worker também ganhou o link real em `dashboard.js` (`originalNavigation` navega com `?view=`, então o link entrou como âncora separada).
+- Testes: `npm test` do portal 51/51 e `npm run check` ok. Novas asserções em `tests/panel.test.js` e `tests/customer-auth.test.js` conferem o link no HTML renderizado e no asset.
+- Publicado: `verdefy-auth` versão `3f729c33-d8f9-4884-b732-32af7aa18b9a` (1 asset novo: `/customer-panel.js`; 84 já existentes). Conferência sem sessão: `/login` 200, `/conta` e `/conta/notificacoes` 303 para `/login`, como antes.
+- Continua valendo o bloqueio de cadastro/login do Supabase pausado: o link novo só aparece depois do login.
+
+
 
 

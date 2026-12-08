@@ -1,5 +1,17 @@
 import './app.js?v=harmony9';
 import './dashboard-layout.js?v=harmony9';
+// A página de notificações é servida pelo Worker (/conta/notificacoes), não é uma tela do app.js:
+// o item do menu abre essa página em vez de trocar de view.
+const menu=document.querySelector('aside nav');
+if(menu&&!menu.querySelector('[data-notifications-link]')){
+ const item=document.createElement('button');
+ item.type='button';item.dataset.notificationsLink='';item.title='Notificações';item.setAttribute('aria-label','Notificações');
+ const icon=document.createElement('span');icon.className='nav-icon';icon.textContent='♧';
+ const text=document.createElement('span');text.className='nav-text';text.textContent='Notificações';
+ item.append(icon,text);
+ item.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();location.assign('/conta/notificacoes');},true);
+ menu.append(item);
+}
 const panel=document.querySelector('[data-integration-panel="ads"]');
 if(panel){
  const article=document.createElement('article');article.className='panel';

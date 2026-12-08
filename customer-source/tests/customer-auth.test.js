@@ -149,6 +149,7 @@ test('integration pages permit their local styles and fonts without the dashboar
   assert.match(policy,/style-src 'self'/);assert.match(policy,/font-src 'self'/);
   assert.doesNotMatch(policy,/unsafe-inline|unsafe-eval/);
   const html=await response.text();assert.match(html,/theme-preference\.js/);assert.doesNotMatch(html,/theme-init\.js/);
+  assert.match(html,/<a href="\/conta\/notificacoes"><span class="nav-icon">♧<\/span><span class="nav-text">Notificações<\/span><\/a>/);
  }
 });
 
