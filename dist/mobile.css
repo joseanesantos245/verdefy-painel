@@ -94,3 +94,17 @@ html[data-theme=light] .multi-hint.is-gastando{background:#ff7a0024;color:#c2570
 }
 .multi-note{margin-left:auto;flex:none;font-size:11px;color:var(--muted,#8fa79d);white-space:nowrap}
 .multi-hint+.multi-note{margin-left:6px}
+/* Produtos agrupados por projeto: linha do projeto + botão de filtro que abre os produtos dele. */
+.multi-group-row{display:flex;align-items:center;gap:6px}
+.multi-group-row>label{flex:1;min-width:0}
+.multi-group-filter{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;min-height:0;padding:0;border-radius:9px;background:transparent!important;border:1px solid var(--edge,#ffffff2b)!important;color:var(--ink,currentColor)!important;box-shadow:none!important;cursor:pointer}
+.multi-group-filter:hover{border-color:#28e2a4!important;color:#28e2a4!important}
+.multi-group-dialog{width:min(92vw,460px);max-height:min(76dvh,600px);padding:0 0 10px;border-radius:18px;border:1px solid var(--edge,#ffffff22);background:var(--surface,#1d2b26);color:var(--ink,#e6f1ec);box-shadow:0 24px 60px #000a;overflow:auto;overscroll-behavior:contain}
+.multi-group-dialog::backdrop{background:#000a}
+.multi-group-dialog .multi-head{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:2;padding:16px 16px 8px;background:inherit}
+.multi-group-dialog .multi-head strong{font-size:17px}
+.multi-group-dialog .multi-done{min-height:36px;padding:6px 14px;border-radius:10px}
+.multi-group-dialog .multi-search{position:sticky;top:60px;z-index:2;margin:0 12px 4px;background:inherit}
+.multi-group-dialog .multi-list{padding:0 12px}
+.multi-group-dialog .multi-list label{display:flex;gap:10px;align-items:center;min-height:44px;padding:8px 6px;font-size:13px;cursor:pointer;overflow-wrap:anywhere}
+.multi-group-dialog .multi-list label input{margin:0;width:17px;height:17px;flex:none;accent-color:#168868}

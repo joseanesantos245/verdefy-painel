@@ -6,7 +6,7 @@ import {renderDashboard,renderDashboardState,needsHourlyData} from './dashboard-
 import './explorer-ui.js?v=harmony10';
 import {renderIntegrationAccounts} from './integration-ui.js?v=central6';
 import {renderFunnel} from './funnel.js?v=forest-tangerine1';
-import {MultiSelect} from './multiselect.js?v=sheet-2';
+import {MultiSelect} from './multiselect.js?v=sheet-3';
 import {orderCampaignOptions} from './modules/campaign-order.js';
 import {applyPrivacy} from './privacy.js';
 import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.js?v=harmony9';
@@ -24,7 +24,7 @@ import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.
   // Gasto por campanha visto no período atual (conta + ID exatos); mantém o de campanhas fora da seleção atual.
   var spendMemory;
   // Produtos vendidos (montados dos pedidos) aparecem sem o aviso de loja; o número de pedidos ajuda a reconhecer cada um.
-  function productOptions(list){return (list||[]).map(p=>p.kind==='sold'?{id:p.id,name:p.name,note:p.orders+(p.orders===1?' pedido':' pedidos')+(p.campaigns?.length?'':' · sem campanha')}:{id:p.id,name:p.name+(p.projects.length?'':' · loja não conectada')});}
+  function productOptions(list){return (list||[]).map(p=>p.kind==='sold'?{id:p.id,name:p.name,group:p.group,orders:p.orders,note:p.orders+(p.orders===1?' pedido':' pedidos')+(p.campaigns?.length?'':' · sem campanha')}:{id:p.id,name:p.name+(p.projects.length?'':' · loja não conectada')});}
   function spendReports(){const period=data?.period?(data.period.since||'')+':'+(data.period.until||''):'';if(!spendMemory||period!==spendMemory.period)spendMemory={period,byKey:new Map()};for(const r of data?.campaignReports||[])if(r?.id&&r?.account_id&&r.stats&&r.stats.spend!=null)spendMemory.byKey.set(r.account_id+':'+r.id,r);return [...spendMemory.byKey.values()];}
   // Telas extras (Relatórios) usam os mesmos filtros do painel.
   window.__verdefyQuery=()=>query();

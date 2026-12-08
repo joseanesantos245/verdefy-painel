@@ -34,3 +34,13 @@ test('filtro por produto vendido restringe pedidos, campanhas, gasto e funil',()
  assert.equal(JSON.stringify(filters).includes('productCampaigns'),false);
  const none=selectData(storeOrders,insights,campaigns,[],{...filters});assert.equal(none.insights.length,3,'sem vínculo calculado, gasto não é restringido');
 });
+import {productGroup} from '../dist/modules/product-links.js';
+test('projeto do produto: prefixo do ID da loja; sem prefixo, a integração do pedido',()=>{
+ const names=new Map([['src_abc','Moldes de Natal']]);
+ assert.equal(productGroup({productId:'moldes-natal:combo'},'src_abc',names).name,'Moldes Natal');
+ assert.equal(productGroup({productId:'gokoco:escova'},'src_x').id,productGroup({title:'Escova sem ID'},'gokoco').id,'mesma chave exata');
+ assert.equal(productGroup({title:'Qualquer'},'src_abc',names).name,'Moldes de Natal');
+ assert.notEqual(productGroup({title:'Escova'},'gokoco').id,productGroup({title:'Escova'},'gokoco-2').id,'nada por nome parecido');
+ const list=soldProducts([{items:[{productId:'moldes-natal:combo',title:'Combo'}],source:'src_abc',at:2},{items:[{title:'Escova Preta'}],source:'gokoco',at:1}],[],names);
+ assert.deepEqual(list.map(p=>p.group.name),['Moldes Natal','Gokoco']);
+});

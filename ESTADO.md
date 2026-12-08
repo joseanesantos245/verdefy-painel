@@ -721,3 +721,8 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - `app.js` v=harmony12 (produtos vendidos usam `project=all`), `multiselect.js` v=sheet-2 (nota à direita), `mobile.css` v=6. Prévia (`preview.js`) monta os produtos dos pedidos fictícios.
 - Testes: `tests/product-links.test.js` (2 novos). Prévia: produto "Loja A" → só a campanha ligada, faturamento R$ 47 e gasto R$ 20 (total R$ 50).
 - Publicado: push de `06515cc`; Workers Builds publicou `verdefy` versão `6cb7e136-5532-4245-839e-8940f7c19e0c` (100%, 17:21 UTC). Sem sessão: /login 200; /api/session, /api/products e /api/catalog 401; / e /modules/product-links.js 303. Tela autenticada não aberta pelo agente.
+
+## 2026-12-08 — Produtos agrupados por projeto
+- Pedido do proprietário: a lista com todas as variações ficou grande. Agora "Produtos das lojas" mostra só os projetos; marcar o projeto marca todos os produtos dele (todos os Pix do projeto) e o botão de filtro ao lado abre um pop-up com os produtos daquele projeto, com pesquisa e "Todos de …". Rótulo: nome do projeto, "Gokoco · 4 de 5" quando parcial.
+- Os pedidos não trazem o nome do site. Regra exata do projeto (`productGroup`): prefixo do `productId` antes de `:`; sem prefixo, a integração (source) do pedido, com o nome da credencial para `src_…`. Nos pedidos reais: Gokoco (escovas, frete, taxa, itens sem ID da integração `gokoco` + IDs `gokoco:`) e Moldes Natal (IDs `moldes-natal:`). Pesquisa na lista principal acha o projeto pelo nome de qualquer produto dele.
+- `multiselect.js` v=sheet-3, `app.js` v=harmony13, `mobile.css` v=7. Testes: 176 + 1 skip (novo teste de projeto), integrações 9/9, check ok. Prévia: desktop e 375x812; projeto "Loja A (exemplo)" → só a campanha ligada, R$ 47 / R$ 20.

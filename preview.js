@@ -2,7 +2,7 @@ import {campaignReport} from './dist/modules/campaigns.js';import {soldProducts,
 import {validateExpense,expensesInPeriod,withExpenses} from './dist/modules/expenses.js';import {hourlyProfit} from './dist/modules/hourly-profit.js';import {breakdownReport} from './dist/modules/breakdown-report.js';
 const previewExpenses=[];
 // Produtos da prévia montados dos pedidos fictícios, como na produção sem lojas cadastradas.
-const previewProducts=()=>soldProducts(orders.map(o=>({items:o.items,attribution:o.attribution,at:o.created_at})),campaigns);
+const previewProducts=()=>soldProducts(orders.map(o=>({items:o.items,attribution:o.attribution,at:o.created_at,source:'src_demo_'+o.project})),campaigns,new Map([['src_demo_001','Loja A (exemplo)'],['src_demo_002','Loja B (exemplo)']]));
 // Local-only preview. Never deployed; no requests to payment, email or Meta providers.
 import fs from 'node:fs';import http from 'node:http';import path from 'node:path';import {projects,summarize,period,selectData} from './dist/modules/model.js';
 const accounts=[{id:'9000000000000001',name:'CA 01 · Empresa de exemplo',currency:'BRL',supported:true,business:{id:'9000000000000008',name:'Empresa de exemplo'}}],campaigns=[{id:'900000000000000009',account_id:accounts[0].id,name:'loja-b_cbo_02nov_pr2_img03',status:'ACTIVE',daily_budget:'1263',objective:'OUTCOME_SALES'},{id:'90000000000000010',account_id:accounts[0].id,name:'Loja A · demonstração',status:'ACTIVE'}],mappings=campaigns.map((c,i)=>({account_id:c.account_id,campaign_id:c.id,project_id:i?'001':'002'}));
