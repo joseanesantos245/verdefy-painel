@@ -67,8 +67,8 @@
 /* Seletores com pesquisa (campanhas e produtos): no computador ficam como lista; o cabeçalho do pop-up só aparece no celular. */
 .multi-head{display:none}
 .multi-hint{margin-left:auto;flex:none;font-style:normal;font-size:10px;font-weight:700;letter-spacing:.2px;padding:2px 7px;border-radius:999px;background:#ffffff14;color:var(--muted,#8fa79d)}
-.multi-hint.is-gastando{background:#19b98426;color:#28e2a4}
-html[data-theme=light] .multi-hint.is-gastando{background:#087f531a;color:#087f53}
+.multi-hint.is-gastando{background:#ff8a1f26;color:#ff9a3c}
+html[data-theme=light] .multi-hint.is-gastando{background:#ff7a0024;color:#c25700}
 @media(max-width:760px){
  /* Pop-up centralizado, igual aos seletores nativos: fundo escuro, pesquisa no topo e "Pronto" para fechar. */
  html body .multi-select.multi-sheet[open]>summary::before{content:"";position:fixed;inset:0;z-index:1200;background:#000a;cursor:default}

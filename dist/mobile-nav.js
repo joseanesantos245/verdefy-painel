@@ -103,6 +103,8 @@ new MutationObserver((_,o)=>{boot();if(built&&document.querySelector('.filters-p
 // já ao abrir a tela. É uma cópia da linha da tabela, com as mesmas larguras e a mesma rolagem lateral.
 const TOTAL_SOURCES=['#explorer-table','#campaign-list .table-wrap'];
 let dock=null,dockSource=null,dockQueued=false,dockSyncing=false;
+// Larguras mudam sem trocar o HTML (fontes, ajuste de colunas, giro da tela): refaz a barra quando a tabela muda de tamanho.
+let watched=null;const resizeWatch=new ResizeObserver(()=>queueDock());
 function dockSourceNow(){
  if(!small.matches)return null;
  for(const sel of TOTAL_SOURCES){const box=document.querySelector(sel);if(!box||box.closest('[hidden]')||!box.offsetParent)continue;const row=box.querySelector('tfoot tr.totals-row');if(row)return {box,row};}
@@ -120,6 +122,9 @@ function buildDock(){
  const nameAt=[...tr.cells].findIndex(td=>td.dataset.columnId==='name');if(nameAt>0&&[...tr.cells].slice(0,nameAt).every(td=>!td.textContent.trim())){const first=tr.cells[0];first.replaceChildren(...tr.cells[nameAt].childNodes);first.colSpan=nameAt+1;first.className='dock-label';for(let i=nameAt;i>0;i--)tr.cells[i].remove();}
  table.append(cols,document.createElement('tbody'));table.tBodies[0].append(tr);dock.replaceChildren(table);
  const tabbar=document.querySelector('.mobile-tabbar');if(tabbar)dock.style.bottom=Math.max(0,innerHeight-tabbar.getBoundingClientRect().top)+'px';
+ // Mesma faixa horizontal da tabela (a caixa da tabela tem margem lateral): as colunas da barra caem embaixo das colunas da tabela.
+ const br=found.box.getBoundingClientRect(),tr0=found.row.closest('table').getBoundingClientRect();dock.style.left=Math.round(br.left+found.box.clientLeft)+'px';dock.style.right='auto';dock.style.width=found.box.clientWidth+'px';table.style.marginLeft=Math.max(0,tr0.left-br.left-found.box.clientLeft+found.box.scrollLeft)+'px';
+ if(watched!==found.row.closest('table')){resizeWatch.disconnect();watched=found.row.closest('table');resizeWatch.observe(watched);resizeWatch.observe(found.box);}
  dock.scrollLeft=dockSource.scrollLeft;placeDock();
 }
 function followSource(){if(dockSyncing||!dock)return;dockSyncing=true;dock.scrollLeft=dockSource.scrollLeft;requestAnimationFrame(()=>dockSyncing=false);placeDock();}
