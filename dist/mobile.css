@@ -64,3 +64,31 @@
  html body main{padding-top:4px!important}
  html body main>.filters-panel,html body main>section:first-child{margin-top:0!important}
 }
+/* Seletores com pesquisa (campanhas e produtos): no computador ficam como lista; o cabeçalho do pop-up só aparece no celular. */
+.multi-head{display:none}
+.multi-hint{margin-left:auto;flex:none;font-style:normal;font-size:10px;font-weight:700;letter-spacing:.2px;padding:2px 7px;border-radius:999px;background:#ffffff14;color:var(--muted,#8fa79d)}
+.multi-hint.is-gastando{background:#19b98426;color:#28e2a4}
+html[data-theme=light] .multi-hint.is-gastando{background:#087f531a;color:#087f53}
+@media(max-width:760px){
+ /* Pop-up centralizado, igual aos seletores nativos: fundo escuro, pesquisa no topo e "Pronto" para fechar. */
+ html body .multi-select.multi-sheet[open]>summary::before{content:"";position:fixed;inset:0;z-index:1200;background:#000a;cursor:default}
+ html body .multi-select.multi-sheet[open] .multi-options{position:fixed!important;z-index:1201;left:50%;top:50%;right:auto;transform:translate(-50%,-50%);width:min(92vw,440px);max-height:min(72dvh,560px);margin:0!important;padding:0 0 8px!important;overflow:auto;overscroll-behavior:contain;border-radius:18px!important;box-shadow:0 24px 60px #000a!important;background:var(--surface,#1d2b26)!important;border:1px solid var(--edge,#ffffff22)!important}
+ html body .multi-select.multi-sheet[open] .multi-head{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:2;padding:16px 16px 8px;background:inherit}
+ html body .multi-select.multi-sheet[open] .multi-head strong{font-size:17px}
+ html body .multi-select.multi-sheet[open] .multi-done{min-height:36px;padding:6px 14px;border-radius:10px}
+ html body .multi-select.multi-sheet[open] .multi-search{position:sticky;top:60px;z-index:2;margin:0 12px 4px;padding:6px 4px 10px;background:inherit}
+ html body .multi-select.multi-sheet[open] .multi-search input{font-size:16px;min-height:42px}
+ html body .multi-select.multi-sheet[open] .multi-list{padding:0 10px}
+ html body .multi-select.multi-sheet[open] .multi-list label{min-height:48px;font-size:14px}
+ html body.multi-sheet-open{overflow:hidden}
+
+ /* Totais da tabela fixos logo acima da barra de abas (mobile-nav.js copia a linha de totais e acompanha a rolagem lateral). */
+ html body .mobile-totals-dock{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:940;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;background:#17302a;border-top:2px solid #28e2a4;box-shadow:0 -6px 18px #0004}
+ html body .mobile-totals-dock::-webkit-scrollbar{display:none}
+ html[data-theme=light] body .mobile-totals-dock{background:#dff2e7;border-top-color:#087f53}
+ html body .mobile-totals-dock table{table-layout:fixed;border-collapse:collapse;margin:0}
+ html body .mobile-totals-dock td{position:static!important;background:transparent!important;border:0!important;padding:10px 12px!important;white-space:nowrap;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+ html body .mobile-totals-dock td small{margin-left:6px;font-weight:500;opacity:.85}
+ html body.mobile-nav-open .mobile-totals-dock,html body.multi-sheet-open .mobile-totals-dock{display:none}
+ html body.has-totals-dock{padding-bottom:calc(118px + env(safe-area-inset-bottom))!important}
+}

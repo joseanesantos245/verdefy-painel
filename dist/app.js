@@ -6,7 +6,8 @@ import {renderDashboard,renderDashboardState,needsHourlyData} from './dashboard-
 import './explorer-ui.js?v=harmony10';
 import {renderIntegrationAccounts} from './integration-ui.js?v=central6';
 import {renderFunnel} from './funnel.js?v=forest-tangerine1';
-import {MultiSelect} from './multiselect.js?v=search-1';
+import {MultiSelect} from './multiselect.js?v=sheet-1';
+import {orderCampaignOptions} from './modules/campaign-order.js';
 import {applyPrivacy} from './privacy.js';
 import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.js?v=harmony9';
 (()=>{
@@ -19,7 +20,10 @@ import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.
   const campaignPicker=new MultiSelect('campaign','Todas as campanhas',()=>refresh()),productPicker=new MultiSelect('project','Todos os produtos',()=>{fillCampaigns();refresh();});
   function accountList(){return catalog.accounts.filter(a=>a.enabled!==false&&($('business').value==='all'||(a.business?.id||'none')===$('business').value));}
   function fillAccounts(){const old=$('account').value;const rows=accountList();$('account').innerHTML='<option value="all">Todas as contas autorizadas</option>'+rows.map(a=>'<option value="'+a.id+'">'+esc(a.name)+' · '+a.currency+''+'</option>').join('');if(rows.some(a=>a.id===old))$('account').value=old;fillCampaigns();}
-  function fillCampaigns(){const ids=new Set(accountList().filter(a=>$('account').value==='all'||a.id===$('account').value).map(a=>a.id)),products=productPicker.value(),rows=catalog.campaigns.filter(c=>ids.has(c.account_id)&&(products==='all'||catalog.mappings.some(m=>m.account_id===c.account_id&&m.campaign_id===c.id&&catalog.products.some(p=>products.split(',').includes(p.id)&&p.projects.includes(m.project_id)))));campaignPicker.setOptions(rows.map(c=>({id:c.id,name:c.name})));}
+  function fillCampaigns(){const ids=new Set(accountList().filter(a=>$('account').value==='all'||a.id===$('account').value).map(a=>a.id)),products=productPicker.value(),rows=catalog.campaigns.filter(c=>ids.has(c.account_id)&&(products==='all'||catalog.mappings.some(m=>m.account_id===c.account_id&&m.campaign_id===c.id&&catalog.products.some(p=>products.split(',').includes(p.id)&&p.projects.includes(m.project_id)))));campaignPicker.setOptions(orderCampaignOptions(rows,spendReports()).map(c=>({id:c.id,name:c.name,hint:c.spending?'gastando':c.active?'ativa':''})));}
+  // Gasto por campanha visto no período atual (conta + ID exatos); mantém o de campanhas fora da seleção atual.
+  var spendMemory;
+  function spendReports(){const period=data?.period?(data.period.since||'')+':'+(data.period.until||''):'';if(!spendMemory||period!==spendMemory.period)spendMemory={period,byKey:new Map()};for(const r of data?.campaignReports||[])if(r?.id&&r?.account_id&&r.stats&&r.stats.spend!=null)spendMemory.byKey.set(r.account_id+':'+r.id,r);return [...spendMemory.byKey.values()];}
   // Telas extras (Relatórios) usam os mesmos filtros do painel.
   window.__verdefyQuery=()=>query();
   function query(){const q=new URLSearchParams({preset,business:$('business').value,account:$('account').value,campaign:campaignPicker.value(),project:productPicker.value()==='all'?'all':[...new Set(catalog.products.filter(p=>productPicker.value().split(',').includes(p.id)).flatMap(p=>p.projects))].join(','),products:productPicker.value()});if(preset==='custom'){q.set('since',$('since').value);q.set('until',$('until').value);}return q;}
