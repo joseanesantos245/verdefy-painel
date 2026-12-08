@@ -727,3 +727,11 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Os pedidos não trazem o nome do site. Regra exata do projeto (`productGroup`): prefixo do `productId` antes de `:`; sem prefixo, a integração (source) do pedido, com o nome da credencial para `src_…`. Nos pedidos reais: Gokoco (escovas, frete, taxa, itens sem ID da integração `gokoco` + IDs `gokoco:`) e Moldes Natal (IDs `moldes-natal:`). Pesquisa na lista principal acha o projeto pelo nome de qualquer produto dele.
 - `multiselect.js` v=sheet-3, `app.js` v=harmony13, `mobile.css` v=7. Testes: 176 + 1 skip (novo teste de projeto), integrações 9/9, check ok. Prévia: desktop e 375x812; projeto "Loja A (exemplo)" → só a campanha ligada, R$ 47 / R$ 20.
 - Publicado: push de `28970fe`; Workers Builds publicou `verdefy` versão `457859e2-23e4-4511-93c5-8336841b2359` (100%, 17:41 UTC). Sem sessão: /login 200; /api/session e /api/products 401; / e /multiselect.js 303. Tela autenticada não aberta pelo agente.
+
+## 2026-12-08 — Produto ligado às campanhas pelo pixel do site (verdefy 7e6d0e0e)
+
+- Problema: filtrar só Gokoco ou só Moldes Natal mostrava gasto vazio; os Pix recentes chegam sem `utm_id`, então nenhuma campanha atual ficava ligada.
+- Correção (commit d6c571d): além do `utm_id` do Pix, o pixel do site registrado no pedido liga o projeto às campanhas cujos IDs aparecem nas visitas desse pixel (ID exato, existente no catálogo Meta). Funil do produto conta as visitas dos pixels do projeto. IDs antigos `moldes-natal-combo`/`moldes-natal-bump-led` passaram para Moldes Natal. Produto sem campanha ligada: gasto sem valor e aviso.
+- Conferido com sessão do usuário (hoje): Moldes Natal 6 campanhas ligadas, gasto R$ 25,57, site 72 visitas/18 checkouts; Gokoco 31 ligadas, gasto R$ 0 hoje.
+- Limitação: a campanha "08/12 CBO escova v a 1 v a 2" (120250553739270694) não aparece em Pix nem em visitas; só entra no Gokoco quando os anúncios enviarem `utm_id={{campaign.id}}`. Os pedidos Gokoco recentes também chegam sem pixel.
+- Sem sessão: /login 200, /api/session e /api/products 401, / 303.
