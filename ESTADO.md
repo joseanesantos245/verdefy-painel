@@ -700,3 +700,8 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 
 
 
+
+## 2026-12-08 — Aviso de cookies removido do verdefy.js
+- Pedido do proprietário: a caixa de cookies nunca mais aparece. `services/sales/consent.js` (`installConsent`) não cria banner; só mantém `fbq('consent','revoke')` para quem já tem `denied` gravado e `Verdefy.openConsent()` como função vazia (devolve a escolha gravada). Tag com `data-banner`/`data-policy`/`data-mode` funciona sem erro (atributos ignorados; `opt-in` deixou de bloquear o Pixel). Rastreador (`tracker.js`) e /v1/events, /v1/sales sem alteração.
+- Assistente de integração (`dist/kit-ui.js` v=11): sem a caixa "Mostrar aviso de cookies"; script gerado só com `src`; página /privacidade gerada troca "Preferências de cookies" por "Recusar cookies de marketing" (`Verdefy.setConsent('denied')`), para o visitante ainda poder recusar. Lojas com página antiga: o botão antigo passa a não fazer nada.
+- Testes: `tests/consent-banner.test.js` reescrito carregando o `/verdefy.js` servido pelo worker (sem "Aceitar"/"Recusar"/"Preferências de cookies"/"verdefy-consent", nenhum elemento criado, `_fbp`/`_fbc` gravados, `consent:"unset"`, PageView com keepalive, `denied` respeitado); `tests/capi.test.js` ajustado (aviso não abre). `tests/tracker.test.js` sem alteração. 172 + 1 skip, integrações 9/9, check ok. Prévia do assistente conferida.

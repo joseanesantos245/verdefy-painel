@@ -3,8 +3,8 @@
 Painel → Integrações → **Loja nova** é um assistente passo a passo. O primeiro passo escolhe o modo: **simples** (rastreador, script do Verdefy + Pixel da Meta, UTMs, privacidade; mostra visitas, funil e origem, sem vendas) ou **avançado** (tudo, mais vendas pelo servidor e envio à Meta). No avançado, pergunta onde fica o checkout (plataforma ou próprio) e guia por rastreador, envio para a Meta, script, UTMs, vendas, privacidade e conferência, com progresso salvo no navegador. Webhook de plataformas (Kiwify, Hotmart…) ainda depende de adaptador por plataforma.
 
 1. **Script único** no `<head>` de todas as páginas:
-   `<script defer src="https://verdefy.loja-oficial.workers.dev/verdefy.js?pixel=<ID>" data-policy="/privacidade"></script>`
-   Junta o rastreador (UTMs, visitas, início de checkout) e o banner LGPD. `data-mode="opt-in"` bloqueia o Pixel até o aceite. `data-banner="off"` não mostra o aviso sozinho (chave "Mostrar aviso de cookies" no passo Script do assistente): a medição segue como opt-out e `Verdefy.openConsent()` continua abrindo o aviso. O domínio da loja precisa estar cadastrado no rastreador (aba Pixel).
+   `<script defer src="https://verdefy.loja-oficial.workers.dev/verdefy.js?pixel=<ID>"></script>`
+   Rastreador (UTMs, visitas, início de checkout, `_fbp`/`_fbc`). Não mostra aviso de cookies (08/12/2026); atributos antigos `data-policy`/`data-banner`/`data-mode` são aceitos e ignorados. O domínio da loja precisa estar cadastrado no rastreador (aba Pixel).
 2. **Conector** `dist/kit/verdefy-connector.js` copiado para o servidor da loja. Sem dependências; token `vfy_…` da aba Webhooks / API guardado como segredo `VERDEFY_TOKEN`. Nunca no navegador.
 3. **Chamadas**: o checkout envia `Verdefy.checkoutData()` junto do pedido; o servidor chama `verdefy.venda(pedido, 'pix_gerado' | 'pago' | 'expirado' | 'reembolsado')` somente após confirmação do gateway. O conector:
    - normaliza e criptografa (SHA-256) e-mail, telefone, nome, cidade, UF, CEP e ID do cliente;
