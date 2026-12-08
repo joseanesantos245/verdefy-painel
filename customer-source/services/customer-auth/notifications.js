@@ -82,6 +82,58 @@ if (section) {
         stop.disabled = false;
       }
     };
+    // Modo de teste: so envia para aparelhos marcados e a marcacao [TESTE] vem do servidor.
+    const testBox = section.querySelector('[data-push-test]');
+    if (testBox) {
+      const testKey = testBox.querySelector('[data-test-device]');
+      const testAmount = testBox.querySelector('[data-test-amount]');
+      const testStatus = testBox.querySelector('[data-test-status]');
+      const cents = () => {
+        const raw = String(testAmount.value).replace(/[^\d.,]/g, '').replace(',', '.');
+        const value = Math.round(Number(raw) * 100);
+        return Number.isSafeInteger(value) ? value : 0;
+      };
+      const syncTest = async () => {
+        const device = localStorage.getItem(deviceKey);
+        if (!device) return;
+        try {
+          const state = await api({ action: 'test-device', id: device });
+          testKey.checked = state.testDevice === true;
+        } catch {}
+      };
+      testBox.hidden = false;
+      syncTest();
+      testKey.onchange = async () => {
+        const device = localStorage.getItem(deviceKey);
+        if (!device) {
+          testKey.checked = false;
+          testStatus.textContent = 'Ative as notificações neste aparelho primeiro.';
+          return;
+        }
+        try {
+          const state = await api({ action: 'test-device', id: device, enabled: testKey.checked });
+          testStatus.textContent = state.testDevice ? 'Este aparelho recebe notificações de teste.' : 'Este aparelho não recebe mais testes.';
+        } catch (error) {
+          testKey.checked = !testKey.checked;
+          testStatus.textContent = error.message;
+        }
+      };
+      const sendTest = async kind => {
+        const device = localStorage.getItem(deviceKey);
+        if (!device) { testStatus.textContent = 'Ative as notificações neste aparelho primeiro.'; return; }
+        const amount = cents();
+        if (!amount) { testStatus.textContent = 'Informe um valor de teste.'; return; }
+        testStatus.textContent = 'Enviando...';
+        try {
+          const result = await api({ action: 'test', id: device, kind: kind, amount: amount });
+          testStatus.textContent = 'Teste enviado para ' + result.queued + ' aparelho(s) de teste.';
+        } catch (error) {
+          testStatus.textContent = error.message;
+        }
+      };
+      testBox.querySelector('[data-test-pix]').onclick = () => sendTest('pix');
+      testBox.querySelector('[data-test-paid]').onclick = () => sendTest('paid');
+    }
   } else {
     status.textContent = 'Este navegador não oferece notificações. No iPhone, abra pelo ícone na tela de início.';
   }
@@ -92,7 +144,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('push', event => {
   event.waitUntil((async () => {
     const data = event.data?.json();
-    if (!data || !['Pix Gerado - Verdefy', 'Venda Aprovada - Verdefy'].includes(data.title)) return;
+    if (!data || !['Pix Gerado - Verdefy', 'Venda Aprovada - Verdefy', '[TESTE] Pix gerado', '[TESTE] Venda aprovada'].includes(data.title)) return;
     await self.registration.showNotification(data.title, { body: data.body, tag: data.tag, icon: '/assets/customer-icon.svg' });
   })().catch(() => {}));
 });
@@ -126,6 +178,13 @@ export async function notificationsPage(env, user, page) {
     '<p>Receba avisos separados para Pix gerado e venda aprovada.</p><p role="status"></p>' +
     '<button type="button" data-enable hidden>Ativar neste dispositivo</button>' +
     '<button type="button" data-disable hidden>Desativar neste dispositivo</button>' +
+    '<section data-push-test hidden><h2>Teste de notificação</h2>' +
+    '<p>Envia uma notificação marcada como <strong>[TESTE]</strong> apenas para os aparelhos marcados como teste. Nenhuma venda é registrada e os números do painel não mudam.</p>' +
+    '<label><input type="checkbox" data-test-device> Este aparelho é de teste</label>' +
+    '<label>Valor do teste (R$)<input type="text" inputmode="decimal" value="0,01" maxlength="12" data-test-amount></label>' +
+    '<button type="button" data-test-pix>Enviar Pix gerado de teste</button>' +
+    '<button type="button" data-test-paid>Enviar venda aprovada de teste</button>' +
+    '<p role="status" data-test-status></p></section>' +
     '</section><script src="/assets/customer-notifications.js" defer></script>');
 }
 
