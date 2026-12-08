@@ -655,3 +655,12 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Arquivos: dist/app.js e dist/explorer-ui.js (v=harmony10). Teste novo tests/explorer-background-refresh.test.js; 170 testes + 1 skip e check ok.
 - Prévia local: a prévia não simula /api/meta/accounts nem /api/meta/explorer (limitação antiga); conferido com respostas da Meta simuladas no navegador e atraso de 2 s: automática manteve 2 linhas o tempo todo; manual esvaziou e mostrou a mensagem, como antes.
 - Publicado: push de 7ac1c81 em 06/12 (Workers Builds publica pelo GitHub). Sem sessão: /login 200; /app.js, /explorer-ui.js e / 303. A versão nova atrás do login (app.js/explorer-ui.js v=harmony10) não foi aberta: sem sessão no navegador do agente e sem `gh` para ver o status do build. Falta o proprietário conferir na tela Meta Ads.
+
+## 2026-12-07 — Modo de teste de notificação no portal (temporário)
+- Pedido do proprietário: conferir a entrega real do push no próprio aparelho. Implementado apenas como teste marcado, sem simular venda confirmada.
+- Portal (`customer-source/`): bloco "Teste de notificação" na aba Notificações. Só envia para aparelhos marcados (`push_devices.test_device`), título `[TESTE] ...` aplicado pelo servidor, corpo `R$ 0,00 · simulação, sem venda real`, fila com chave `test:<uuid>`, limite de 5 envios por minuto e valores entre R$ 0,01 e R$ 100.000,00.
+- Não grava venda: `verdefy_sales`, `verdefy_pix_orders`, CAPI, webhook e totais do painel ficam intactos. O aviso real de pedido não é substituído nem deduplicado.
+- Arquivos: `customer-source/services/customer-auth/notifications.js`, `services/customer-installation/push.js`, `services/sales/push.js`, `services/sales/push-storage.js`, `tests/push-test-mode.test.js` e `docs/28-PLATAFORMA-INDEPENDENTE.md`.
+- Testes: 50 no portal (5 novos) e 171 na raiz (170 + 1 skip); `npm run check` do portal ok. Nada publicado: `runtime.generated.js` é ignorado pelo Git e o deploy depende de autorização. Para valer em produção é preciso publicar o Worker do portal e reenviar o runtime ao Worker da instalação existente, porque o provisionador só envia esse código na criação (`stage='worker'`).
+- Remoção combinada para depois: reverter os cinco pontos listados em `docs/28`. O rótulo `[TESTE]` não pode ser retirado mantendo o envio.
+
