@@ -668,4 +668,15 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - A sessão do Wrangler desta máquina é da conta `62c74bf64b910b45ce905546caf44a8a`, a única acessível; a conta `bcd17c28...` responde 403 e é a que o Wrangler tentou em cache. Publicar exige `CLOUDFLARE_ACCOUNT_ID` explícito nessa conta.
 - Conferência após publicar: `/` 200, `/conta` 303 para `/login`, `/api/notifications` 401 sem sessão, `customer-notifications.js` e o `sw.js` com `[TESTE]`, segredos `WEB_PUSH_VAPID`, `VAPID_PUBLIC_KEY` e `META_TOKEN_ENCRYPTION_KEY` preservados e bindings do portal idênticos aos anteriores. O esquema do D1 (`test_device` e `push_test_log`) migra no primeiro POST de notificação.
 
+## Cadastro e login indisponíveis - 07/12/2026
+
+- Sintoma do proprietário: "Criar sua conta" devolve "Não foi possível concluir o cadastro. Confira os dados e tente novamente." e o login devolve "Confira o e-mail, a senha e a confirmação da conta."
+- Causa: o projeto Supabase do portal está fora do ar. `pxtpudjyuctbdhhnftku.supabase.co` (organização Verdefy Free, criado em 19/11/2026) responde nome inexistente nos resolvedores públicos, conferido por DNS sobre HTTPS em `cloudflare-dns.com` e `dns.google` (`Status: 3`), enquanto `supabase.co` resolve normalmente. O plano Free da Supabase pausa projetos com baixa atividade por sete dias; o último uso registrado do projeto foi em 29/11/2026.
+- Não é regressão do deploy de 08/12/2026. A versão ativa `0d8fe07e-0469-4d8a-bc4d-3e1a96699eaa` (deployment `606ecf9f-31fe-4d34-8dee-df8596c7e7ec`, 100%) mantém `AUTH_URL=https://pxtpudjyuctbdhhnftku.supabase.co`, `CUSTOMER_ORIGIN=https://verdefy-auth.loja-oficial.workers.dev`, `AUTH_EMAIL_DELIVERY=false`, `ASSETS`, `CUSTOMER_INSTALLATIONS`, `SHARED_CUSTOMERS` e os dois service bindings, com `compatibility_date` 2026-11-19. Nenhuma versão foi publicada depois dela.
+- Prova de que o Worker está no ar: `GET /login` responde 200 com o formulário, e `POST /login` com credencial inexistente responde 401 com a página do próprio portal. O que falha é a chamada ao provedor de autenticação.
+- Correção pendente do proprietário, na conta Supabase: organização Verdefy Free, projeto pausado, **Resume project**. O projeto volta com os mesmos dados, o mesmo `ref` e a mesma URL, sem deploy nem troca de variável. A janela de restauração é de um ano. Se o projeto tiver sido excluído, é preciso criar outro e publicar `AUTH_URL` e `AUTH_PUBLISHABLE_KEY` no Worker `verdefy-auth`.
+- Prevenção: plano pago não pausa; no Free, atividade diária no projeto evita a pausa. Procedimento de diagnóstico e correção em `customer-source/docs/28-PLATAFORMA-INDEPENDENTE.md`, seção "Autenticação fora do ar".
+- Enquanto não houver restauração, a área autenticada e o push ficam parados; `/r/<slug>` continua servindo a página pública da instalação. Nenhum segredo, binding, banco ou código foi alterado nesta verificação.
+
+
 
