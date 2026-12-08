@@ -44,3 +44,14 @@ test('projeto do produto: prefixo do ID da loja; sem prefixo, a integração do 
  const list=soldProducts([{items:[{productId:'moldes-natal:combo',title:'Combo'}],source:'src_abc',at:2},{items:[{title:'Escova Preta'}],source:'gokoco',at:1}],[],names);
  assert.deepEqual(list.map(p=>p.group.name),['Moldes Natal','Gokoco']);
 });
+import {productPixels} from '../dist/modules/product-links.js';
+test('pixel do site liga o produto às campanhas das visitas, mesmo com Pix sem UTM; ID antigo sem ":" segue o prefixo da loja',()=>{
+ const cat=[{id:'200001',account_id:'900001',name:'27/11 CBO'},{id:'200002',account_id:'900001',name:'outra'}];
+ const orders=[{items:[{productId:'moldes-natal:combo',title:'Combo'}],tracking:{verdefy_pixel:'px1'},source:'src_a',at:3},{items:[{productId:'moldes-natal:basico',title:'Básico'}],tracking:{},source:'src_a',at:2},{items:[{productId:'moldes-natal-combo',title:'Combo antigo'}],tracking:{},source:'src_a',at:1},{items:[{productId:'gokoco:escova',title:'Escova'}],tracking:{},source:'src_a',at:4}];
+ const list=soldProducts(orders,cat,new Map([['src_a','Gokoco']]),new Map([['px1',new Set(['200001','999999'])],['px2',new Set(['200002'])]]));
+ const by=id=>list.find(p=>p.productId===id);
+ assert.deepEqual(by('moldes-natal:combo').campaigns,[{account_id:'900001',id:'200001'}],'só campanhas do pixel do pedido e existentes no catálogo');
+ assert.deepEqual(by('moldes-natal:basico').campaigns,[{account_id:'900001',id:'200001'}],'variação do mesmo projeto herda o site do projeto');
+ assert.equal(by('moldes-natal-combo').group.name,'Moldes Natal');assert.equal(by('gokoco:escova').campaigns.length,0,'sem pixel, sem vínculo');
+ assert.deepEqual([...productPixels(list,by('moldes-natal:combo').id)],['px1']);assert.equal(productPixels(list,'all'),null);
+});

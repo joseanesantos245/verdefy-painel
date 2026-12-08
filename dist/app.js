@@ -54,6 +54,7 @@ import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.
       for(const c of next.campaignCatalog||[])if(!catalog.campaigns.some(x=>x.id===c.id&&x.account_id===c.account_id))catalog.campaigns.push(c);
       fillCampaigns();page=1;$('since').value=next.period.since||'';$('until').value=next.period.until;render();showFreshness();
       message(next.meta.available?(next.meta.preview?'Prévia fictícia em ':'Dados reais consultados em ')+date(next.meta.updatedAt)+'. Atualização automática a cada 5 minutos.':'');
+      if(next.productLink&&next.productLink.campaigns===0)message('Nenhuma campanha ligada a este produto pelo ID: os Pix e as visitas do site chegaram sem utm_id. Pedidos aparecem; o gasto fica sem valor até os anúncios enviarem utm_id={{campaign.id}}.');
       if(!next.meta.available)freshness.title=next.meta.message;
       loadHourly(seq,q);
     }catch(e){

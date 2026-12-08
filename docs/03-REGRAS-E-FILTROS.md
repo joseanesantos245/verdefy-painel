@@ -14,6 +14,10 @@ Sem lojas cadastradas na configuração, a lista de produtos vem dos pedidos rec
 
 Na tela os produtos vendidos aparecem agrupados por projeto: prefixo do ID do produto antes de `:` (ex.: `moldes-natal:combo` → Moldes Natal), definido pela loja; sem prefixo, a integração que enviou o pedido (nome da credencial; `gokoco` → Gokoco). Marcar o projeto marca todos os produtos dele; o botão de filtro ao lado abre os produtos do projeto para marcar um a um.
 
+IDs antigos sem `:` entram no projeto quando começam exatamente por um prefixo já usado pela loja seguido de `-` ou `_` (ex.: `moldes-natal-combo` → Moldes Natal). Nunca pelo título.
+
+Vínculo produto → campanha: (1) `utm_id` (ou `nome|ID`) do próprio Pix; (2) o pixel do site registrado no pedido (`tracking.verdefy_pixel`): as campanhas cujos IDs aparecem nas visitas desse pixel (`tracking_events`) ligam a todos os produtos do mesmo projeto. Só IDs exatos que existem no catálogo da Meta. Com produto escolhido, o funil do site conta as visitas dos pixels do projeto (com ou sem UTM). Produto sem nenhuma campanha ligada mostra gasto sem valor (não zero) e um aviso pedindo `utm_id={{campaign.id}}` nos anúncios.
+
 O vínculo campanha/loja em Configurações define quais campanhas compõem o gasto por produto. Não é uma operação na Meta. Se uma campanha vende múltiplos produtos, o painel não inventa rateio: o gasto da campanha é integral, com aviso no filtro de produto.
 
 Todos os filtros são aplicados no servidor. UI, funil, cards, campanhas, vendas, rastreio e exportação consomem o mesmo recorte. Busca textual/status da tabela restringem as linhas/exportação da tabela, não recalculam todos os cards financeiros globais.
