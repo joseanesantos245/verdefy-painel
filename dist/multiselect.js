@@ -17,11 +17,11 @@ export class MultiSelect{
   // Com a lista aberta, a nova ordem só entra ao fechar (as opções não pulam enquanto se marca).
   setOptions(options){if(this.root?.open&&this.options.length&&options.length===this.options.length&&options.every(o=>this.options.some(x=>x.id===o.id))){this.pending=options;const byId=new Map(options.map(o=>[o.id,o]));this.options=this.options.map(o=>byId.get(o.id));this.render();return;}this.pending=null;this.options=options;this.render();}
   render(){const summary=this.root.querySelector('summary');summary.textContent=this.label();const box=this.root.querySelector('.multi-list');box.replaceChildren();
-    const add=(id,name,checked,hint)=>{const label=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span');input.type='checkbox';input.value=id;input.checked=checked;text.textContent=name;label.append(input,text);if(hint){const tag=document.createElement('em');tag.className='multi-hint is-'+hint;tag.textContent=hint==='gastando'?'Gastando':'Ativa';label.append(tag);}box.append(label);input.addEventListener('change',()=>{
+    const add=(id,name,checked,hint,note)=>{const label=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span');input.type='checkbox';input.value=id;input.checked=checked;text.textContent=name;label.append(input,text);if(hint){const tag=document.createElement('em');tag.className='multi-hint is-'+hint;tag.textContent=hint==='gastando'?'Gastando':'Ativa';label.append(tag);}if(note){const small=document.createElement('small');small.className='multi-note';small.textContent=note;label.append(small);}box.append(label);input.addEventListener('change',()=>{
       if(id==='all')this.selected=input.checked?null:[];
       else{if(this.selected===null)this.selected=this.options.map(o=>o.id);this.selected=input.checked?[...new Set([...this.selected,id])]:this.selected.filter(v=>v!==id);}
       this.render();this.onChange();
     });};
-    add('all',this.allLabel,this.selected===null);for(const o of this.options)add(o.id,o.name,this.selected===null||this.selected.includes(o.id),o.hint);this.filter();
+    add('all',this.allLabel,this.selected===null);for(const o of this.options)add(o.id,o.name,this.selected===null||this.selected.includes(o.id),o.hint,o.note);this.filter();
   }
 }

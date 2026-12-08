@@ -13,6 +13,7 @@ import {feeSettings} from './modules/fee-settings.js';
 import {campaignReport} from './modules/campaigns.js';
 import {verifyAccess,accessToken} from './modules/auth.js';
 import {projects,period,selectData,summarize,campaignFor,matchesSelection} from './modules/model.js';
+import {readSoldProducts,productCampaignKeys} from './modules/product-links.js';
 const panelProjects=[...projects,{id:'gokoco',name:'GOKOCO',admin:'https://gokoco-tiktok.loja-oficial.workers.dev/admin',salesOnly:true}];
 const response=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 export async function init(db){await db.batch([db.prepare('CREATE TABLE IF NOT EXISTS campaign_projects(account_id TEXT NOT NULL,campaign_id TEXT NOT NULL,project_id TEXT NOT NULL,PRIMARY KEY(account_id,campaign_id))'),db.prepare('CREATE TABLE IF NOT EXISTS mapping_audit(id TEXT PRIMARY KEY,at INTEGER NOT NULL,actor TEXT NOT NULL,account_id TEXT NOT NULL,campaign_id TEXT NOT NULL,project_id TEXT)')]);}
@@ -78,13 +79,14 @@ async function handleRequest(request,env){
     return response({...report,exchange,displayCurrency:'BRL',conversionAvailable,message:[report.message,conversionMessage].filter(Boolean).join(' '),salesAvailable,salesCurrency:'BRL'});
   }
   if(url.pathname==='/api/meta/status'&&request.method==='GET')return response(await metaSource(request,env,'status'));
-  if(url.pathname==='/api/products'&&request.method==='GET')return response({products:await productCatalogue(request)});
+  // Sem lojas cadastradas na configuração, os produtos vêm dos pedidos recebidos (Pix gerado e vendas), ligados às campanhas pelo ID exato.
+  if(url.pathname==='/api/products'&&request.method==='GET'){if(projects.length)return response({products:await productCatalogue(request)});const list=(await accounts(request,env)).filter(a=>a.enabled!==false);return response({products:await readSoldProducts(env.CENTRAL_DB,await campaignsFor(request,env,list).catch(()=>[]))});}
   if(url.pathname==='/api/session')return response({email:env.ADMIN_EMAIL,projects:panelProjects});
   if(url.pathname==='/api/catalog'){
     const businessTask=metaSource(request,env,'businesses').then(d=>({data:d.data}),()=>({data:[],warning:'Exibindo as BMs identificadas nas contas autorizadas; a Meta não liberou a listagem completa de negócios.'}));
-    const productTask=productCatalogue(request).then(products=>({products}),()=>({products:[],warning:'Catálogo indisponível. Não é possível escolher produtos neste momento.'}));
-    const mappingTask=readMappings(env.CENTRAL_DB),list=await accounts(request,env);
-    const [campaigns,mapping,businessResult,productResult]=await Promise.all([campaignsFor(request,env,list.filter(a=>a.enabled!==false)),mappingTask,businessTask,productTask]);
+    const mappingTask=readMappings(env.CENTRAL_DB),list=await accounts(request,env),campaignTask=campaignsFor(request,env,list.filter(a=>a.enabled!==false));
+    const productTask=(projects.length?productCatalogue(request):campaignTask.catch(()=>[]).then(c=>readSoldProducts(env.CENTRAL_DB,c))).then(products=>({products}),()=>({products:[],warning:'Catálogo indisponível. Não é possível escolher produtos neste momento.'}));
+    const [campaigns,mapping,businessResult,productResult]=await Promise.all([campaignTask,mappingTask,businessTask,productTask]);
     const businesses=businessResult.data;for(const a of list)if(a.business&&!businesses.some(b=>b.id===a.business.id))businesses.push(a.business);
     return response({accounts:list,businesses,businessWarning:businessResult.warning||'',campaigns,mappings:mapping.results,projects:panelProjects,connection:{connected:true},products:productResult.products,productWarning:productResult.warning||''});
   }
@@ -114,6 +116,7 @@ async function handleRequest(request,env){
     const insightTask=phase==='summary'&&selected.length?(async()=>{const q=new URLSearchParams({accounts:selected.map(a=>a.id).join(','),...(p.preset==='maximum'?{maximum:'true'}:{since:p.since,until:p.until})}),d=await metaSource(request,env,'insights?'+q);insightTimes.push(d.cache?.fetchedAt||Date.now());insightHits.push(Boolean(d.cache?.hit));return d.data.map(r=>({...r,account_id:batchAccount(r,selected)}));})().then(rows=>({rows}),error=>({rows:[],error})):Promise.resolve({rows:[]});
     const exchangeTask=phase!=='sales'&&selected.some(a=>a.currency==='USD')?exchangeQuote().then(quote=>({quote}),()=>({failed:true})):Promise.resolve({quote:null});
     let [campaigns,store,mapping,insightResult,exchangeResult]=await Promise.all([campaignsFor(request,env,selected).catch(()=>[]),projects.length?getOrders(request,p):storedSales(env.CENTRAL_DB,p),readMappings(env.CENTRAL_DB),insightTask,exchangeTask]);
+    if(!projects.length&&filters.products!=='all'&&filters.products!==''){try{Object.defineProperty(filters,'productCampaigns',{value:productCampaignKeys(await readSoldProducts(env.CENTRAL_DB,campaigns),filters.products),enumerable:false});}catch{return response({message:'Não foi possível ligar os produtos às campanhas agora. Tente atualizar.'},503);}}
     if(phase==='sales')return response(salesPacket(p,filters,store,campaigns,mapping.results));
     if(phase==='breakdown'){
       const by=url.searchParams.get('by');if(!['ad','placement'].includes(by))return response({message:'Agrupamento inválido.'},400);
@@ -144,7 +147,7 @@ async function handleRequest(request,env){
     }
 
 
-    const site=await siteFunnel(env.CENTRAL_DB,p,filters,data.campaigns);
+    const site=await siteFunnel(env.CENTRAL_DB,p,filters.productCampaigns?{...filters,products:'all',campaign:'product'}:filters,data.campaigns);
     const stats={...summarize(data.orders,data.insights,financialAvailable,fees,available),allTimeRevenue:store.allTimeRevenue||0,allTimePaid:store.allTimePaid||0},projectResults=panelProjects.filter(p=>matchesSelection(filters.project,p.id)).map(project=>({project:project.id,name:project.name,stats:summarize(data.orders.filter(o=>o.project===project.id),data.insights.filter(r=>mapping.results.some(m=>m.project_id===project.id&&m.account_id===r.account_id&&m.campaign_id===r.campaign_id)),financialAvailable,fees.filter(f=>f.project===project.id))}));
     Object.assign(stats,withExpenses(stats,await readExpenses(env.CENTRAL_DB).catch(()=>[]),p,filters));
     const reports=campaignReport(data.campaigns,data.orders,data.insights,financialAvailable,fees.map(f=>({...f,campaign:campaignFor(f,campaigns)})));

@@ -10,6 +10,8 @@ O filtro de produto usa IDs reais. Selecionar dois itens presentes no mesmo pedi
 
 Um produto conhecido é associado à loja pela configuração da ponte: principal, adicional ou reentrega. Produtos não associados são listados com aviso de loja não conectada; catálogo não implica integração de vendas.
 
+Sem lojas cadastradas na configuração, a lista de produtos vem dos pedidos recebidos (Pix gerado e vendas, todo o histórico; `dist/modules/product-links.js`). Identidade: ID do produto quando a loja envia; sem ID, o nome exato do item (variações com nomes diferentes ficam separadas, nada é agrupado por nome parecido). Cada produto fica ligado às campanhas dos pedidos em que apareceu, pelo mesmo vínculo exato dos pedidos (`utm_id` ou `nome|ID`; nome de campanha só quando único). Escolher produto restringe pedidos, campanhas, gasto e funil a essas campanhas; campanha que ainda não gerou Pix do produto não entra.
+
 O vínculo campanha/loja em Configurações define quais campanhas compõem o gasto por produto. Não é uma operação na Meta. Se uma campanha vende múltiplos produtos, o painel não inventa rateio: o gasto da campanha é integral, com aviso no filtro de produto.
 
 Todos os filtros são aplicados no servidor. UI, funil, cards, campanhas, vendas, rastreio e exportação consomem o mesmo recorte. Busca textual/status da tabela restringem as linhas/exportação da tabela, não recalculam todos os cards financeiros globais.

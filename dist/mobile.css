@@ -92,3 +92,5 @@ html[data-theme=light] .multi-hint.is-gastando{background:#ff7a0024;color:#c2570
  html body.mobile-nav-open .mobile-totals-dock,html body.multi-sheet-open .mobile-totals-dock{display:none}
  html body.has-totals-dock{padding-bottom:calc(118px + env(safe-area-inset-bottom))!important}
 }
+.multi-note{margin-left:auto;flex:none;font-size:11px;color:var(--muted,#8fa79d);white-space:nowrap}
+.multi-hint+.multi-note{margin-left:6px}

@@ -1,3 +1,4 @@
+import {itemMatches} from './product-links.js';
 export const projects=[]; // Lojas reais serão cadastradas após validar a migração.
 export function period(params,now=Date.now()){
   const today=new Date(now-10800000).toISOString().slice(0,10),day=s=>Date.parse(s+'T00:00:00-03:00'),shift=(s,n)=>new Date(Date.parse(s+'T12:00:00Z')+n*86400000).toISOString().slice(0,10),preset=params.get('preset')||'today';
@@ -26,8 +27,10 @@ export function funnelMetrics(row={}){
 export const matchesSelection=(selection,id)=>selection==='all'||String(selection).split(',').includes(id);
 export function selectData(orders,insights,campaigns,mappings,filters){
   const map=new Map(mappings.map(m=>[m.account_id+':'+m.campaign_id,m.project_id]));
-  const productMatch=o=>filters.products===undefined||filters.products==='all'||(o.items||[]).some(i=>matchesSelection(filters.products,i.productId));
-  const eligible=c=> (filters.account==='all'||c.account_id===filters.account)&&matchesSelection(filters.campaign,c.id)&&(filters.project==='all'||matchesSelection(filters.project,map.get(c.account_id+':'+c.id)));
+  const productMatch=o=>filters.products===undefined||filters.products==='all'||(o.items||[]).some(i=>itemMatches(filters.products,i));
+  // productCampaigns: campanhas ligadas aos produtos escolhidos pelos pedidos (conta + ID exatos); restringe gasto e funil.
+  const byProduct=c=>!(filters.productCampaigns instanceof Set)||filters.productCampaigns.has(c.account_id+':'+c.id);
+  const eligible=c=> (filters.account==='all'||c.account_id===filters.account)&&matchesSelection(filters.campaign,c.id)&&byProduct(c)&&(filters.project==='all'||matchesSelection(filters.project,map.get(c.account_id+':'+c.id)));
   const selectedCampaigns=campaigns.filter(eligible),ids=new Set(selectedCampaigns.map(c=>c.account_id+':'+c.id));
   const selectedOrders=orders.map(o=>{const c=campaignFor(o,campaigns);return {...o,campaign:c?{id:c.id,name:c.name,account_id:c.account_id}:null};}).filter(o=>{
     if(!matchesSelection(filters.project,o.project)||!productMatch(o))return false;
