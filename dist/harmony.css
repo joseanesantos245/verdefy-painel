@@ -87,3 +87,10 @@ html[data-theme=light] :is(#explorer-table,#campaign-list .table-wrap,#report-ta
 html[data-theme] .bulk-toolbar{gap:8px;padding:10px 16px;flex-wrap:nowrap}
 html[data-theme] .bulk-toolbar .bulk-icon{display:inline-grid;place-items:center;width:38px;height:38px;padding:0;border-radius:10px;flex:none}
 html[data-theme] .bulk-toolbar .bulk-icon:disabled{opacity:.45;cursor:default}
+
+/* Cabeçalho: a divisória fica exatamente no limite da coluna, com a mesma cor e altura das linhas da tabela. */
+html[data-theme] table.column-resizable thead th{border-right:1px solid var(--edge,#64746e)}
+html[data-theme] table.column-resizable thead th .column-resize-handle::after{opacity:0}
+html[data-theme] table.column-resizable thead th .column-resize-handle:is(:hover,:focus-visible)::after{right:0;width:3px;background:var(--green,#16a34a);opacity:1}
+/* Celular: a caixa da tabela cabe entre o topo do app e as abas; o cabeçalho e a linha "Total" da própria tabela ficam à vista juntos. */
+@media(max-width:760px){#explorer-table,#campaign-list .table-wrap{max-height:calc(100dvh - 210px - env(safe-area-inset-bottom))}}

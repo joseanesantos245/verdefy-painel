@@ -82,15 +82,6 @@ html[data-theme=light] .multi-hint.is-gastando{background:#ff7a0024;color:#c2570
  html body .multi-select.multi-sheet[open] .multi-list label{min-height:48px;font-size:14px}
  html body.multi-sheet-open{overflow:hidden}
 
- /* Totais da tabela fixos logo acima da barra de abas (mobile-nav.js copia a linha de totais e acompanha a rolagem lateral). */
- html body .mobile-totals-dock{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:940;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;background:#17302a;border-top:2px solid #28e2a4;box-shadow:0 -6px 18px #0004}
- html body .mobile-totals-dock::-webkit-scrollbar{display:none}
- html[data-theme=light] body .mobile-totals-dock{background:#dff2e7;border-top-color:#087f53}
- html body .mobile-totals-dock table{table-layout:fixed;border-collapse:collapse;margin:0}
- html body .mobile-totals-dock td{position:static!important;background:transparent!important;border:0!important;padding:10px 12px!important;white-space:nowrap;font-weight:700;overflow:hidden;text-overflow:ellipsis}
- html body .mobile-totals-dock td small{margin-left:6px;font-weight:500;opacity:.85}
- html body.mobile-nav-open .mobile-totals-dock,html body.multi-sheet-open .mobile-totals-dock{display:none}
- html body.has-totals-dock{padding-bottom:calc(118px + env(safe-area-inset-bottom))!important}
 }
 .multi-note{margin-left:auto;flex:none;font-size:11px;color:var(--muted,#8fa79d);white-space:nowrap}
 .multi-hint+.multi-note{margin-left:6px}
