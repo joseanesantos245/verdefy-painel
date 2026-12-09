@@ -747,3 +747,9 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 
 - Diagnóstico: avisos de Pix Gerado eram aceitos pelo FCM ~4 s após o Pix; o atraso vinha do Android (Doze) por falta do cabeçalho Urgency. Agora `urgency: high` em `services/sales/push.js` (commit 91d3b22). Portal `customer-source/services/sales/push.js` ainda sem a mudança.
 - Sem sessão: /login 200, /api/session 401, / 303. Entrega no aparelho não conferida pelo agente.
+
+
+## 2026-12-09 — Um só total na tabela e cabeçalho alinhado (verdefy 53bd21fd)
+
+- Removida a barra flutuante de total do celular (duplicava a linha Total da tabela). Caixa da tabela no celular cabe entre topo e abas. Cabeçalho das tabelas redimensionáveis usa a borda das células (divisórias alinhadas). Commit 71d115c.
+- Sem sessão: /login 200, /api/session 401, / 303.
