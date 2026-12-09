@@ -735,3 +735,9 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Conferido com sessão do usuário (hoje): Moldes Natal 6 campanhas ligadas, gasto R$ 25,57, site 72 visitas/18 checkouts; Gokoco 31 ligadas, gasto R$ 0 hoje.
 - Limitação: a campanha "08/12 CBO escova v a 1 v a 2" (120250553739270694) não aparece em Pix nem em visitas; só entra no Gokoco quando os anúncios enviarem `utm_id={{campaign.id}}`. Os pedidos Gokoco recentes também chegam sem pixel.
 - Sem sessão: /login 200, /api/session e /api/products 401, / 303.
+
+
+## 2026-12-09 — Ações em massa em ícones (verdefy f9b242c4)
+
+- Meta Ads › Campanhas: barra de ações em uma linha — contador só com o número e ícones ativar/pausar/orçamento CBO (nome no title/aria-label). Nota de rodapé de letras pequenas removida. Commit 1815064.
+- Sem sessão: /login 200, /api/session 401, / 303. Tela autenticada não conferida pelo agente.
