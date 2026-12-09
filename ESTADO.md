@@ -766,3 +766,10 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Verdefy (commit 234629d): `/v1/sales` aceita venda em outra moeda (ISO, ≠ BRL) só para notificação: `paid` confirmado pelo gateway gera "Venda Aprovada" com valor na moeda original; não grava em verdefy_sales/pix, não soma aos totais em BRL nem vai à Meta. Pix gerado continua só em BRL.
 - Ecossistema/backend-universal (commit 3275aec, versão 4b0b1b04): Verdefy ligado em Loja MA, Lojão do Barateiro, Oferta Espanha e nos modelos; conector envia a moeda real (antes BRL fixo). Token geral `VERDEFY_SALES_TOKEN` já existente.
 - Fora: Lojão do Barateiro principal (outra conta, sem backend-universal). Primeiro aviso real dessas lojas ainda não observado.
+
+
+## 2026-12-09 — Dashboards separadas e vendas em outra moeda convertidas (verdefy 8240eba5, commit b61c898)
+
+- Nova dashboard (seletor ao lado de "Dashboard - Principal"; no celular, tocar no nome): reúne lojas (vendas), contas de anúncio (gasto) e pixels (funil). Principal = tudo fora das outras; cada item numa só dashboard. API `/api/boards`, tabela `verdefy_boards` (criada na primeira abertura). Detalhes em docs/33-DASHBOARDS.md.
+- `/v1/sales` grava vendas em USD/EUR/etc. com a moeda original (antes só notificava); leitura converte para reais pela PTAX do BCB (por moeda); sem cotação a venda fica fora (`salesConversion.unconverted`). CAPI recebe a moeda original. Gasto de conta em outra moeda também convertido.
+- Conferido: 181 testes + 9 integração + check; prévia local (desktop e celular); sem sessão `/api/boards`, `/api/dashboard` e POST respondem 401. Na publicação: 537 vendas, todas BRL. Tela autenticada em produção não conferida pelo agente (login exige a senha do usuário).
