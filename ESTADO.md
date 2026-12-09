@@ -759,3 +759,10 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 
 - `dist/table-fit.js`: a caixa da tabela de campanhas ganha a altura até o pé da tela; linha Total e rolagem lateral visíveis ao abrir. No celular (filtros ocupam a tela) mantém a altura do CSS. Commit 85b47a8.
 - Sem sessão: /login 200, /api/session 401, / e /table-fit.js 303.
+
+
+## 2026-12-09 — Todas as lojas do backend-universal enviam ao Verdefy; aviso em qualquer moeda (verdefy 31dd1077)
+
+- Verdefy (commit 234629d): `/v1/sales` aceita venda em outra moeda (ISO, ≠ BRL) só para notificação: `paid` confirmado pelo gateway gera "Venda Aprovada" com valor na moeda original; não grava em verdefy_sales/pix, não soma aos totais em BRL nem vai à Meta. Pix gerado continua só em BRL.
+- Ecossistema/backend-universal (commit 3275aec, versão 4b0b1b04): Verdefy ligado em Loja MA, Lojão do Barateiro, Oferta Espanha e nos modelos; conector envia a moeda real (antes BRL fixo). Token geral `VERDEFY_SALES_TOKEN` já existente.
+- Fora: Lojão do Barateiro principal (outra conta, sem backend-universal). Primeiro aviso real dessas lojas ainda não observado.
