@@ -5,6 +5,9 @@ export async function siteFunnel(db, period, filters, campaigns) {
   }
   // pixels: sites dos produtos escolhidos (pixel registrado nos pedidos). Conta as visitas desses sites, com ou sem UTM.
   const pixels = Array.isArray(filters.pixels) && filters.pixels.length ? filters.pixels : null;
+  // board: pixels da dashboard ({include}) ou os das outras dashboards, fora da Principal ({exclude}).
+  const board = filters.boardPixels || null;
+  if (board?.include && !board.include.length) return { views: null, checkouts: null, message: 'Nenhum pixel do site foi escolhido para esta dashboard.' };
   const allCampaigns = Boolean(pixels) || filters.account === 'all' && filters.business === 'all' && filters.campaign === 'all';
   try {
     const row = await db.prepare(`
@@ -16,9 +19,13 @@ export async function siteFunnel(db, period, filters, campaigns) {
            SELECT pixel_id FROM tracking_pixel_sources WHERE source IN (SELECT value FROM json_each(?))
          ))
          AND (? = 0 OR e.pixel_id IN (SELECT value FROM json_each(?)))
+         AND (? = 0 OR e.pixel_id IN (SELECT value FROM json_each(?)))
+         AND (? = 0 OR e.pixel_id NOT IN (SELECT value FROM json_each(?)))
          AND (? = 1 OR json_extract(e.tracking, '$.utm_id') IN (SELECT value FROM json_each(?)))
     `).bind(period.start, period.end, Number(filters.project === 'all'), JSON.stringify(filters.project.split(',')),
       Number(Boolean(pixels)), JSON.stringify(pixels || []),
+      Number(Boolean(board?.include)), JSON.stringify(board?.include || []),
+      Number(Boolean(board?.exclude?.length)), JSON.stringify(board?.exclude || []),
       Number(allCampaigns), JSON.stringify(campaigns.map(campaign => campaign.id))).first();
     return { views: row.views, checkouts: row.checkouts };
   } catch {

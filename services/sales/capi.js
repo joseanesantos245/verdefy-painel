@@ -14,7 +14,7 @@ export async function enqueueCapi(db,{tracker,eventId,name,at,value,currency='BR
  const browser={fbp:fbId(user.fbp),fbc:fbId(user.fbc),client_ip_address:user.client_ip_address,client_user_agent:user.client_user_agent};
  const hashed=Object.fromEntries(HASHED.map(k=>[k,user.hashed?.[k]]).filter(([,v])=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v)));
  const data={event_name:name,event_id:eventId,event_time:Math.floor(at/1000),action_source:'website',event_source_url:source.origin+source.pathname,user_data:{...Object.fromEntries(Object.entries(browser).filter(([,v])=>typeof v==='string'&&v.length&&v.length<=1000)),...hashed}};
- if(name==='Purchase'||name==='AddPaymentInfo'){if(!Number.isSafeInteger(value)||value<=0||currency!=='BRL')return 'invalid';data.custom_data={value:value/100,currency};}
+ if(name==='Purchase'||name==='AddPaymentInfo'){if(!Number.isSafeInteger(value)||value<=0||!/^[A-Z]{3}$/.test(currency||''))return 'invalid';data.custom_data={value:value/100,currency};}
  const r=await db.prepare("INSERT INTO capi_outbox(event_id,pixel_id,body,state,next_at) VALUES(?,?,?,'pending',?) ON CONFLICT(event_id,pixel_id) DO NOTHING").bind(eventId,d.pixel_id,JSON.stringify(data),Date.now()).run();return r.meta?.changes===0?'duplicate':'queued';
 }
 // Pausa o destino e cancela pendencias ainda nao enviadas, para que uma reativacao futura nao envie eventos do periodo pausado.

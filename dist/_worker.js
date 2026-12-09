@@ -9,6 +9,7 @@ import {sessionToken} from './modules/app-session.js';
 import {integrationSettings,initIntegrations} from './modules/integration-settings.js';
 import {loginGate} from './modules/login.js';
 import {storedSales} from './modules/stored-sales.js';
+import {boardsApi,readBoards,boardScope} from './modules/boards.js';
 import {feeSettings} from './modules/fee-settings.js';
 import {campaignReport} from './modules/campaigns.js';
 import {verifyAccess,accessToken} from './modules/auth.js';
@@ -28,12 +29,16 @@ function batchAccount(row,list){const id=String(row.account_id||'').replace(/^ac
 async function campaignsFor(request,env,list){if(!list.length)return [];const data=await metaSource(request,env,'campaigns?'+new URLSearchParams({accounts:list.map(a=>a.id).join(',')}));return data.data.map(c=>({...c,account_id:batchAccount(c,list)}));}
 async function getOrders(request,p){const data=await Promise.all(projects.map(async project=>{const orders=[],fees=[];let offset=0;for(let page=0;page<40;page++){const data=await source(request,project,'orders?'+new URLSearchParams({start:p.start,end:p.end,offset}));orders.push(...data.orders.map(o=>({...o,project:project.id})));fees.push(...data.redeliveries.map(r=>({...r,project:project.id})));if(data.next===null)return {orders,fees};offset=data.next;}throw Error('Mais de 10 mil pedidos por loja; reduza o período.');}));return {orders:data.flatMap(x=>x.orders),fees:data.flatMap(x=>x.fees)};}
 function selectedFees(store,data,campaigns,filters){const eligibleIds=new Set(data.campaigns.map(c=>c.account_id+':'+c.id));return store.fees.filter(f=>{if(!matchesSelection(filters.project,f.project))return false;if(filters.products!=='all'&&!matchesSelection(filters.products,f.productId)&&!(f.parentProductIds||[]).some(id=>matchesSelection(filters.products,id)))return false;if(filters.account==='all'&&filters.campaign==='all'&&filters.business==='all')return true;const c=campaignFor(f,campaigns);return c&&eligibleIds.has(c.account_id+':'+c.id);});}
+// Recorte da dashboard (?board=): vendas só das lojas dela e convertidas para reais pela PTAX do dia.
+async function boardFor(env,url){const scope=boardScope(await readBoards(env.CENTRAL_DB),url.searchParams.get('board')||'main');if(!scope)throw Object.assign(Error('Dashboard não encontrada.'),{status:400});return scope;}
+const quoteFor=c=>exchangeQuote(fetch,Date.now(),c);
+const boardSales=(env,p,scope)=>storedSales(env.CENTRAL_DB,p,{scope:scope.source,rate:quoteFor});
 function salesPacket(p,filters,store,campaigns,mappings){
  const data=selectData(store.orders,[],campaigns,mappings,filters),fees=selectedFees(store,data,campaigns,filters);
  return {phase:'sales',period:p,filters,stats:{...summarize(data.orders,[],false,fees),allTimeRevenue:store.allTimeRevenue||0,allTimePaid:store.allTimePaid||0},orders:data.orders,projectResults:[],campaignReports:[],campaignCatalog:campaigns,metricInsights:[],unattributed:null,unmappedCampaigns:null,projects:panelProjects,salesUpdatedAt:Date.now(),meta:{available:false,pending:true,conversionAvailable:false,updatedAt:null,message:''}};
 }
 async function loadHourly(request,env,p,selected,campaigns,store,mappings,filters,exchange){
- hourlyRange(p,'America/Fortaleza');if(selected.some(a=>!['BRL','USD'].includes(a.currency)))throw Error('Conversão indisponível para a moeda da conta.');const times=[];
+ hourlyRange(p,'America/Fortaleza');if(selected.some(a=>a.currency!=='BRL'&&!(exchange?.[a.currency]?.rate||a.currency==='USD'&&exchange?.rate)))throw Error('Conversão indisponível para a moeda da conta.');const times=[];
  let rows=[];if(selected.length){const ranges=selected.map(a=>{const range=hourlyRange(p,a.timezone_name);return a.id+':'+range.since+':'+range.until;}).join(','),d=await metaSource(request,env,'hourly?'+new URLSearchParams({ranges}));times.push(d.cache?.fetchedAt||Date.now());rows=d.data.map(r=>({...r,account_id:batchAccount(r,selected)}));}
  for(const r of rows)if(!campaigns.some(c=>c.account_id===r.account_id&&c.id===r.campaign_id))campaigns.push({id:r.campaign_id,account_id:r.account_id,name:r.campaign_id,status:'HISTORICAL'});
  const scoped=selectData(store.orders,rows,campaigns,mappings,filters);
@@ -62,6 +67,7 @@ async function handleRequest(request,env){
   if(url.pathname==='/api/push')return pushSettings(request,env);
   if(url.pathname==='/api/integrations')return integrationSettings(request,env.CENTRAL_DB,()=>accounts(request,env),async id=>(await metaSource(request,env,'pixels?account='+id)).data);
   if(url.pathname==='/api/integration-tests'){await initIntegrations(env.CENTRAL_DB);return integrationTests(request,env.CENTRAL_DB);}
+  if(url.pathname==='/api/boards')return boardsApi(request,env.CENTRAL_DB,()=>accounts(request,env));
   if(url.pathname==='/api/fees')return feeSettings(request,env.CENTRAL_DB);
   if(url.pathname==='/api/expenses')return expensesApi(request,env.CENTRAL_DB);
   if(['/api/campaign-detail','/api/campaign-update','/api/permissions'].includes(url.pathname)){if(url.pathname==='/api/campaign-update'&&request.method!=='POST'||url.pathname!=='/api/campaign-update'&&request.method!=='GET')return response({message:'Método inválido.'},405);const body=request.method==='POST'?await request.text():undefined;if(body?.length>3000)return response({message:'Solicitação grande demais.'},413);return env.META_CONNECTOR.fetch(new Request('https://meta.internal/api/central-meta/'+url.pathname.slice(5)+url.search,{method:request.method,headers:{'Cf-Access-Jwt-Assertion':request.headers.get('Cf-Access-Jwt-Assertion'),'Content-Type':'application/json',Origin:url.origin},body}));}
@@ -70,10 +76,10 @@ async function handleRequest(request,env){
   if(url.pathname==='/api/meta/explorer'&&request.method==='GET'){
     let p;try{p=period(new URLSearchParams({preset:'custom',since:url.searchParams.get('since')||'',until:url.searchParams.get('until')||'',explorer:'true'}));}catch(e){return response({message:e.message},400);}
     const list=await accounts(request,env);if(!list.some(a=>a.id===url.searchParams.get('account')&&a.enabled!==false))return response({message:'Conta nao selecionada em Integracoes ou nao autorizada.'},403);
-    const report=await metaSource(request,env,'explorer'+url.search);let sales=[];let salesAvailable=true;try{sales=(await storedSales(env.CENTRAL_DB,p)).orders;}catch{salesAvailable=false;}
-    let exchange=null,conversionAvailable=true,conversionMessage='';try{if(report.account.currency!=='BRL')exchange=await exchangeQuote();}catch{conversionAvailable=false;conversionMessage='Cotação BCB indisponível; valores convertidos não foram estimados.';}
-    const rate=report.account.currency==='BRL'?1:report.account.currency==='USD'?exchange?.rate:null;if(!rate)conversionAvailable=false;
-    for(const row of report.rows){row.nativeCurrency=report.account.currency;row.budgetBRL=rate?(Number(row.daily_budget||row.lifetime_budget)||0)*rate:null;if(row.insights){try{row.insights=convertInsights([{...row.insights,account_id:url.searchParams.get('account')}],[{...report.account,taxPercent:list.find(a=>a.id===url.searchParams.get('account'))?.taxPercent,id:url.searchParams.get('account')}],exchange)[0];}catch{conversionAvailable=false;row.insights={...row.insights,spend:null};}}}
+    const report=await metaSource(request,env,'explorer'+url.search);let sales=[];let salesAvailable=true;try{const all=await readBoards(env.CENTRAL_DB),acct=url.searchParams.get('account'),own=all.find(b=>b.accounts.includes(acct));sales=(await boardSales(env,p,boardScope(all,own?own.id:'main'))).orders;}catch{salesAvailable=false;}
+    let exchange=null,conversionAvailable=true,conversionMessage='';try{if(report.account.currency!=='BRL')exchange=await quoteFor(report.account.currency);}catch{conversionAvailable=false;conversionMessage='Cotação BCB indisponível; valores convertidos não foram estimados.';}
+    const rate=report.account.currency==='BRL'?1:exchange?.rate;if(!rate)conversionAvailable=false;
+    for(const row of report.rows){row.nativeCurrency=report.account.currency;row.budgetBRL=rate?(Number(row.daily_budget||row.lifetime_budget)||0)*rate:null;if(row.insights){try{row.insights=convertInsights([{...row.insights,account_id:url.searchParams.get('account')}],[{...report.account,taxPercent:list.find(a=>a.id===url.searchParams.get('account'))?.taxPercent,id:url.searchParams.get('account')}],exchange&&{[report.account.currency]:exchange})[0];}catch{conversionAvailable=false;row.insights={...row.insights,spend:null};}}}
     const trackingId=v=>/^\d{5,30}$/.test(v||'')?v:String(v||'').match(/^.+\|(\d{5,30})$/)?.[1]||'';
     for(const row of report.rows){const selected=sales.filter(o=>{const t=o.attribution?.last||{};const campaign=t.utm_id?String(t.utm_id):trackingId(t.utm_campaign);if(report.level==='accounts')return row.campaignIds.includes(campaign);if(report.level==='campaigns')return campaign===row.id;if(report.level==='adsets')return (trackingId(t.utm_medium)===row.id||trackingId(t.utm_term)===row.id||(Array.isArray(row.adIds)&&row.adIds.includes(trackingId(t.utm_content))))&&(!campaign||campaign===row.campaign_id);return trackingId(t.utm_content)===row.id&&(!campaign||campaign===row.campaign_id);});Object.assign(row,salesAvailable?columnSales(selected):{units:null,productCosts:null});row.sales=salesAvailable?summarize(selected,conversionAvailable&&row.insights?[row.insights]:[],conversionAvailable&&report.insightsAvailable):null;}
     return response({...report,exchange,displayCurrency:'BRL',conversionAvailable,message:[report.message,conversionMessage].filter(Boolean).join(' '),salesAvailable,salesCurrency:'BRL'});
@@ -107,17 +113,19 @@ async function handleRequest(request,env){
     if(filters.account!=='all'&&!/^\d{5,30}$/.test(filters.account)||filters.campaign!=='all'&&filters.campaign!==''&&(filters.campaign.split(',').length>100||filters.campaign.split(',').some(id=>!/^\d{5,30}$/.test(id)))||filters.project!=='all'&&filters.project!==''&&filters.project.split(',').some(id=>!panelProjects.some(p=>p.id===id)))return response({message:'Filtro inválido.'},400);
     if(filters.products!=='all'&&filters.products!==''&&(filters.products.split(',').length>100||filters.products.split(',').some(id=>!/^[-a-zA-Z0-9]{1,80}$/.test(id))))return response({message:'Produto inválido.'},400);
     const phase=url.searchParams.get('phase')||'summary';if(!['sales','summary','hourly','breakdown'].includes(phase))return response({message:'Etapa inválida.'},400);
+    let board;try{board=await boardFor(env,url);}catch(e){return response({message:e.message},e.status||503);}
     if(phase==='sales'&&filters.account==='all'&&filters.business==='all'&&filters.campaign==='all'){
-      const store=await(projects.length?getOrders(request,p):storedSales(env.CENTRAL_DB,p));
-      return response(salesPacket(p,filters,store,[],[]));
+      const store=await(projects.length?getOrders(request,p):boardSales(env,p,board));
+      return response({...salesPacket(p,filters,store,[],[]),board:{id:board.id,name:board.name},salesConversion:store.conversion||null});
     }
-    const list=await accounts(request,env),selected=list.filter(a=>a.enabled!==false&&(filters.account==='all'||a.id===filters.account)&&(filters.business==='all'||(a.business?.id||'none')===filters.business));if(filters.account!=='all'&&!selected.length)return response({message:'Conta não autorizada ou desativada em Integrações.'},400);
+    const list=await accounts(request,env),selected=list.filter(a=>a.enabled!==false&&board.account(a.id)&&(filters.account==='all'||a.id===filters.account)&&(filters.business==='all'||(a.business?.id||'none')===filters.business));if(filters.account!=='all'&&!selected.length)return response({message:'Conta não autorizada ou desativada em Integrações.'},400);
     const insightTimes=[],insightHits=[];
     const insightTask=phase==='summary'&&selected.length?(async()=>{const q=new URLSearchParams({accounts:selected.map(a=>a.id).join(','),...(p.preset==='maximum'?{maximum:'true'}:{since:p.since,until:p.until})}),d=await metaSource(request,env,'insights?'+q);insightTimes.push(d.cache?.fetchedAt||Date.now());insightHits.push(Boolean(d.cache?.hit));return d.data.map(r=>({...r,account_id:batchAccount(r,selected)}));})().then(rows=>({rows}),error=>({rows:[],error})):Promise.resolve({rows:[]});
-    const exchangeTask=phase!=='sales'&&selected.some(a=>a.currency==='USD')?exchangeQuote().then(quote=>({quote}),()=>({failed:true})):Promise.resolve({quote:null});
-    let [campaigns,store,mapping,insightResult,exchangeResult]=await Promise.all([campaignsFor(request,env,selected).catch(()=>[]),projects.length?getOrders(request,p):storedSales(env.CENTRAL_DB,p),readMappings(env.CENTRAL_DB),insightTask,exchangeTask]);
+    const foreign=[...new Set(selected.map(a=>a.currency).filter(c=>c&&c!=='BRL'))];
+    const exchangeTask=phase!=='sales'&&foreign.length?Promise.all(foreign.map(c=>quoteFor(c).then(q=>[c,q]))).then(pairs=>{const map=Object.fromEntries(pairs);return {quote:{...(map.USD||{}),...map}};},()=>({failed:true})):Promise.resolve({quote:null});
+    let [campaigns,store,mapping,insightResult,exchangeResult]=await Promise.all([campaignsFor(request,env,selected).catch(()=>[]),projects.length?getOrders(request,p):boardSales(env,p,board),readMappings(env.CENTRAL_DB),insightTask,exchangeTask]);
     if(!projects.length&&filters.products!=='all'&&filters.products!==''){try{const sold=await readSoldProducts(env.CENTRAL_DB,campaigns);Object.defineProperty(filters,'productCampaigns',{value:productCampaignKeys(sold,filters.products),enumerable:false});Object.defineProperty(filters,'productPixels',{value:productPixels(sold,filters.products),enumerable:false});}catch{return response({message:'Não foi possível ligar os produtos às campanhas agora. Tente atualizar.'},503);}}
-    if(phase==='sales')return response(salesPacket(p,filters,store,campaigns,mapping.results));
+    if(phase==='sales')return response({...salesPacket(p,filters,store,campaigns,mapping.results),board:{id:board.id,name:board.name},salesConversion:store.conversion||null});
     if(phase==='breakdown'){
       const by=url.searchParams.get('by');if(!['ad','placement'].includes(by))return response({message:'Agrupamento inválido.'},400);
       try{
@@ -147,16 +155,16 @@ async function handleRequest(request,env){
     }
 
 
-    const site=await siteFunnel(env.CENTRAL_DB,p,filters.productCampaigns?{...filters,products:'all',campaign:'product',pixels:[...(filters.productPixels||[])]}:filters,data.campaigns);
+    const site=await siteFunnel(env.CENTRAL_DB,p,{...(filters.productCampaigns?{...filters,products:'all',campaign:'product',pixels:[...(filters.productPixels||[])]}:filters),boardPixels:board.pixels},data.campaigns);
     // Produto sem nenhuma campanha ligada pelo ID: o gasto fica indisponível (não é zero) e o painel explica o motivo.
     const linked=!(filters.productCampaigns instanceof Set)||filters.productCampaigns.size>0;
     const productLink=filters.productCampaigns instanceof Set?{campaigns:filters.productCampaigns.size}:null;
     const stats={...summarize(data.orders,data.insights,financialAvailable&&linked,fees,available&&linked),allTimeRevenue:store.allTimeRevenue||0,allTimePaid:store.allTimePaid||0},projectResults=panelProjects.filter(p=>matchesSelection(filters.project,p.id)).map(project=>({project:project.id,name:project.name,stats:summarize(data.orders.filter(o=>o.project===project.id),data.insights.filter(r=>mapping.results.some(m=>m.project_id===project.id&&m.account_id===r.account_id&&m.campaign_id===r.campaign_id)),financialAvailable,fees.filter(f=>f.project===project.id))}));
     Object.assign(stats,withExpenses(stats,await readExpenses(env.CENTRAL_DB).catch(()=>[]),p,filters));
     const reports=campaignReport(data.campaigns,data.orders,data.insights,financialAvailable,fees.map(f=>({...f,campaign:campaignFor(f,campaigns)})));
-    for(const r of reports){const native=selected.find(a=>a.id===r.account_id)?.currency;r.metaAccount=selected.find(a=>a.id===r.account_id);r.currency='BRL';r.nativeCurrency=native;r.budgetRate=native==='BRL'?1:native==='USD'?exchange?.rate:null;}
+    for(const r of reports){const native=selected.find(a=>a.id===r.account_id)?.currency;r.metaAccount=selected.find(a=>a.id===r.account_id);r.currency='BRL';r.nativeCurrency=native;r.budgetRate=native==='BRL'?1:exchange?.[native]?.rate??(native==='USD'?exchange?.rate:null);}
     const unmapped=campaigns.filter(c=>!mapping.results.some(m=>m.account_id===c.account_id&&m.campaign_id===c.id));
-    return response({phase:'summary',salesUpdatedAt:Date.now(),period:p,filters,stats,site,productLink,...(hourly?{hourly}:{}),projectResults,campaignReports:reports,orders:data.orders.sort((a,b)=>b.created_at-a.created_at),unattributed:data.unattributed,unmappedCampaigns:unmapped.length,campaignCatalog:campaigns,metricInsights:data.insights.map(r=>({actions:r.actions||[]})),meta:{available,retryable:!insightResult.error?.metaStatus||insightResult.error.metaStatus===429||insightResult.error.metaStatus>=500,conversionAvailable,exchange,conversionMessage,displayCurrency:'BRL',message:metaMessage,spendByCurrency:available?spendByCurrency:null,accounts:selected.map(a=>({id:a.id,currency:a.currency,timezone:a.timezone_name})),updatedAt:available?(insightTimes.length?Math.min(...insightTimes):Date.now()):null,reused:insightHits.some(Boolean),maxAgeSeconds:60},projects:panelProjects,salesCoverage:'pix-generated-paid-refunded'});
+    return response({phase:'summary',board:{id:board.id,name:board.name},salesConversion:store.conversion||null,salesUpdatedAt:Date.now(),period:p,filters,stats,site,productLink,...(hourly?{hourly}:{}),projectResults,campaignReports:reports,orders:data.orders.sort((a,b)=>b.created_at-a.created_at),unattributed:data.unattributed,unmappedCampaigns:unmapped.length,campaignCatalog:campaigns,metricInsights:data.insights.map(r=>({actions:r.actions||[]})),meta:{available,retryable:!insightResult.error?.metaStatus||insightResult.error.metaStatus===429||insightResult.error.metaStatus>=500,conversionAvailable,exchange,conversionMessage,displayCurrency:'BRL',message:metaMessage,spendByCurrency:available?spendByCurrency:null,accounts:selected.map(a=>({id:a.id,currency:a.currency,timezone:a.timezone_name})),updatedAt:available?(insightTimes.length?Math.min(...insightTimes):Date.now()):null,reused:insightHits.some(Boolean),maxAgeSeconds:60},projects:panelProjects,salesCoverage:'pix-generated-paid-refunded'});
   }
   return response({message:'Rota não encontrada.'},404);
 }

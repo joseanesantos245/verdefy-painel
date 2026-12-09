@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {validateSale} from '../services/sales/worker.js';
 const base={source:'gokoco',orderId:'order-1',status:'paid',confirmedByProvider:true,currency:'BRL',amount:1000,paidAt:new Date().toISOString()};
-test('recebedor exige confirmação da fonte e centavos inteiros; remove dados pessoais',()=>{assert.equal(validateSale(base).amount,1000);for(const patch of [{status:'pending'},{confirmedByProvider:false},{amount:1.2},{currency:'USD'},{netAmount:1001},{orderId:'../x'}])assert.throws(()=>validateSale({...base,...patch}));assert.equal(validateSale({...base,document:'sensitive'}).document,undefined);});
+test('recebedor exige confirmação da fonte e centavos inteiros; remove dados pessoais',()=>{assert.equal(validateSale(base).amount,1000);for(const patch of [{status:'pending'},{confirmedByProvider:false},{amount:1.2},{currency:'dolar'},{netAmount:1001},{orderId:'../x'}])assert.throws(()=>validateSale({...base,...patch}));assert.equal(validateSale({...base,document:'sensitive'}).document,undefined);});
 import receiver from '../services/sales/worker.js';
 import {timingSafeEqual} from 'node:crypto';
 crypto.subtle.timingSafeEqual=timingSafeEqual;

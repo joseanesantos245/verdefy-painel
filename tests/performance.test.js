@@ -53,7 +53,7 @@ test('authenticated Meta cache still checks the current connection and never ser
 
 test('hourly stage does not invent zero cost when account currency cannot be converted',async()=>{
  const {env,req}=await fixture(async request=>{const kind=new URL(request.url).pathname.split('/').pop();if(kind==='accounts')return Response.json({data:[{...account,currency:'EUR'}]});if(kind==='campaigns')return Response.json({data:campaigns});throw Error('Provider must not receive an invalid hourly query');});
- const result=await(await handle(req('/api/dashboard?phase=hourly'),env)).json();assert.equal(result.hourly.available,false);assert.match(result.hourly.message,/moeda/);assert.equal(result.hourly.bins,undefined);
+ const real=globalThis.fetch;globalThis.fetch=async()=>{throw Error('sem rede no teste');};let result;try{result=await(await handle(req('/api/dashboard?phase=hourly'),env)).json();}finally{globalThis.fetch=real;}assert.equal(result.hourly.available,false);assert.match(result.hourly.message,/moeda|Cotação/);assert.equal(result.hourly.bins,undefined);
 });
 
 test('warm sales reads do not perform schema writes or mapping/Meta queries',async()=>{
