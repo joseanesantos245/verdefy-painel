@@ -753,3 +753,9 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 
 - Removida a barra flutuante de total do celular (duplicava a linha Total da tabela). Caixa da tabela no celular cabe entre topo e abas. Cabeçalho das tabelas redimensionáveis usa a borda das células (divisórias alinhadas). Commit 71d115c.
 - Sem sessão: /login 200, /api/session 401, / 303.
+
+
+## 2026-12-09 — Tabela termina no pé da tela no computador (verdefy 5b4f365b)
+
+- `dist/table-fit.js`: a caixa da tabela de campanhas ganha a altura até o pé da tela; linha Total e rolagem lateral visíveis ao abrir. No celular (filtros ocupam a tela) mantém a altura do CSS. Commit 85b47a8.
+- Sem sessão: /login 200, /api/session 401, / e /table-fit.js 303.
