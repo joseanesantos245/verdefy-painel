@@ -741,3 +741,9 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 
 - Meta Ads › Campanhas: barra de ações em uma linha — contador só com o número e ícones ativar/pausar/orçamento CBO (nome no title/aria-label). Nota de rodapé de letras pequenas removida. Commit 1815064.
 - Sem sessão: /login 200, /api/session 401, / 303. Tela autenticada não conferida pelo agente.
+
+
+## 2026-12-09 — Notificações de Pix com urgência alta (verdefy 9f2095b3)
+
+- Diagnóstico: avisos de Pix Gerado eram aceitos pelo FCM ~4 s após o Pix; o atraso vinha do Android (Doze) por falta do cabeçalho Urgency. Agora `urgency: high` em `services/sales/push.js` (commit 91d3b22). Portal `customer-source/services/sales/push.js` ainda sem a mudança.
+- Sem sessão: /login 200, /api/session 401, / 303. Entrega no aparelho não conferida pelo agente.
