@@ -118,3 +118,14 @@ html[data-theme] table.column-resizable thead th .column-resize-handle:is(:hover
 .board-empty{color:var(--muted,#b0c1bb);font-style:italic}
 .board-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
 .board-actions .danger{background:transparent;border:1px solid var(--red,#ed6373);color:var(--red,#ed6373)}
+
+/* Pixel Verdefy simplificado */
+.quick-pixel-form{display:grid;gap:12px}.quick-pixel-form label{display:grid;gap:6px}
+.quick-pixel-more summary{cursor:pointer;color:var(--green,#40b454);font-size:13px}.quick-pixel-more small{display:block;margin-top:6px;color:var(--muted,#b0c1bb)}
+.pixel-ready{display:grid;gap:8px;margin:14px 0;padding:12px;border:1px solid var(--green,#40b454);border-radius:10px;background:#40b45414}
+.pixel-ready textarea{width:100%;font-family:monospace;font-size:12px}
+.pixel-token-form{display:grid;gap:8px;margin-top:8px}
+.pixel-domains{display:grid;gap:6px;margin:8px 0}.pixel-domain-list{display:flex;flex-wrap:wrap;gap:6px}
+.pixel-domain{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--edge,#3b524a);border-radius:999px;font-size:13px}
+.pixel-domain-remove{padding:0 4px;border:0;background:transparent;color:var(--red,#ed6373);cursor:pointer}
+.pixel-domain-form{display:flex;gap:6px}.pixel-domain-form input{flex:1;min-width:0}

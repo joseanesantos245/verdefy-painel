@@ -27,6 +27,17 @@ function technicalDetails(pixel,data){
  return box;
 }
 
+function domainsBox(pixel,{api,feedback,reload}){
+ const box=node('div',undefined,'pixel-domains'),list=node('div',undefined,'pixel-domain-list'),extras=pixel.extra_origins?String(pixel.extra_origins).split(','):[];
+ box.append(node('span','Domínios do script','pixel-label'));
+ if(!pixel.origin)list.append(node('small','Nenhum ainda: o primeiro site que receber visitas entra sozinho.'));
+ for(const o of [pixel.origin,...extras].filter(Boolean)){const chip=node('span',o.replace(/^https:\/\//,''),'pixel-domain');if(o!==pixel.origin){const x=button('✕','pixel-domain-remove');x.title='Remover '+o;x.setAttribute('aria-label','Remover '+o);x.onclick=async()=>{if(!confirm('Remover '+o+'? O script deixa de funcionar nesse domínio.'))return;try{await api({action:'remove-origin',tracker:pixel.id,origin:o});await reload();feedback('Domínio removido.');}catch(e){feedback(e.message);}};chip.append(x);}list.append(chip);}
+ const add=button('+ Adicionar domínio','secondary');
+ add.onclick=()=>{const form=node('form',undefined,'pixel-domain-form'),input=document.createElement('input'),ok=node('button','Liberar');input.placeholder='minhaloja.com';input.setAttribute('aria-label','Novo domínio');input.autocapitalize='off';input.spellcheck=false;ok.type='submit';form.append(input,ok);add.replaceWith(form);input.focus();
+  form.onsubmit=async e=>{e.preventDefault();ok.disabled=true;try{const r=await api({action:'add-origin',tracker:pixel.id,origin:input.value});await reload();feedback((r.already?'Esse domínio já estava liberado. ':'Domínio '+r.origin.replace(/^https:\/\//,'')+' liberado. ')+'Use o mesmo script deste Pixel nas páginas dele.');}catch(err){feedback(err.message);ok.disabled=false;}};};
+ box.append(list,add);return box;
+}
+
 export function renderPixelCards(container,data,ctx){
  const {api,feedback,copyText,reload,accounts,receiver}=ctx;container.replaceChildren();
  if(!data.pixels.length){container.append(node('p','Nenhum Pixel Verdefy criado ainda. Crie o primeiro ao lado.'));return;}
@@ -35,7 +46,9 @@ export function renderPixelCards(container,data,ctx){
   const dest=data.destinations?.find(d=>d.tracker_id===pixel.id),on=!!dest?.enabled;
   const card=node('div',undefined,'integration-profile pixel-card');
   const head=node('div',undefined,'pixel-head');head.append(node('strong',pixel.name),node('span',!dest?'Sem Pixel da Meta':on?'Enviando à Meta':'Envio desligado','pixel-chip'+(on?' on':'')));
-  card.append(head,node('small',pixel.origin+' · '+(pixel.visits||0)+' visitas'+(pixel.last_visit?' · última em '+new Date(pixel.last_visit).toLocaleString('pt-BR'):'')));
+  card.append(head,node('small',(pixel.origin?'':'Domínio: registrado na primeira visita · ')+(pixel.visits||0)+' visitas'+(pixel.last_visit?' · última em '+new Date(pixel.last_visit).toLocaleString('pt-BR'):'')));
+  // Domínios onde o script vale (todas as páginas de cada um).
+  card.append(domainsBox(pixel,ctx));
   // 1. Script do site
   const snippet=scriptFor(receiver,pixel.id),code=document.createElement('textarea');code.readOnly=true;code.rows=2;code.value=snippet;code.setAttribute('aria-label','Script de '+pixel.name);
   const copy=button('Copiar script do site');copy.classList.add('fx-copy');copy.onclick=()=>copyText(snippet);
@@ -45,8 +58,11 @@ export function renderPixelCards(container,data,ctx){
   const pickerArea=node('div');let picker=null;const save=button('Salvar Pixel da Meta');save.disabled=true;
   const openPicker=()=>{picker=metaPicker(accounts(),()=>save.disabled=!picker.value(),feedback);pickerArea.replaceChildren(picker.element,save);};
   save.onclick=async()=>{const v=picker?.value();if(!v)return;save.disabled=true;try{await api({action:'destination',tracker:pixel.id,...v});if(on)await api({action:'activate-destination',tracker:pixel.id,confirmOtherSenderStopped:true});await reload();feedback(on?'Pixel da Meta trocado e envio mantido ligado.':'Pixel da Meta salvo. Ligue o envio quando quiser.');}catch(e){feedback(e.message);save.disabled=false;}};
-  if(dest){const row=node('div',undefined,'pixel-row');const change=button('Trocar','secondary');change.onclick=()=>{openPicker();change.hidden=true;};row.append(node('span','Pixel '+dest.pixel_id),change);step2.append(row);}
-  else openPicker();
+  // Pixel com token próprio: troca é por token (sem conta conectada).
+  const openToken=()=>{const form=node('form',undefined,'pixel-token-form'),id=document.createElement('input'),tok=document.createElement('input'),ok=node('button','Salvar');id.value=dest?.pixel_id||'';id.placeholder='ID do Pixel do Facebook';id.inputMode='numeric';tok.type='password';tok.placeholder='Token da API de Conversões';tok.autocomplete='off';ok.type='submit';form.append(id,tok,ok);
+   form.onsubmit=async e=>{e.preventDefault();ok.disabled=true;try{await api({action:'quick-token',tracker:pixel.id,metaPixel:id.value.trim(),token:tok.value.trim()});await reload();feedback('Pixel do Facebook e token atualizados; envio ligado.');}catch(err){feedback(err.message);ok.disabled=false;}};pickerArea.replaceChildren(form);};
+  if(dest){const row=node('div',undefined,'pixel-row');const change=button(dest.direct?'Trocar token':'Trocar','secondary');change.onclick=()=>{dest.direct?openToken():openPicker();change.hidden=true;};row.append(node('span','Pixel '+dest.pixel_id+(dest.direct?' · via token da API de Conversões':'')),change);step2.append(row);}
+  else openToken();
   step2.append(pickerArea);
   if(dest){
    const toggle=node('label',undefined,'integration-account pixel-toggle'),input=document.createElement('input');input.type='checkbox';input.checked=on;input.setAttribute('aria-label','Enviar eventos à Meta');
@@ -70,17 +86,17 @@ export function renderPixelCards(container,data,ctx){
  }
 }
 
-// Formulário "Criar Pixel Verdefy": nome, domínio, conta + Pixel da Meta (opcional) e ligar envio.
+// Formulário "Criar Pixel Verdefy": só o ID do Pixel do Facebook e o token da API de Conversões (nome opcional).
+// O servidor confere na Meta, guarda o token cifrado, liga o envio e devolve o script único do site.
 export function initPixelForm(form,ctx){
- const {api,feedback,reload,accounts}=ctx,slot=form.querySelector('#pixel-meta-slot'),send=form.querySelector('[name=send]');let picker=null;
- const mount=()=>{picker=metaPicker(accounts(),()=>{if(send)send.disabled=!picker.value();},feedback);slot.replaceChildren(picker.element);if(send){send.disabled=true;send.checked=false;}};
- mount();
- form.addEventListener('verdefy:accounts',mount);
- form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button[type=submit],button:not([type])');b.disabled=true;
-  try{const f=new FormData(form),meta=picker?.value();if(send?.checked&&!confirm(DUPLICATE_WARNING)){b.disabled=false;return;}
-   const created=await api({action:'pixel',name:f.get('name'),origin:f.get('origin')});
-   if(meta)await api({action:'destination',tracker:created.id,...meta});
-   if(meta&&send?.checked)await api({action:'activate-destination',tracker:created.id,confirmOtherSenderStopped:true});
-   form.reset();mount();await reload();feedback('Pixel Verdefy criado. Copie o script do site no cartão ao lado e cole no <head> da página.');}
-  catch(err){feedback(err.message);}finally{b.disabled=false;}};
+ const {api,feedback,reload,copyText}=ctx,ready=document.getElementById('pixel-ready');
+ form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button[type=submit]');b.disabled=true;b.textContent='Conferindo na Meta…';
+  try{const f=new FormData(form);
+   const created=await api({action:'quick-pixel',metaPixel:String(f.get('metaPixel')||'').trim(),token:String(f.get('token')||'').trim(),name:f.get('name')});
+   form.reset();
+   if(ready){ready.hidden=false;ready.replaceChildren();const code=document.createElement('textarea');code.readOnly=true;code.rows=2;code.value=created.script;code.setAttribute('aria-label','Script do site');
+    const copy=button('Copiar script');copy.classList.add('fx-copy');copy.onclick=()=>copyText(created.script);
+    ready.append(node('strong','Pronto! "'+created.name+'" já está enviando à Meta.'),node('small','Cole este script no <head> de todas as páginas do site (oferta, checkout e obrigado). Mais nada é necessário.'),code,copy);copy.focus();}
+   await reload();feedback('Pixel Verdefy criado e ligado ao Pixel do Facebook '+created.metaPixel+'.');}
+  catch(err){feedback(err.message);}finally{b.disabled=false;b.textContent='Gerar Pixel Verdefy';}};
 }

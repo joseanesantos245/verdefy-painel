@@ -1,5 +1,5 @@
 import {saveNavigation} from './modules/navigation-state.js';
-import {renderPixelCards,initPixelForm} from './pixel-ui.js?v=pixel1';
+import {renderPixelCards,initPixelForm} from './pixel-ui.js?v=quick2';
 import {loadTests} from './integration-tests-ui.js';
 const $=id=>document.getElementById(id);let currentCatalog=null,integrationData=null;
 const receiver='https://verdefy.loja-oficial.workers.dev';

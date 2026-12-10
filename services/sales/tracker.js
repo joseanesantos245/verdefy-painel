@@ -1,5 +1,5 @@
 export function installTracker(config){
- if(!(config.origins||[config.origin]).includes(location.origin))return;
+ const allowedOrigins=(config.origins||[config.origin]).filter(Boolean);if(allowedOrigins.length&&!allowedOrigins.includes(location.origin))return;
  const keys=['utm_id','utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','gclid','ttclid'];
  const storage='verdefy:'+config.id;let saved={};try{saved=JSON.parse(localStorage.getItem(storage)||'{}');}catch{}
  const p=new URLSearchParams(location.search);if(keys.some(k=>p.has(k))){saved={at:Date.now()};for(const k of keys)if(p.get(k))saved[k]=p.get(k).slice(0,500);try{localStorage.setItem(storage,JSON.stringify(saved));}catch{}}

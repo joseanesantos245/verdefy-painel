@@ -57,7 +57,7 @@ const salesPrompt=px=>`Quero ligar minha loja ${px?.origin||''} ao Verdefy (pain
 9. Se a página tiver o Pixel da Meta (fbq), mantenha, mas remova o evento Purchase (compra) da página de obrigado: a compra vai pelo servidor do Verdefy. Não mexa em mais nenhum rastreamento.`;
 // Sem aviso de cookies na loja (decisão do proprietário, 08/12/2026). data-policy/data-banner antigos continuam aceitos pelo script.
 const scriptTag=id=>'<script defer src="'+RECEIVER+'/verdefy.js?pixel='+id+'"></script>';
-const scriptPrompt=(px,simple)=>`Quero instalar o rastreamento do Verdefy no meu site ${px.origin}. Faça exatamente assim:
+const scriptPrompt=(px,simple)=>`Quero instalar o rastreamento do Verdefy no meu site ${px.origin||'https://seu-dominio.com'}. Faça exatamente assim:
 
 1. Cole esta linha, sem alterar nada, dentro do <head> de TODAS as páginas do site (venda, checkout e obrigado), o mais no alto possível:
    ${scriptTag(px.id)}
@@ -66,9 +66,9 @@ const scriptPrompt=(px,simple)=>`Quero instalar o rastreamento do Verdefy no meu
 ${simple?`4. Pixel da Meta: se a página ainda não tem o código base do Pixel da Meta (fbq), me peça o código (Gerenciador de Eventos → Pixel → Configurar → Instalar o código manualmente) e cole logo abaixo da linha do Verdefy. Use um só código de Pixel por página.`:`4. Se a página já tem o Pixel da Meta (fbq), mantenha, mas remova o evento Purchase (compra) da página de obrigado: a compra vai pelo servidor do Verdefy. Se não tem, não instale: o Verdefy envia visitas e início de checkout pelo servidor.`}
 5. Não remova nem altere nenhum outro script.
 5b. Início de checkout: se o checkout NÃO fica num endereço com /checkout, /pagamento ou /finalizar (ex.: abre na mesma página), adicione Verdefy.track('InitiateCheckout') no momento em que o checkout abre (uma vez). Se fica num desses endereços, não faça nada.
-6. Publique o site e confira: abra ${px.origin}/?utm_source=verdefy-teste e veja na aba Rede (Network) do navegador uma chamada para ${RECEIVER}/v1/events com resposta 2xx.
+6. Publique o site e confira: abra ${px.origin||'https://seu-dominio.com'}/?utm_source=verdefy-teste e veja na aba Rede (Network) do navegador uma chamada para ${RECEIVER}/v1/events com resposta 2xx.
 7. Me mostre em quais arquivos a linha foi colocada.`;
-const privacyPrompt=(px,html)=>`Publique uma página de Política de Privacidade e Cookies no meu site${px?' '+px.origin:''}, no endereço /privacidade (ex.: ${px?px.origin:'https://minha-loja.com'}/privacidade).
+const privacyPrompt=(px,html)=>`Publique uma página de Política de Privacidade e Cookies no meu site${px?' '+px.origin:''}, no endereço /privacidade (ex.: ${px?.origin?px.origin:'https://minha-loja.com'}/privacidade).
 
 1. Use exatamente o HTML abaixo como conteúdo da página. Não resuma nem altere os textos legais.
 2. Se o site usa construtor (Elementor, WordPress, Webflow, Lovable), crie a página com o endereço /privacidade e cole o HTML num bloco de HTML personalizado.
@@ -207,17 +207,18 @@ const RENDER={
   b.append(grid);
  },
  tracker(b){
-  b.append(p('O rastreador é a “identidade” da loja no Verdefy: ele registra as visitas e liga cada venda ao anúncio. Use o <strong>domínio exato</strong> da página de venda.'));
+  b.append(p('O rastreador é a “identidade” da loja no Verdefy: registra as visitas, guarda as UTMs, liga cada venda ao anúncio e envia os eventos ao seu Pixel do Facebook. Basta o <strong>ID do Pixel do Facebook</strong> e o <strong>token da API de Conversões</strong>; o domínio é registrado sozinho na primeira visita.'));
   const pixels=data?.pixels||[];
-  if(pixels.length){const label=el('label',null,'Usar um rastreador existente');const sel=document.createElement('select');sel.append(new Option('Escolha…',''),...pixels.map(x=>new Option(x.name+' — '+x.origin,x.id)));sel.value=state.pixel||'';sel.onchange=()=>{state.pixel=sel.value;save();render();};label.append(sel);b.append(label);}
-  const form=el('form','kit-form');form.innerHTML='<label>Nome<input name="name" maxlength="80" required placeholder="Moldes low ticket"></label><label>Domínio da página de venda<input name="origin" type="url" required placeholder="https://minha-oferta.com"></label><button>Criar rastreador</button><p class="kit-msg" role="status"></p>';
-  form.onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(form));try{const d=await api({action:'pixel',name:f.name,origin:f.origin});state.pixel=d.id;save();await load();}catch(err){form.querySelector('.kit-msg').textContent=err.message;}};
+  if(pixels.length){const label=el('label',null,'Usar um rastreador existente');const sel=document.createElement('select');sel.append(new Option('Escolha…',''),...pixels.map(x=>new Option(x.name+' — '+(x.origin||'domínio na primeira visita'),x.id)));sel.value=state.pixel||'';sel.onchange=()=>{state.pixel=sel.value;save();render();};label.append(sel);b.append(label);}
+  const form=el('form','kit-form');form.autocomplete='off';form.innerHTML='<label>ID do Pixel do Facebook<input name="metaPixel" inputmode="numeric" required placeholder="Ex.: 1234567890123456"></label><label>Token da API de Conversões<input name="token" type="password" required placeholder="Cole o token gerado no Pixel" spellcheck="false"></label><small>Gerenciador de Eventos → abra o Pixel → <strong>Configurações</strong> → <strong>API de Conversões</strong> → <strong>Gerar token de acesso</strong>.</small><label>Nome (opcional)<input name="name" maxlength="80" placeholder="Ex.: Moldes low ticket"></label><button>Criar rastreador</button><p class="kit-msg" role="status"></p>';
+  form.onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(form)),go=form.querySelector('button'),msg=form.querySelector('.kit-msg');go.disabled=true;msg.textContent='Conferindo na Meta…';try{const d=await api({action:'quick-pixel',metaPixel:String(f.metaPixel||'').trim(),token:String(f.token||'').trim(),name:f.name});state.pixel=d.id;metaSaved=true;save();await load();}catch(err){msg.textContent=err.message;go.disabled=false;}};
   b.append(el('h4',null,pixels.length?'Ou criar um novo':'Criar rastreador'),form);
   if(state.pixel&&!pixel())b.append(tip('O rastreador escolhido antes não foi encontrado (pode ter sido apagado na aba Pixel). Escolha ou crie outro.'));
-  if(pixel())b.append(tip('✓ Rastreador escolhido: <strong>'+esc(pixel().name)+'</strong> ('+esc(pixel().origin)+'). Se a loja usar outro domínio também (ex.: com www), cadastre na aba Pixel.'));
+  if(pixel())b.append(tip('✓ Rastreador escolhido: <strong>'+esc(pixel().name)+'</strong> ('+esc(pixel().origin||'domínio registrado na primeira visita')+')'+(destination()?.enabled?' · enviando ao Pixel do Facebook '+esc(destination().pixel_id):'')+'. Se a loja usar mais de um domínio (ex.: com www ou checkout em outro endereço), use <strong>+ Adicionar domínio</strong> na aba Pixel Verdefy.'));
  },
  meta(b){
   if(!pixel()){b.append(tip('Escolha ou crie o rastreador no passo anterior.'));return;}
+  if(destination()?.direct&&destination()?.enabled){b.append(tip('✅ <strong>Pronto.</strong> Este rastreador já envia Compra, Pix gerado, checkout e visitas para o Pixel do Facebook '+esc(destination().pixel_id)+' pelo token da API de Conversões. Nada a fazer aqui; siga para o próximo passo.'),tip('Confira que <strong>nenhuma outra ferramenta</strong> (Utmify, plugin, plataforma) envia a compra para este mesmo Pixel, senão a venda conta em dobro.'));metaSaved=false;return;}
   b.append(p('Escolha a <strong>conta de anúncios</strong> e o <strong>Pixel da Meta</strong> desta oferta. O Verdefy passa a enviar <strong>Compra</strong> e <strong>Pix gerado</strong> direto do servidor para esse Pixel, com os dados do comprador criptografados.'));
   const dest=destination();if(metaSaved&&dest?.enabled){b.append(tip('✅ <strong>Salvo e ligado!</strong> A partir de agora, compras e Pix gerados deste rastreador vão para o Pixel '+esc(dest.pixel_id)+'. Pode seguir para o próximo passo.'));metaSaved=false;}else if(dest)b.append(tip('Destino atual: Pixel '+esc(dest.pixel_id)+(dest.enabled?' · <strong>envio ligado ✓</strong>. Só mexa abaixo se quiser trocar de Pixel.':' · salvo, <strong>envio desligado</strong>')));
   const form=el('form','kit-form');form.innerHTML='<label>Conta de anúncios<select name="account" required><option value="">Carregando…</option></select></label><label>Pixel da Meta<select name="pixel" required><option value="">Escolha a conta primeiro</option></select></label><label class="kit-check"><input type="checkbox" name="alone" required> Confirmo que <strong>nenhuma outra ferramenta</strong> (Utmify, plugin, plataforma) envia compras pelo servidor para este Pixel — senão as compras contam em dobro.</label><button>'+(dest?.enabled?'Trocar Pixel (envio continua ligado)':'Salvar e ligar o envio')+'</button><p class="kit-msg" role="status"></p>';

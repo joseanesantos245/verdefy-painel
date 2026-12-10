@@ -65,7 +65,7 @@ async function handleRequest(request,env){
   if(!env.CENTRAL_DB)return response({message:'Banco central não configurado.'},503);
   if(request.method!=='GET'&&(request.headers.get('Origin')!==url.origin||!request.headers.get('Content-Type')?.startsWith('application/json')))return response({message:'Origem inválida.'},403);
   if(url.pathname==='/api/push')return pushSettings(request,env);
-  if(url.pathname==='/api/integrations')return integrationSettings(request,env.CENTRAL_DB,()=>accounts(request,env),async id=>(await metaSource(request,env,'pixels?account='+id)).data);
+  if(url.pathname==='/api/integrations')return integrationSettings(request,env.CENTRAL_DB,()=>accounts(request,env),async id=>(await metaSource(request,env,'pixels?account='+id)).data,env);
   if(url.pathname==='/api/integration-tests'){await initIntegrations(env.CENTRAL_DB);return integrationTests(request,env.CENTRAL_DB);}
   if(url.pathname==='/api/boards')return boardsApi(request,env.CENTRAL_DB,()=>accounts(request,env));
   if(url.pathname==='/api/fees')return feeSettings(request,env.CENTRAL_DB);

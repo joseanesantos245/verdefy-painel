@@ -1,5 +1,5 @@
 import {recordDiagnostic} from '../../dist/modules/integration-tests.js';
-import {trackerOrigins,allowedTrackerOrigin} from './origins.js';
+import {trackerOrigins,allowedTrackerOrigin,claimableOrigin} from './origins.js';
 import {queuePush,drainPush} from './push.js';
 import {enqueueCapi,drainCapi} from './capi.js';
 import {installConsent} from './consent.js';
@@ -81,7 +81,7 @@ async function publicTracking(req,env,u){
  const origin=req.headers.get('Origin')||'';
  const cors={'Access-Control-Allow-Origin':origin,'Vary':'Origin','Access-Control-Allow-Methods':'POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type','Cache-Control':'no-store'};
  if(req.method==='OPTIONS'){
-  const allowed=await env.DB.prepare('SELECT id FROM tracking_pixels WHERE origin=? UNION SELECT pixel_id AS id FROM tracking_pixel_origins WHERE origin=? LIMIT 1').bind(origin,origin).first();return new Response(null,{status:allowed?204:403,headers:allowed?cors:{}});
+  const allowed=await env.DB.prepare('SELECT id FROM tracking_pixels WHERE origin=? UNION SELECT pixel_id AS id FROM tracking_pixel_origins WHERE origin=? LIMIT 1').bind(origin,origin).first()||claimableOrigin(origin)&&await env.DB.prepare("SELECT id FROM tracking_pixels WHERE origin='' UNION SELECT pixel_id AS id FROM tracking_pixel_auto LIMIT 1").first().catch(()=>null);return new Response(null,{status:allowed?204:403,headers:allowed?cors:{}});
  }
  if(req.method!=='POST'||req.headers.get('content-type')?.split(';')[0]!=='application/json')return new Response('Invalid request',{status:400});
  const declared=Number(req.headers.get('content-length')||0);if(declared>6000)return new Response('Too large',{status:413});
