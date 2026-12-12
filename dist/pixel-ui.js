@@ -89,14 +89,20 @@ export function renderPixelCards(container,data,ctx){
 // Formulário "Criar Pixel Verdefy": só o ID do Pixel do Facebook e o token da API de Conversões (nome opcional).
 // O servidor confere na Meta, guarda o token cifrado, liga o envio e devolve o script único do site.
 export function initPixelForm(form,ctx){
- const {api,feedback,reload,copyText}=ctx,ready=document.getElementById('pixel-ready');
- form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button[type=submit]');b.disabled=true;b.textContent='Conferindo na Meta…';
-  try{const f=new FormData(form);
-   const created=await api({action:'quick-pixel',metaPixel:String(f.get('metaPixel')||'').trim(),token:String(f.get('token')||'').trim(),name:f.get('name')});
+ const {api,feedback,reload,copyText}=ctx,ready=document.getElementById('pixel-ready'),msg=form.querySelector('.quick-pixel-msg');
+ // Mensagem ao lado do botão (o aviso geral fica no topo e passava despercebido).
+ const say=(text,ok)=>{if(msg){msg.hidden=!text;msg.textContent=text||'';msg.classList.toggle('is-ok',!!ok);}if(text)feedback(text);};
+ form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button[type=submit]'),f=new FormData(form);
+  const metaPixel=String(f.get('metaPixel')||'').replace(/\D/g,''),token=String(f.get('token')||'').replace(/\s+/g,'');
+  if(!/^\d{5,30}$/.test(metaPixel)){say('Cole o ID do Pixel do Facebook (o número que aparece no Gerenciador de Eventos).');form.metaPixel.focus();return;}
+  if(token.length<20){say('Cole o token da API de Conversões inteiro.');form.token.focus();return;}
+  b.disabled=true;b.textContent='Conferindo na Meta…';say('');
+  try{
+   const created=await api({action:'quick-pixel',metaPixel,token,name:f.get('name')});
    form.reset();
    if(ready){ready.hidden=false;ready.replaceChildren();const code=document.createElement('textarea');code.readOnly=true;code.rows=2;code.value=created.script;code.setAttribute('aria-label','Script do site');
     const copy=button('Copiar script');copy.classList.add('fx-copy');copy.onclick=()=>copyText(created.script);
-    ready.append(node('strong','Pronto! "'+created.name+'" já está enviando à Meta.'),node('small','Cole este script no <head> de todas as páginas do site (oferta, checkout e obrigado). Mais nada é necessário.'),code,copy);copy.focus();}
-   await reload();feedback('Pixel Verdefy criado e ligado ao Pixel do Facebook '+created.metaPixel+'.');}
-  catch(err){feedback(err.message);}finally{b.disabled=false;b.textContent='Gerar Pixel Verdefy';}};
+    ready.append(node('strong','Pronto! "'+created.name+'" já está enviando à Meta.'),node('small','Cole este script no <head> de todas as páginas do site (oferta, checkout e obrigado). Mais nada é necessário.'+(created.verified===false?' A Meta não deixou ler o nome do Pixel com este token (normal em alguns tokens); a primeira visita confirma o envio.':'')),code,copy);copy.focus();}
+   await reload();say('Pixel Verdefy criado e ligado ao Pixel do Facebook '+created.metaPixel+'.',true);}
+  catch(err){say(/JSON|Unexpected token/i.test(err.message)?'O servidor não respondeu direito. Recarregue a página e tente de novo.':err.message);}finally{b.disabled=false;b.textContent='Gerar Pixel Verdefy';}};
 }

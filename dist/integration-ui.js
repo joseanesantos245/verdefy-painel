@@ -1,11 +1,11 @@
 import {saveNavigation} from './modules/navigation-state.js';
-import {renderPixelCards,initPixelForm} from './pixel-ui.js?v=quick2';
+import {renderPixelCards,initPixelForm} from './pixel-ui.js?v=quick3';
 import {loadTests} from './integration-tests-ui.js';
 const $=id=>document.getElementById(id);let currentCatalog=null,integrationData=null;
 const receiver='https://verdefy.loja-oficial.workers.dev';
 const feedback=text=>$('integration-feedback').textContent=text;
 const pixelCtx={api,feedback,copyText:t=>copyText(t),reload:()=>loadIntegrationData(),accounts:()=>currentCatalog?.accounts||[],receiver};
-async function api(body){const r=await fetch('/api/integrations',{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.message||'Nao foi possivel consultar integracoes.');return d;}
+async function api(body){const r=await fetch('/api/integrations',{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,cache:'no-store'});const d=await r.json().catch(()=>({message:r.status===401?'Sua sessão expirou. Entre de novo no painel.':'O servidor não respondeu direito (código '+r.status+'). Recarregue a página e tente de novo.'}));if(!r.ok)throw Error(d.message||'Nao foi possivel consultar integracoes.');return d;}
 function node(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
 function tab(name){name=saveNavigation({integrationTab:name}).integrationTab;if(name==='tests')loadTests();for(const p of document.querySelectorAll('[data-integration-panel]'))p.hidden=p.dataset.integrationPanel!==name;for(const b of document.querySelectorAll('[data-integration-tab]'))b.classList.toggle('selected',b.dataset.integrationTab===name);if(['webhooks','pixels','utms'].includes(name))loadIntegrationData();}
 document.addEventListener('verdefy:integration-tab',e=>tab(e.detail));

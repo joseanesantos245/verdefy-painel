@@ -14,11 +14,19 @@ export async function sendWithToken(env,pixel,token,event,send=fetch){
  const r=await send(graph(env)+pixel+'/events',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({data:[event]}),signal:AbortSignal.timeout(15000)});
  return capiResult(r);
 }
-// Confere na Meta se o token enxerga o Pixel (leitura apenas; nenhum evento é enviado). Devolve o nome do Pixel.
+// Confere na Meta (só leitura; nenhum evento é enviado). 1) lê o Pixel com o token: confirma ID e nome.
+// 2) O token gerado no Gerenciador de Eventos pode só ENVIAR eventos, sem permissão de leitura do Pixel: nesse caso
+// confere que o token é válido (GET /me) e aceita sem o nome; o primeiro evento aceito pela Meta confirma o Pixel.
+// Token inválido/expirado (código 190) é sempre recusado.
 export async function checkPixelToken(env,pixel,token,send=fetch){
- let r,d={};try{r=await send(graph(env)+pixel+'?fields=id,name',{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)});d=await r.json().catch(()=>({}));}
- catch{throw Object.assign(Error('META_DOWN'),{publicMessage:'Não foi possível falar com a Meta agora. Tente de novo em instantes.'});}
- if(r.ok&&String(d.id)===pixel)return {name:typeof d.name==='string'?d.name.slice(0,80):''};
- const code=Number(d.error?.code);
- throw Object.assign(Error('REJECTED'),{publicMessage:code===190?'A Meta recusou o token: ele está errado ou expirou. Gere um novo no Gerenciador de Eventos.':code===100||code===803||r.status===404?'A Meta não encontrou esse ID de Pixel com esse token. Confira o ID e gere o token no próprio Pixel.':'A Meta recusou esse Pixel ou token. Confira o ID e gere o token no próprio Pixel, em Configurações → API de Conversões.'});
+ const get=async path=>{try{const r=await send(graph(env)+path,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)});return {r,d:await r.json().catch(()=>({}))};}
+  catch{throw Object.assign(Error('META_DOWN'),{publicMessage:'Não foi possível falar com a Meta agora. Tente de novo em instantes.'});}};
+ const invalid=()=>Object.assign(Error('REJECTED'),{publicMessage:'A Meta recusou o token: ele está incompleto, errado ou expirou. Gere um novo no Gerenciador de Eventos (Pixel → Configurações → API de Conversões → Gerar token) e cole inteiro.'});
+ const a=await get(pixel+'?fields=id,name');
+ if(a.r.ok&&String(a.d.id)===pixel)return {name:typeof a.d.name==='string'?a.d.name.slice(0,80):'',verified:true};
+ if(Number(a.d.error?.code)===190)throw invalid();
+ const me=await get('me?fields=id');
+ if(me.r.ok&&me.d.id)return {name:'',verified:false};
+ if(Number(me.d.error?.code)===190||me.r.status===401)throw invalid();
+ throw Object.assign(Error('REJECTED'),{publicMessage:'A Meta não aceitou esse token. Gere o token no próprio Pixel (Configurações → API de Conversões → Gerar token) e cole inteiro.'});
 }

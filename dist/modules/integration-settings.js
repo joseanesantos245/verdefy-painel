@@ -95,9 +95,9 @@ export async function integrationSettings(req,db,accountList,pixelList=async()=>
  // Caminho simples: ID do Pixel da Meta + token da API de Conversões. Confere na Meta, guarda o token cifrado,
  // cria o Pixel Verdefy já enviando (domínio detectado na primeira visita) e devolve o script único do site.
  if(d.action==='quick-pixel'||d.action==='quick-token'){
-  const metaPixel=String(d.metaPixel||'').trim(),token=String(d.token||'').trim();
-  if(!/^\d{5,30}$/.test(metaPixel))return json({message:'Cole o ID do Pixel da Meta (só números).'},400);
-  if(token.length<20||token.length>1000||/\s/.test(token))return json({message:'Cole o token da API de Conversões inteiro (sem espaços).'},400);
+  const metaPixel=String(d.metaPixel||'').replace(/\D/g,''),token=String(d.token||'').replace(/\s+/g,'');
+  if(!/^\d{5,30}$/.test(metaPixel))return json({message:'Cole o ID do Pixel do Facebook (o número que aparece no Gerenciador de Eventos).'},400);
+  if(token.length<20||token.length>1000)return json({message:'Cole o token da API de Conversões inteiro.'},400);
   let tracker=null;if(d.action==='quick-token'){if(!/^[-a-f0-9]{36}$/.test(d.tracker||'')||!(await db.prepare('SELECT id FROM tracking_pixels WHERE id=?').bind(d.tracker).first()))return json({message:'Pixel Verdefy inexistente.'},404);tracker=d.tracker;}
   let info,sealed;try{info=await checkPixelToken(env,metaPixel,token,send);sealed=await sealToken(env,token);}catch(e){return json({message:e.publicMessage||'Não foi possível validar o token agora.'},e.message==='NO_KEY'||e.message==='META_DOWN'?503:400);}
   let origin='';if(d.origin){try{const u=new URL(String(d.origin).trim());if(u.protocol!=='https:'||u.username||u.password||u.port)throw Error();origin=u.origin;}catch{return json({message:'Domínio inválido. Deixe em branco para detectar sozinho.'},400);}}
@@ -109,7 +109,7 @@ export async function integrationSettings(req,db,accountList,pixelList=async()=>
    db.prepare('INSERT INTO capi_tokens VALUES(?,?,?) ON CONFLICT(pixel_id) DO UPDATE SET ciphertext=excluded.ciphertext,created_at=excluded.created_at').bind(metaPixel,sealed,now),
    db.prepare('INSERT INTO capi_destinations(tracker_id,account_id,pixel_id,enabled,cutoff) VALUES(?,?,?,1,?) ON CONFLICT(tracker_id) DO UPDATE SET account_id=excluded.account_id,pixel_id=excluded.pixel_id,enabled=1,cutoff=excluded.cutoff').bind(id,'direct',metaPixel,now),
   ]);
-  return json({id,name,origin,metaPixel,metaPixelName:info.name,script:'<script defer src="'+RECEIVER+'/tracker.js?pixel='+id+'"></script>'},tracker?200:201);
+  return json({id,name,origin,metaPixel,metaPixelName:info.name,verified:info.verified,script:'<script defer src="'+RECEIVER+'/tracker.js?pixel='+id+'"></script>'},tracker?200:201);
  }
  // Domínios do Pixel: adicionar à mão (o mesmo script passa a valer nele) ou remover um extra.
  if(d.action==='add-origin'||d.action==='remove-origin'){

@@ -129,3 +129,5 @@ html[data-theme] table.column-resizable thead th .column-resize-handle:is(:hover
 .pixel-domain{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--edge,#3b524a);border-radius:999px;font-size:13px}
 .pixel-domain-remove{padding:0 4px;border:0;background:transparent;color:var(--red,#ed6373);cursor:pointer}
 .pixel-domain-form{display:flex;gap:6px}.pixel-domain-form input{flex:1;min-width:0}
+
+.quick-pixel-msg{margin:0;padding:8px 10px;border-radius:8px;border:1px solid var(--red,#ed6373);background:#ed637318}.quick-pixel-msg.is-ok{border-color:var(--green,#40b454);background:#40b45418}

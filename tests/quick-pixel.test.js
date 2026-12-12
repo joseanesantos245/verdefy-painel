@@ -62,3 +62,17 @@ test('Pixel simples recusa token errado, ID inválido e servidor sem chave, sem 
  const nokey=await integrationSettings(post({action:'quick-pixel',metaPixel:PIXEL,token:TOKEN}),central,async()=>[],async()=>[],{},meta([]));assert.equal(nokey.status,503);
  assert.equal(central.sql.prepare('SELECT count(*) AS n FROM tracking_pixels').get().n,0);
 });
+
+test('token que só envia eventos (sem leitura do Pixel) é aceito; ID e token colados com espaços e quebra de linha funcionam',async()=>{
+ const central=db(),calls=[];
+ // Meta: ler o Pixel dá erro de permissão (código 10), mas o token é válido (/me responde).
+ const sendOnly=async(url,init={})=>{calls.push(String(url));const ok=init.headers?.Authorization==='Bearer '+TOKEN;
+  if(String(url).includes('/me?'))return ok?Response.json({id:'999'}):Response.json({error:{code:190}},{status:401});
+  return Response.json({error:{code:10,message:'Permission denied'}},{status:403});};
+ const r=await integrationSettings(post({action:'quick-pixel',metaPixel:' ID 1234567890123 ',token:'\n'+TOKEN.slice(0,90)+'\n'+TOKEN.slice(90)+' '}),central,async()=>[],async()=>[],env,sendOnly);
+ assert.equal(r.status,201);const d=await r.json();assert.equal(d.verified,false);assert.equal(d.metaPixel,PIXEL);assert.equal(d.name,'Pixel '+PIXEL);
+ assert.ok(calls.every(u=>!u.endsWith('/events')),'nenhum evento enviado na conferência');
+ // token inválido continua recusado mesmo sem leitura do Pixel
+ const bad=await integrationSettings(post({action:'quick-pixel',metaPixel:PIXEL,token:'EAAB'+'z'.repeat(100)}),central,async()=>[],async()=>[],env,sendOnly);
+ assert.equal(bad.status,400);assert.match((await bad.json()).message,/token/);
+});
