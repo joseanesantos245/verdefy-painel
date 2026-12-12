@@ -131,3 +131,33 @@ html[data-theme] table.column-resizable thead th .column-resize-handle:is(:hover
 .pixel-domain-form{display:flex;gap:6px}.pixel-domain-form input{flex:1;min-width:0}
 
 .quick-pixel-msg{margin:0;padding:8px 10px;border-radius:8px;border:1px solid var(--red,#ed6373);background:#ed637318}.quick-pixel-msg.is-ok{border-color:var(--green,#40b454);background:#40b45418}
+
+/* Card laranja "Para que serve" (Comece aqui e Pixel Verdefy) */
+.kit-guide{margin:12px 0;border:1px solid #f59e0b80;border-left:5px solid #f59e0b;border-radius:12px;background:#f59e0b14}
+.kit-guide>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;padding:12px 14px;color:#fbbf24}
+.kit-guide>summary::-webkit-details-marker{display:none}
+.kit-guide>summary::after{content:'▸';margin-left:auto;font-size:16px;transition:transform .15s}
+.kit-guide[open]>summary::after{transform:rotate(90deg)}
+.kit-guide>summary:hover{background:#f59e0b1f;border-radius:10px}
+.kit-guide>summary:focus-visible{outline:2px solid #f59e0b;outline-offset:2px}
+.kit-guide-icon{font-size:22px;line-height:1}
+.kit-guide-title strong{display:block;font-size:15px}
+.kit-guide-title small{display:block;margin-top:2px;font-size:12px;font-weight:500;opacity:.85;color:inherit}
+.kit-guide-body{display:grid;gap:10px;padding:2px 14px 14px;font-size:13.5px;line-height:1.55}
+.kit-guide-body>*,.kit-guide-extra,.kit-where-map{min-width:0;max-width:100%}
+.kit-guide-part h5{margin:4px 0 4px;font-size:13px;font-weight:800;color:#fbbf24}
+.kit-guide-part p{margin:0}
+.kit-guide-part ul{margin:0;padding-left:20px;display:grid;gap:4px}
+.kit-guide-part.is-where h5{color:#34d399}
+.kit-guide-part.is-never{padding:8px 12px;border-radius:10px;border:1px solid #ef444466;background:#ef44441a}
+.kit-guide-part.is-never h5{color:#f87171}
+.kit-where-map pre{margin:0;padding:12px;border-radius:10px;background:#0b0f0d;color:#d1d5db;font-size:12px;line-height:1.6;overflow:auto;white-space:pre}
+.kit-where-map .yes{display:inline-block;color:#4ade80;font-weight:700}
+.kit-where-map .no{display:inline-block;color:#f87171}
+.kit-page-url{display:grid;gap:4px;margin:8px 0;font-size:13px}
+html[data-theme=light] .kit-guide{background:#fff7ed;border-color:#fdba74;border-left-color:#f97316}
+html[data-theme=light] .kit-guide>summary,html[data-theme=light] .kit-guide-part h5{color:#c2410c}
+html[data-theme=light] .kit-guide>summary:hover{background:#ffedd5}
+html[data-theme=light] .kit-guide-part.is-where h5{color:#047857}
+html[data-theme=light] .kit-guide-part.is-never{background:#fef2f2;border-color:#fecaca}
+html[data-theme=light] .kit-guide-part.is-never h5{color:#b91c1c}
