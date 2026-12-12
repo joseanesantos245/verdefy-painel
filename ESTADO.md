@@ -781,3 +781,10 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Domínio: registrado sozinho, até 3 por Pixel (`tracking_pixel_auto`), com o botão "+ Adicionar domínio" (até 20 extras) e ✕ para remover. Todas as rotas do domínio valem. Os Pixels antigos com domínio digitado (Gokoco, Moldes) seguem travados: no ar, a origem estranha recebeu 403 no preflight e no evento.
 - Conferido: 183 testes + 9 de integração + check; prévia (formulário, cartão, domínios, assistente); sem sessão, `/api/integrations` responde 401 (GET e POST); tracker.js novo no ar sem token. Docs em docs/34-PIXEL-SIMPLES.md.
 - Pendente do usuário: Bellamix (`bellamix-oficial.shop/oferta`) ainda usa o script do Pixel "Loja Gokoco" (recusado por domínio); criar o Pixel dela e trocar o script. A tela logada em produção não foi conferida pelo agente (login exige senha).
+
+
+## 2026-12-12 — Correção do botão "Gerar Pixel Verdefy" (verdefy 70b2c381, commit 1ba8001)
+
+- Sintoma: o clique não criava Pixel (tabelas novas existiam; nenhum `tracking_pixels` novo) e o erro aparecia só no topo de Integrações.
+- Correção: mensagem ao lado do botão; ID e token colados são limpos (espaços, texto e quebras de linha); sem validação do navegador travando o envio. Na conferência na Meta, se o token da API de Conversões não puder ler o Pixel, o token é validado com GET /me e aceito sem o nome (`verified:false`); token inválido (código 190) segue recusado. Nenhum evento é enviado na conferência. Assistente "Comece aqui" com a mesma limpeza.
+- Conferido: 184 testes + 9 de integração + check; prévia; sem sessão, as rotas respondem 401 e o arquivo da tela redireciona para o login; tracker no ar; origem estranha recebe 403. O erro exato do usuário não foi visto (a tela logada exige a senha); se repetir, a mensagem agora aparece ao lado do botão.
