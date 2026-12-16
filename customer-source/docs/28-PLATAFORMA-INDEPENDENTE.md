@@ -10,6 +10,7 @@
 | `gokoco-tiktok` | Loja, confirmação do provedor e envio ao recebedor unificado. O reconciliador tem seu próprio agendamento. | `analuiza214/gokoco-tiktok`, branch `main`. |
 | `verdefy-auth` | Cadastro, login e roteamento do portal. Usa Supabase Auth próprio. | `analuiza214/verdefy-customer`, privado. |
 | `verdefy-customer-<instalação>` | Runtime privado com D1, vendas, rastreador, credenciais, Meta e filas próprios. | Mesmo repositório privado. |
+| `verdefy-customer-shared` | Instalações compartilhadas: o mesmo código da instalação roda em um Durable Object por cliente (`CustomerSpace`), com SQLite própria em vez de D1. | `services/customer-shared/wrangler.jsonc`. |
 
 O painel unificado confirmou `90f21fa0-abd9-4489-8c0e-f186ce564422` para a correção do Resumo, commit `9cc0770`. A versão `7b1d30ba-3b50-462e-a1be-1e151d1e2d9a`, commit `55787c2`, acrescentou o disparo de push em segundo plano no recebedor unificado. O cron, os bindings e os segredos foram preservados. Na revisão, a GOKOCO estava na versão `171f581d-6051-452c-a8c1-760da0b248db`, e o GitHub da loja mostrava `7c38edf`. O checkout local da loja já continha alterações e foi preservado.
 
@@ -40,6 +41,10 @@ Em **Notificações**, o cliente pode ativar ou remover o dispositivo. Configure
 
 O item **Notificações** do menu do portal é criado por `dist/customer-panel.js`, porque `/conta` é a SPA do painel e a página de notificações é servida pelo Worker em `/conta/notificacoes`. O botão usa as classes `nav-icon`/`nav-text` (mesmo visual dos itens nativos), navega com `location.assign` e não troca de view do `app.js`. As páginas servidas pelo Worker (`/conta/notificacoes`, `/conta/perfil`, `/conta/lojas`, `/conta/meta`, `/conta/utms`) recebem o mesmo link pelo menu de `services/customer-auth/dashboard.js`. Ao alterar `customer-panel.js`, suba a versão em `services/customer-auth/panel.js` (`customer-panel.js?v=`), porque o asset fica em cache no navegador.
 
+### Instalações compartilhadas
+
+Nem toda conta usa um Worker individual. Quando o cliente é atendido por `verdefy-customer-shared`, o código de `services/customer-installation` roda dentro do Durable Object `CustomerSpace` daquele cliente, com SQLite própria (`ctx.storage.sql`) no lugar do D1. O mesmo Worker atende as rotas `/private/*` e as rotas públicas `/r/<handle>` e encaminha ao espaço do dono. Consequência prática: **alterar `services/customer-installation` ou `services/sales` só chega a essas contas depois de republicar `verdefy-customer-shared`** (`npm exec -- wrangler deploy --config services/customer-shared/wrangler.jsonc`). O secret `WEB_PUSH_VAPID`, a variável `VAPID_PUBLIC_KEY` e `PORTAL_ORIGIN` são preservados na publicação; confira a versão em 100% e as tabelas `push_devices`/`push_outbox`/`push_test_log` criadas por `initPush` na primeira chamada. Em 08/12/2026 essa defasagem apareceu como erro 400 "Assinatura de notificações inválida." ao marcar o aparelho de teste: o portal já enviava `test-device`, mas o bundle compartilhado era anterior a essa ação e caía na validação de `subscribe`. Não diagnostique esse erro pelo D1 do cliente — em espaço compartilhado os aparelhos ficam na SQLite do Durable Object.
+
 ### Permissão do navegador e estado real
 
 O navegador só abre o pedido de permissão uma vez por origem. Depois de bloqueado, `Notification.requestPermission()` responde `denied` na hora, sem janela: o `subscribe` nunca acontece, nada entra em `push_devices` e nenhum aviso chega, mesmo a página parecendo pronta. A página mostra o motivo e o caminho de correção (cadeado ao lado do endereço, permitir notificações, recarregar) em vez de dizer que está tudo certo.
@@ -47,6 +52,12 @@ O navegador só abre o pedido de permissão uma vez por origem. Depois de bloque
 Ao abrir a página, o estado vem do servidor: com o id do aparelho guardado em `localStorage` (`verdefy:push:<handle>`), a página consulta a ação `test-device` e só escreve "Notificações ativas neste dispositivo." quando o aparelho existe de fato na instalação. Limpar os dados do site no navegador não apaga o aparelho do banco, então o texto nunca é deduzido do `localStorage`.
 
 O CSS da página é servido em `/assets/customer-notifications.css` e entra pelo `<head>`. O CSP do painel é `style-src 'self'`, então `<style>` e `style="..."` são bloqueados; sem folha própria, o `input[type=checkbox]` herdava o padding do painel e virava uma caixa larga. Para conferir: `GET /assets/customer-notifications.css` responde 200 com `text/css`.
+
+### Valor do teste em reais
+
+O campo `data-test-amount` é dinheiro em reais, e não centavos, e usa **máscara de moeda** (`maskReais` em `services/customer-auth/notifications.js`): só dígitos entram, pela direita, e a vírgula aparece sozinha — `1` vira `0,01`, `11` vira `0,11`, `111` vira `1,11`, e o teto é `100.000,00`. Colar `R$ 25,50`, `1.234,56` ou `50` também é normalizado (o campo mostra `25,50`, `1.234,56`, `50,00`). Como o campo nunca fica com um valor quebrado, o envio sempre leva centavos inteiros (1 a 10000000) e o servidor valida essa faixa. `parseReais` continua lendo texto livre para o envio, caso o valor chegue sem passar pela máscara.
+
+Armadilha que já quebrou o recurso em 08/12/2026: o script do navegador é um template literal dentro do módulo, e **escape de regex se perde ali**. `/[^\d.,]/g` chegava ao navegador como `/[^d.,]/g`, apagava os dígitos, zerava qualquer valor e a página respondia "Informe um valor de teste." com o campo preenchido. Escreva as classes com `[0-9]` e `[.]` (sem barra invertida) e mantenha o teste `tests/push-test-mode.test.js`, que executa o asset publicado em um DOM falso e confere a máscara (`1`→`0,01`, `111`→`1,11`, teto `100.000,00`), o envio em centavos (`1.234,56`→123456) e a recusa de vazio/`0`/`100.000,01`. O `<script>` da página é versionado (`/assets/customer-notifications.js?v=3`) para o navegador não reaproveitar o asset em cache.
 
 ### Notificação de teste (temporária)
 

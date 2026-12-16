@@ -169,6 +169,9 @@ test('página e service worker anunciam o teste marcado antes de qualquer envio'
   assert.match(html, /\[TESTE\]/);
   assert.match(html, /Nenhuma venda é registrada/);
   assert.match(html, /data-test-amount/);
+  assert.match(html, /inputmode="numeric"[^>]*placeholder="0,00"[^>]*required[^>]*data-test-amount/,
+    'o campo de valor é máscara de reais: teclado numérico, sem default inválido e obrigatório');
+  assert.match(html, /customer-notifications\.js\?v=\d+/, 'script versionado: o navegador não reaproveita o cache antigo');
   assert.match(html, /class="vf-push"/);
   assert.match(html, /label class="vf-check"><input type="checkbox" data-test-device>/);
   assert.doesNotMatch(html, /<style>|style=/, 'CSP da página é style-src self: nenhum estilo inline');
@@ -185,3 +188,100 @@ test('página e service worker anunciam o teste marcado antes de qualquer envio'
   assert.match(client, /cadeado ao lado do endereço/, 'permissão bloqueada explica onde liberar');
   assert.match(client, /syncStatus\(\)/, 'estado do dispositivo é conferido ao abrir a página');
 });
+
+// O cliente roda de verdade aqui: um DOM falso entrega o valor do campo e captura o corpo enviado ao servidor.
+test('campo de valor lê reais e envia centavos inteiros', async () => {
+  const handle = 'c'.repeat(32);
+  const env = { CUSTOMER_ORIGIN: 'https://customer.example.invalid' };
+  const asset = path => notificationAsset(path, new Request('https://customer.example.invalid' + path), env, {});
+  const client = await (await asset('/assets/customer-notifications.js')).text();
+  assert.ok(!client.includes('[^d.'), 'regex de valor não pode chegar ao navegador mutilado como [^d.,]');
+  const element = () => {
+    const listeners = {};
+    return {
+      hidden: true, disabled: false, checked: false, value: '', textContent: '',
+      addEventListener(type, handler) { (listeners[type] ||= []).push(handler); },
+      fire(type) { for (const handler of listeners[type] || []) handler(); },
+    };
+  };
+  const pageStatus = element(), amountField = element(), testStatus = element();
+  const testKey = element(), pix = element(), paid = element();
+  const testBox = element();
+  const boxParts = { '[data-test-device]': testKey, '[data-test-amount]': amountField,
+    '[data-test-status]': testStatus, '[data-test-pix]': pix, '[data-test-paid]': paid };
+  testBox.querySelector = selector => boxParts[selector];
+  const section = element();
+  section.dataset = { notifications: handle };
+  const parts = { '[role="status"]': pageStatus, '[data-enable]': element(),
+    '[data-disable]': element(), '[data-push-test]': testBox };
+  section.querySelector = selector => parts[selector];
+  const device = crypto.randomUUID();
+  const store = new Map([['verdefy:push:' + handle, device]]);
+  const sent = [];
+  const fakeFetch = async (url, init) => {
+    const body = init?.body ? JSON.parse(init.body) : null;
+    if (body) sent.push(body);
+    return Response.json(body?.action === 'test-device' ? { ok: true, testDevice: true } : { ok: true, queued: 1 });
+  };
+  new Function('document', 'Notification', 'navigator', 'localStorage', 'fetch', 'crypto', 'location', 'window', client)(
+    { querySelector: selector => (selector === '[data-notifications]' ? section : null) },
+    { permission: 'granted', requestPermission: async () => 'granted' },
+    { serviceWorker: { register: async () => ({}) } },
+    { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value),
+      removeItem: key => store.delete(key) },
+    fakeFetch, crypto, { origin: 'https://customer.example.invalid', assign() {} },
+    { PushManager: function PushManager() {}, Notification: {} });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(pageStatus.textContent, 'Notificações ativas neste dispositivo.');
+  assert.equal(testKey.checked, true, 'o estado do aparelho de teste vem do servidor');
+  const send = async value => {
+    amountField.value = value;
+    sent.length = 0;
+    await pix.onclick();
+    return sent.filter(body => body.action === 'test');
+  };
+  const cases = [['0,01', 1], ['50', 5000], ['50,00', 5000], ['R$ 25,50', 2550], ['1.000', 100000],
+    ['1.000,00', 100000], ['0.01', 1], ['1,5', 150], ['100.000,00', 10000000]];
+  for (const [value, amount] of cases) {
+    const [body] = await send(value);
+    assert.deepEqual(body, { action: 'test', id: device, kind: 'pix', amount },
+      'valor ' + JSON.stringify(value) + ' vira ' + amount + ' centavos');
+    assert.equal(testStatus.textContent, 'Teste enviado para 1 aparelho(s) de teste.');
+  }
+  for (const value of ['', '0', 'abc', '100.000,01']) {
+    assert.deepEqual(await send(value), [], 'não envia nada para ' + JSON.stringify(value));
+    assert.equal(testStatus.textContent, 'Informe um valor em reais entre R$ 0,01 e R$ 100.000,00.');
+  }
+  // Máscara de reais: o dígito entra pela direita, então o campo nunca fica com um valor inválido.
+  const type = digits => {
+    amountField.value = '';
+    for (const digit of digits) {
+      amountField.value += digit;
+      amountField.fire('input');
+    }
+    return amountField.value;
+  };
+  assert.equal(type('1'), '0,01');
+  assert.equal(type('11'), '0,11');
+  assert.equal(type('111'), '1,11');
+  assert.equal(type('50'), '0,50');
+  assert.equal(type('123456'), '1.234,56', 'a vírgula entra sozinha conforme o valor cresce');
+  assert.equal(type('0'), '', 'zero sozinho limpa o campo em vez de virar valor inválido');
+  assert.equal(type('111111111'), '100.000,00', 'acima do limite o campo para no teto');
+  amountField.value = '111,1111111';
+  amountField.fire('input');
+  assert.equal(amountField.value, '100.000,00', 'o campo não aceita mais do que dois centavos');
+  amountField.value = 'R$ 25,50';
+  amountField.fire('input');
+  assert.equal(amountField.value, '25,50', 'colar com "R$" e separador de milhar é normalizado');
+  const [typed] = await send(type('1234'));
+  assert.deepEqual(typed, { action: 'test', id: device, kind: 'pix', amount: 1234 },
+    'o valor digitado 1234 vira 12,34 e envia 1234 centavos');
+  amountField.value = '100';
+  sent.length = 0;
+  await paid.onclick();
+  const [paidBody] = sent.filter(body => body.action === 'test');
+  assert.deepEqual(paidBody, { action: 'test', id: device, kind: 'paid', amount: 10000 });
+  assert.equal(amountField.value, '100,00', 'o campo mostra o valor enviado no formato do real');
+});
+

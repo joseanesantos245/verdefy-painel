@@ -13,7 +13,7 @@ async function testPush(env, db, publicKey, data, send) {
   if (!publicKey) return respond({ message: 'Notificações em configuração.' }, 503);
   if (!['pix', 'paid'].includes(data.kind) || !Number.isSafeInteger(data.amount) ||
       data.amount < 1 || data.amount > testMaxAmount)
-    return respond({ message: 'Informe um valor de teste entre R$ 0,01 e R$ 100.000,00.' }, 400);
+    return respond({ message: 'Informe o valor do teste em reais, entre R$ 0,01 e R$ 100.000,00.' }, 400);
   const now = Date.now();
   const recent = (await db.prepare('SELECT count(*) AS total FROM push_test_log WHERE at>?')
     .bind(now - testWindow).first()).total;

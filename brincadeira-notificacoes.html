@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de notificações (brincadeira)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #0f1115; color: #e8eaed;
+    min-height: 100vh; display: flex; gap: 40px; align-items: center; justify-content: center;
+    flex-wrap: wrap; padding: 30px;
+  }
+  .painel {
+    background: #1a1d24; border: 1px solid #2a2f3a; border-radius: 16px;
+    padding: 24px; width: 320px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .painel h1 { font-size: 18px; }
+  .painel p.sub { font-size: 13px; color: #9aa0a6; margin-top: -8px; }
+  label { font-size: 13px; color: #bdc1c6; display: flex; flex-direction: column; gap: 6px; }
+  input, select {
+    background: #0f1115; border: 1px solid #333a46; border-radius: 10px;
+    color: #fff; padding: 10px 12px; font-size: 15px;
+  }
+  .tipos { display: flex; gap: 8px; }
+  .tipos button { flex: 1; }
+  button {
+    border: none; border-radius: 10px; padding: 12px; font-size: 14px; font-weight: 600;
+    cursor: pointer; background: #2a2f3a; color: #e8eaed;
+  }
+  button.ativo { background: #1db954; color: #04130a; }
+  button.gerar { background: #1db954; color: #04130a; font-size: 16px; }
+  button.chuva { background: #f5b400; color: #1a1300; }
+  button.limpar { background: transparent; border: 1px solid #333a46; }
+  .linha { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #bdc1c6; }
+
+  /* Celular */
+  .celular {
+    width: 330px; height: 680px; border-radius: 46px; background: #000;
+    padding: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 0 0 2px #333;
+  }
+  .tela {
+    width: 100%; height: 100%; border-radius: 36px; overflow: hidden; position: relative;
+    background: linear-gradient(160deg, #134e3a 0%, #0b2a3d 55%, #1b1036 100%);
+  }
+  .notch { position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    width: 110px; height: 30px; background: #000; border-radius: 20px; z-index: 5; }
+  .status { display: flex; justify-content: space-between; padding: 16px 26px 0; font-size: 13px; font-weight: 600; }
+  .relogio { text-align: center; margin-top: 34px; }
+  .relogio .data { font-size: 15px; opacity: .85; }
+  .relogio .hora { font-size: 72px; font-weight: 300; letter-spacing: -2px; line-height: 1.05; }
+  .lista {
+    position: absolute; left: 10px; right: 10px; top: 200px; bottom: 20px;
+    display: flex; flex-direction: column; gap: 8px; overflow-y: auto; scrollbar-width: none;
+  }
+  .lista::-webkit-scrollbar { display: none; }
+  .notif {
+    background: rgba(245,245,247,.82); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    color: #111; border-radius: 18px; padding: 11px 13px; display: flex; gap: 10px;
+    animation: entrar .45s cubic-bezier(.2,1.3,.4,1);
+  }
+  .notif .icone {
+    width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0;
+    background: linear-gradient(135deg, #22d36b, #0e8f45);
+    display: flex; align-items: center; justify-content: center; font-size: 19px; color: #fff; font-weight: 800;
+  }
+  .notif .corpo { flex: 1; min-width: 0; }
+  .notif .topo { display: flex; justify-content: space-between; font-size: 12px; color: #555; }
+  .notif .app { text-transform: uppercase; letter-spacing: .3px; }
+  .notif .titulo { font-weight: 700; font-size: 14px; margin-top: 2px; }
+  .notif .texto { font-size: 13.5px; margin-top: 1px; }
+  @keyframes entrar {
+    from { transform: translateY(-30px) scale(.95); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="painel">
+  <h1>💸 Gerador de notificações</h1>
+  <p class="sub">Só de brincadeira, nada aqui é real.</p>
+
+  <div class="tipos">
+    <button id="tVenda" class="ativo" onclick="setTipo('venda')">Venda aprovada</button>
+    <button id="tPix" onclick="setTipo('pix')">Pix gerado</button>
+  </div>
+
+  <label>Valor (R$)
+    <input id="valor" type="text" inputmode="decimal" value="197,00">
+  </label>
+  <label>Nome do app na notificação
+    <input id="app" type="text" value="Verdefy">
+  </label>
+  <label>Produto (opcional)
+    <input id="produto" type="text" placeholder="Ex.: Kit Premium">
+  </label>
+  <div class="linha"><input id="som" type="checkbox" checked> <span>Tocar som</span></div>
+
+  <button class="gerar" onclick="gerar()">Gerar notificação</button>
+  <button class="chuva" id="btnChuva" onclick="chuva()">🌧️ Chuva de vendas (10 aleatórias)</button>
+  <button class="limpar" onclick="limpar()">Limpar tela</button>
+</div>
+
+<div class="celular">
+  <div class="tela">
+    <div class="notch"></div>
+    <div class="status"><span id="horaMini">9:41</span><span>5G ▮▮▮ 🔋</span></div>
+    <div class="relogio">
+      <div class="data" id="data"></div>
+      <div class="hora" id="hora"></div>
+    </div>
+    <div class="lista" id="lista"></div>
+  </div>
+</div>
+
+<script>
+  let tipo = 'venda';
+  const brl = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+  function setTipo(t) {
+    tipo = t;
+    document.getElementById('tVenda').classList.toggle('ativo', t === 'venda');
+    document.getElementById('tPix').classList.toggle('ativo', t === 'pix');
+  }
+
+  function lerValor() {
+    const bruto = document.getElementById('valor').value.replace(/\./g, '').replace(',', '.');
+    const n = parseFloat(bruto);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function tocar() {
+    if (!document.getElementById('som').checked) return;
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [[1318, 0], [1760, 0.09]].forEach(([f, t]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.35);
+      o.connect(g).connect(ctx.destination);
+      o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.4);
+    });
+  }
+
+  function criar(valor, t) {
+    const app = document.getElementById('app').value || 'Verdefy';
+    const produto = document.getElementById('produto').value.trim();
+    const titulo = t === 'venda' ? '✅ Venda aprovada!' : '⚡ Pix gerado';
+    const texto = t === 'venda'
+      ? `Valor: ${brl(valor)}${produto ? ' · ' + produto : ''}`
+      : `Aguardando pagamento de ${brl(valor)}${produto ? ' · ' + produto : ''}`;
+    const el = document.createElement('div');
+    el.className = 'notif';
+    el.innerHTML = `
+      <div class="icone">${app.charAt(0).toUpperCase()}</div>
+      <div class="corpo">
+        <div class="topo"><span class="app"></span><span>agora</span></div>
+        <div class="titulo"></div>
+        <div class="texto"></div>
+      </div>`;
+    el.querySelector('.app').textContent = app;
+    el.querySelector('.titulo').textContent = titulo;
+    el.querySelector('.texto').textContent = texto;
+    const lista = document.getElementById('lista');
+    lista.prepend(el);
+    lista.scrollTop = 0;
+    tocar();
+  }
+
+  function gerar() { criar(lerValor(), tipo); }
+
+  function chuva() {
+    const btn = document.getElementById('btnChuva');
+    btn.disabled = true;
+    const base = lerValor() || 97;
+    let i = 0;
+    const tick = () => {
+      const t = Math.random() < 0.75 ? 'venda' : 'pix';
+      const v = Math.round(base * (0.6 + Math.random() * 1.2) * 100) / 100;
+      criar(v, t);
+      if (++i < 10) setTimeout(tick, 600 + Math.random() * 900);
+      else btn.disabled = false;
+    };
+    tick();
+  }
+
+  function limpar() { document.getElementById('lista').innerHTML = ''; }
+
+  function relogio() {
+    const d = new Date();
+    const h = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('hora').textContent = h;
+    document.getElementById('horaMini').textContent = h;
+    const data = d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+    document.getElementById('data').textContent = data.charAt(0).toUpperCase() + data.slice(1);
+  }
+  relogio(); setInterval(relogio, 10000);
+</script>
+</body>
+</html>

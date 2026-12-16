@@ -700,6 +700,23 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 
 
 
+## 2026-12-08 — Teste de notificação recusava o valor ("Informe um valor de teste")
+- Sintoma do proprietário: ao clicar em enviar o teste, aparecia "Informe um valor de teste." mesmo com o campo já preenchido (0,01).
+- Causa: o script do cliente é um template literal em `customer-source/services/customer-auth/notifications.js`. O regex `/[^\d.,]/g` chegava ao navegador como `/[^d.,]/g`, porque `\d` perde a barra dentro de template literal; a classe passava a apagar os dígitos, o valor virava `","`/`"."`, `Number` dava `NaN` e a conversão para centavos devolvia 0. Reproduzido localmente com o asset gerado pela própria função antes da correção.
+- Correção no portal: `parseReais()` no cliente, sem nenhum escape em regex (usa `[0-9]` e `[.]`), lê o campo como real pt-BR (`0,01`, `50`, `50,00`, `1.000`, `1.234,56`, `R$ 25,50`, `0.01`) e envia centavos inteiros; valida a faixa de 1 a 10000000 com a mensagem "Informe um valor em reais entre R$ 0,01 e R$ 100.000,00."; o campo aceita só dígitos, vírgula e ponto enquanto digita e mostra o valor no formato do real ao sair e ao enviar. O `<script>` da página subiu para `/assets/customer-notifications.js?v=2` para o navegador não reaproveitar o asset em cache.
+- Servidor (`customer-source/services/customer-installation/push.js`): a mensagem do 400 passou a "Informe o valor do teste em reais, entre R$ 0,01 e R$ 100.000,00."; a validação continua exigindo inteiro entre 1 e 10000000 centavos.
+- Testes: portal 54/54 (`npm run test:portal`), integrações 4/4 (`npm run test:portal:integrations`) e `npm run check:portal` ok. `tests/push-test-mode.test.js` ganhou um teste que executa o script publicado em um DOM falso e confere 0,01→1, 50→5000, 1.000→100000, 1.234,56, `R$ 25,50`, a recusa de vazio/0/`100.000,01`, a volta da classe mutilada `[^d.,]` e o `?v=` no `<script>`.
+- Publicado: `verdefy-auth` versão `033c09e5-6c9d-4c91-9c3a-1a8d1d4cf646` e `verdefy-customer-shared` versão `ed6f3200-7ba5-4bcf-997c-e33e4cc915a36` em 100%. Conferência do asset em produção: `parseReais` presente, `?v=2`, nenhuma ocorrência da classe antiga.
+- Lembrete: em instalação compartilhada o `/push` roda em `verdefy-customer-shared`; alteração em `services/customer-installation`/`services/sales` só vale depois de republicar esse Worker (ver `customer-source/docs/28-PLATAFORMA-INDEPENDENTE.md`).
+
+
+## 2026-12-08 — Valor do teste com máscara de moeda
+- Pedido do proprietário: o campo aceitava `111,1111111`; agora o valor é sempre válido, com os dígitos entrando pela direita como em bancos.
+- Portal (`customer-source/services/customer-auth/notifications.js`): `maskReais()` lê o que foi digitado/colado e devolve o valor em reais — `1` vira `0,01`, `11` vira `0,11`, `111` vira `1,11`, e acima do teto para em `100.000,00` —, aplicada nos eventos `input` e `change`; `formatReais()` passou a usar ponto de milhar e dois centavos (`1.234,56`); o campo (`inputmode="numeric"`, `placeholder="0,00"`, `required`) seleciona o conteúdo ao receber foco; `parseReais()` continua convertendo em centavos inteiros no envio.
+- Página: `<script>` subiu para `/assets/customer-notifications.js?v=3` para o navegador descartar o asset em cache.
+- Testes: `tests/push-test-mode.test.js` simula a digitação (o DOM falso dispara `input`) e confere `1`→`0,01`, `111`→`1,11`, `123456`→`1.234,56`, teto `100.000,00`, `0` limpando o campo, `111,1111111` normalizado e `1234` enviando 1234 centavos; portal 54/54, integrações 4/4 e `check:portal` ok.
+- Publicado: `verdefy-auth` versão `74395051-b5a5-4589-a371-b73ba118aebd2`; o asset em produção responde 200 com `maskReais`/`applyMask` e sem a classe mutilada.
+
 
 ## 2026-12-08 — Aviso de cookies removido do verdefy.js
 - Pedido do proprietário: a caixa de cookies nunca mais aparece. `services/sales/consent.js` (`installConsent`) não cria banner; só mantém `fbq('consent','revoke')` para quem já tem `denied` gravado e `Verdefy.openConsent()` como função vazia (devolve a escolha gravada). Tag com `data-banner`/`data-policy`/`data-mode` funciona sem erro (atributos ignorados; `opt-in` deixou de bloquear o Pixel). Rastreador (`tracker.js`) e /v1/events, /v1/sales sem alteração.
@@ -727,7 +744,6 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Os pedidos não trazem o nome do site. Regra exata do projeto (`productGroup`): prefixo do `productId` antes de `:`; sem prefixo, a integração (source) do pedido, com o nome da credencial para `src_…`. Nos pedidos reais: Gokoco (escovas, frete, taxa, itens sem ID da integração `gokoco` + IDs `gokoco:`) e Moldes Natal (IDs `moldes-natal:`). Pesquisa na lista principal acha o projeto pelo nome de qualquer produto dele.
 - `multiselect.js` v=sheet-3, `app.js` v=harmony13, `mobile.css` v=7. Testes: 176 + 1 skip (novo teste de projeto), integrações 9/9, check ok. Prévia: desktop e 375x812; projeto "Loja A (exemplo)" → só a campanha ligada, R$ 47 / R$ 20.
 - Publicado: push de `28970fe`; Workers Builds publicou `verdefy` versão `457859e2-23e4-4511-93c5-8336841b2359` (100%, 17:41 UTC). Sem sessão: /login 200; /api/session e /api/products 401; / e /multiselect.js 303. Tela autenticada não aberta pelo agente.
-
 ## 2026-12-08 — Produto ligado às campanhas pelo pixel do site (verdefy 7e6d0e0e)
 
 - Problema: filtrar só Gokoco ou só Moldes Natal mostrava gasto vazio; os Pix recentes chegam sem `utm_id`, então nenhuma campanha atual ficava ligada.
@@ -797,6 +813,10 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Corrigido: em Pixel novo sem domínio, "Abrir minha página" abria o próprio painel; agora pede o endereço (https). Os cards aparecem mesmo antes de escolher o rastreador.
 - Conferido: 184 testes + 9 de integração + check; prévia nos temas claro e escuro e no celular (375 px), sem estouro de largura nem erro no console; no ar, sem sessão, as rotas respondem 401 e as páginas redirecionam para o login (303); tracker 200. A tela logada não foi vista no ar (exige a senha).
 - Também em 12/12 (Ecossistema): Loja MA passou a levar UTMs e rastreio Verdefy no pedido (loja-ma db8df08a, commit f67e1cf). Revogadas 3 credenciais de vendas sem uso (Moldes de Natal, Loja Gokoco 2ª, Loja do Barateiro); a central do painel-mestre e a da GOKOCO continuam ativas.
+
+## 2026-12-16 — Meta Ads compacto (verdefy 3dde718c, commit 2a7c112)
+- Linhas de 43 px (caixinha de seleção herdava 40 px), ~10 campanhas visíveis em 1800x900; abas, barra, filtros e ações em lote mais baixos. "Editar colunas" virou lápis ao lado da setinha do dashboard (só Meta Ads; no celular na barra de cima). "Limpar seleção" removido; "Atualizar" menor.
+- 184 testes + check; prévia desktop e celular com campanhas simuladas. Push não disparou mais o build do Worker `verdefy` no GitHub (só portal/painel); publicado com `npx wrangler deploy` a partir de HEAD = origin/main limpo. Sem sessão: /login 200, /api/session e /api/dashboard 401, / 303. Tela logada não aberta pelo agente.
 
 
 ## 2026-12-16 — Imposto Meta por conta de anúncio (verdefy 3a9bd861, commit 18382a3)

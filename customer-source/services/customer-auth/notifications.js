@@ -108,11 +108,53 @@ if (section) {
       const testKey = testBox.querySelector('[data-test-device]');
       const testAmount = testBox.querySelector('[data-test-amount]');
       const testStatus = testBox.querySelector('[data-test-status]');
-      const cents = () => {
-        const raw = String(testAmount.value).replace(/[^\d.,]/g, '').replace(',', '.');
-        const value = Math.round(Number(raw) * 100);
-        return Number.isSafeInteger(value) ? value : 0;
+      // O campo é dinheiro em reais: aceita "0,01", "50", "50,00", "1.234,56" e "R$ 25,50". O valor vai
+      // ao servidor em centavos inteiros, que é o formato que ele valida (1 a 10000000).
+      // Os regexes usam [0-9] de propósito: dentro deste template literal o escape \\d perde a barra e
+      // vira a letra "d", e o campo passava a apagar os dígitos e a zerar qualquer valor digitado.
+      const testMinCents = 1;
+      const testMaxCents = 10000000;
+      const reaisText = 'Informe um valor em reais entre R$ 0,01 e R$ 100.000,00.';
+      const onlyDigits = text => String(text).replace(/[^0-9]/g, '');
+      // Formato do real: 123456 centavos -> "1.234,56" (ponto de milhar, vírgula de centavos).
+      const formatReais = cents => {
+        const reais = String(Math.floor(cents / 100)).replace(/[0-9](?=([0-9]{3})+$)/g, '$&.');
+        return reais + ',' + String(cents % 100).padStart(2, '0');
       };
+      // Máscara de dinheiro: cada dígito entra pela direita e a vírgula aparece sozinha, como em banco:
+      // "1" vira "0,01", "11" vira "0,11" e "111" vira "1,11". Sem a máscara era possível digitar
+      // "111,1111111"; agora o campo nunca mostra um valor quebrado e o limite é 100.000,00.
+      const maskReais = text => {
+        const digits = onlyDigits(text).replace(/^0+/, '');
+        if (!digits) return '';
+        const cents = Number(digits);
+        if (!Number.isSafeInteger(cents) || cents > testMaxCents) return formatReais(testMaxCents);
+        return formatReais(cents);
+      };
+      const parseReais = text => {
+        // Sem dígito nenhum não há valor para enviar.
+        let value = String(text).replace(/[^0-9.,]/g, '').replace(/^[.,]+|[.,]+$/g, '');
+        if (!value) return 0;
+        const comma = value.lastIndexOf(',');
+        if (comma >= 0) {
+          // Com vírgula, ela é o decimal do real e os pontos são milhares: "1.234,56".
+          value = value.slice(0, comma).replace(/[.,]/g, '') + '.' + value.slice(comma + 1).replace(/[.,]/g, '');
+        } else if ((value.match(/[.]/g) || []).length > 1 || /[.][0-9][0-9][0-9]$/.test(value)) {
+          // Sem vírgula, ponto seguido de três dígitos é milhar: "1.000" é mil reais, não um real.
+          value = value.replace(/[.]/g, '');
+        }
+        const cents = Math.round(Number(value) * 100);
+        return Number.isSafeInteger(cents) ? cents : 0;
+      };
+      // Digitar, colar ou sair do campo passa pela máscara: "R$ 25,50" colado vira "25,50".
+      const applyMask = () => {
+        const masked = maskReais(testAmount.value);
+        if (masked !== testAmount.value) testAmount.value = masked;
+      };
+      testAmount.addEventListener('input', applyMask);
+      testAmount.addEventListener('change', applyMask);
+      // O campo abre com 0,01 selecionado: o primeiro dígito digitado substitui o valor padrão.
+      testAmount.addEventListener('focus', () => { if (testAmount.select) testAmount.select(); });
       const syncTest = async () => {
         const device = localStorage.getItem(deviceKey);
         if (!device) return;
@@ -141,8 +183,10 @@ if (section) {
       const sendTest = async kind => {
         const device = localStorage.getItem(deviceKey);
         if (!device) { testStatus.textContent = 'Ative as notificações neste aparelho primeiro.'; return; }
-        const amount = cents();
-        if (!amount) { testStatus.textContent = 'Informe um valor de teste.'; return; }
+        // O servidor recebe centavos inteiros: 0,01 -> 1. Fora da faixa, o aviso diz o limite real.
+        const amount = parseReais(testAmount.value);
+        if (amount < testMinCents || amount > testMaxCents) { testStatus.textContent = reaisText; return; }
+        testAmount.value = formatReais(amount);
         testStatus.textContent = 'Enviando...';
         try {
           const result = await api({ action: 'test', id: device, kind: kind, amount: amount });
@@ -217,11 +261,11 @@ export async function notificationsPage(env, user, page) {
     '<section data-push-test hidden><h2>Teste de notificação</h2>' +
     '<p>Envia uma notificação marcada como <strong>[TESTE]</strong> apenas para os aparelhos marcados como teste. Nenhuma venda é registrada e os números do painel não mudam.</p>' +
     '<label class="vf-check"><input type="checkbox" data-test-device> Este aparelho é de teste</label>' +
-    '<label class="vf-field">Valor do teste (R$)<input type="text" inputmode="decimal" value="0,01" maxlength="12" data-test-amount></label>' +
+    '<label class="vf-field">Valor do teste (R$)<input type="text" inputmode="numeric" value="0,01" placeholder="0,00" autocomplete="off" required data-test-amount></label>' +
     '<div class="vf-test"><button type="button" data-test-pix>Enviar Pix gerado de teste</button>' +
     '<button type="button" data-test-paid>Enviar venda aprovada de teste</button></div>' +
     '<p role="status" data-test-status></p></section>' +
-    '</section><script src="/assets/customer-notifications.js" defer></script>',
+    '</section><script src="/assets/customer-notifications.js?v=3" defer></script>',
     200, '/assets/customer-notifications.css');
 }
 
