@@ -5,7 +5,7 @@ import {attachTableSort} from './modules/table-sort.js';
 import {metricTotals} from './modules/column-totals.js';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
 const normal=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-export function configureMetricTable(table,{scope,rows,baseIds,report={},onReorder}){
+export function configureMetricTable(table,{scope,rows,baseIds,report={},onReorder,totals}){
  if(!table?.tHead||!table.tBodies[0]||table.tBodies[0].rows.length!==rows.length)return;
  const defs=definitions(scope),map=new Map(defs.map(d=>[d.id,d])),ids=[...(baseIds[0]==='__select'?['__select']:[]),...selectedColumns(scope)];
  const tr=table.tHead.rows[0],original=[...table.tBodies[0].rows].map(r=>new Map([...r.cells].map((c,i)=>[baseIds[i],c]))),values=rows.map(r=>metricValues(r,r.metricReport||report));
@@ -19,7 +19,7 @@ export function configureMetricTable(table,{scope,rows,baseIds,report={},onReord
  }));
  for(const [index,row]of [...table.tBodies[0].rows].entries())row.classList.toggle('row-idle',!(Number(values[index]?.spend)>0));
  for(const cell of table.tFoot?.querySelectorAll('[colspan]')||[])cell.colSpan=ids.length;
- if(scope!=='accounts')addTotalsRow(table,ids,map,values,scope);
+ if(scope!=='accounts'){table._totals={ids,map,rows,values,scope,pick:totals};updateTotals(table);}
  const lookup=new Map(rows.map((r,i)=>[r,values[i]]));attachTableSort(table,{key:scope==='meta-report'?'campaign-report':'explorer-'+scope,rows,columns:ids.map(id=>['__select','open'].includes(id)?null:r=>lookup.get(r)[id])});
  if(scope!=='accounts'&&onReorder){
   attachCampaignScrollbar(table);
@@ -48,15 +48,22 @@ function metricCell(map,id,value,tag='td'){
  td.title=value==null?(d?.note||'Dado indisponível.'):d?.type==='date'?new Date(value).toLocaleString('pt-BR')+(d.note?' · '+d.note:''):(d?.note||'');
  if(['profit','margin','roi'].includes(id)&&value!=null&&value!==0)td.className=value>0?'positive':'negative';if(['roas','roasMeta'].includes(id)&&value!=null&&value!==1)td.className=value>1?'positive':'negative';return td;
 }
+// Recalcula a linha Total sem redesenhar a tabela. totals(rows) → {rows, label?, note?} escolhe quais linhas somar
+// (Meta Ads: só as selecionadas; sem seleção, só as ativas). Sem totals, soma as linhas visíveis.
+export function updateTotals(table){
+ const t=table?._totals;if(!t)return;
+ const pick=t.pick?.(t.rows),chosen=pick?new Set(pick.rows):null,values=chosen?t.values.filter((v,i)=>chosen.has(t.rows[i])):t.values;
+ addTotalsRow(table,t.ids,t.map,values,t.scope,pick);
+}
 // Linha de totais fixa no rodapé: soma das linhas visíveis (filtro, busca ou "só selecionadas").
-function addTotalsRow(table,ids,map,values,scope){
- table.querySelector('tr.totals-row')?.remove();if(!values.length)return;
+function addTotalsRow(table,ids,map,values,scope,pick){
+ table.querySelector('tr.totals-row')?.remove();if(!values.length&&!pick)return;
  const totals=metricTotals(values),noun=scope==='adsets'?'conjunto':scope==='ads'?'anúncio':'campanha',tr=el('tr',null,'totals-row');
  tr.append(...ids.map(id=>{
   if(id==='__select'||id==='status'||id==='delivery')return el('td','');
-  if(id==='name'){const td=el('td');td.append(el('strong','Total'),el('small',values.length+' '+noun+(values.length===1?'':'s')));td.dataset.columnId=id;return td;}
+  if(id==='name'){const td=el('td');td.append(el('strong','Total'),el('small',values.length+' '+noun+(values.length===1?'':'s')+(pick?.label?' '+pick.label(values.length):'')));td.dataset.columnId=id;if(pick?.note)td.title=pick.note;return td;}
   if(!(id in totals)){const td=el('td','—');td.dataset.columnId=id;td.title='Não somável entre linhas.';return td;}
-  const td=metricCell(map,id,totals[id]);td.title=(map.get(id)?.label||'')+' somado das linhas visíveis'+(['money','number'].includes(map.get(id)?.type)?'.':', recalculado a partir das somas.');return td;
+  const td=metricCell(map,id,values.length?totals[id]:null);td.title=(map.get(id)?.label||'')+(pick?.note?' · '+pick.note:' somado das linhas visíveis')+(['money','number'].includes(map.get(id)?.type)?'.':', recalculado a partir das somas.');return td;
  }));
  (table.tFoot||table.createTFoot()).prepend(tr);
 }

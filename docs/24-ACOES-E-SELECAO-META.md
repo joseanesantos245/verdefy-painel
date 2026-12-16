@@ -35,3 +35,4 @@ Para reverter esta interface, usar o Pages anterior a7411a54. Banco e integraç�
 - Portal de clientes (`customer-source`) ainda usa o comportamento anterior.
 - 05/12/2026: a coluna "Veiculação" da linha também muda junto com a chave (`refreshDelivery` em `dist/column-editor.js`); antes só a bolinha mudava até a próxima recarga.
 - 16/12/2026: tela Meta Ads compacta (linhas de 43 px, ~10 campanhas visíveis em 1800x900); "Editar colunas" virou lápis ao lado da setinha do dashboard (só na Meta Ads; no celular na barra de cima); "Limpar seleção" removido; "Atualizar" menor.
+- 16/12/2026: linha Total da Meta Ads soma só os itens marcados; sem nenhum marcado, só os ativos ("N campanhas ativas/selecionadas"), e se atualiza ao marcar ou ao trocar a chave.
