@@ -6,5 +6,7 @@ export function validateRule(d){
  if(r.kind==='cost'&&r.type!=='fixed')throw Error('Custo deve ser fixo por unidade.');
  if(r.kind==='meta'&&(r.type!=='percent'||r.basis!=='gross'))throw Error('Imposto Meta deve ser percentual sobre gastos.');return r;
 }
-export function metaRate(rules,id){const list=rules.filter(r=>r.kind==='meta');const specific=list.find(r=>r.accounts.includes(id)),global=list.find(r=>!r.accounts.length);return (specific||global)?.value??12;}
+// Imposto Meta por conta de anúncio: regra que marca a conta > regra "todas as contas" > sem imposto (conta não escolhida).
+// Enquanto o dono não configurou nenhuma regra, vale o padrão de 12% em todas (mesma lógica em finance-ui.js).
+export function metaRate(rules,id){const list=rules.filter(r=>r.kind==='meta');if(!list.length)return 12;const specific=list.find(r=>r.accounts.includes(id)),global=list.find(r=>!r.accounts.length);return (specific||global)?.value??0;}
 export function orderCosts(rules,d){let amount=0;for(const r of rules){if(r.kind==='meta'||r.deleted)continue;if(Date.parse(d.paidAt||d.createdAt)<Date.parse(r.since+'T00:00:00-03:00'))continue;if(r.gateway&&r.gateway!==d.gateway)continue;if(r.method!=='all'&&r.method!==(d.paymentMethod||'pix'))continue;if(r.kind==='cost'){const count=(d.items||[]).filter(i=>i.productId===r.productId).reduce((n,i)=>n+(Number(i.quantity)||0),0);amount+=Math.round(r.value*100)*count;}else{const base=r.basis==='net'?d.financialNet:d.amount;if(!Number.isSafeInteger(base))return null;amount+=r.type==='fixed'?Math.round(r.value*100):Math.round(base*r.value/100);}}return amount;}

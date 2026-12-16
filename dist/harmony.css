@@ -174,3 +174,21 @@ html[data-theme] .bulk-toolbar .bulk-icon{width:32px;height:32px;border-radius:8
 html[data-theme] .explorer-data input[type=checkbox]{width:16px;height:16px;min-height:0;margin:0;vertical-align:middle}
 html[data-theme] .explorer-data td{padding-top:6px;padding-bottom:6px}
 #explorer-table{max-height:calc(100vh - 120px)}
+
+/* Imposto Meta: escolha das contas (aba Taxas) */
+.meta-scope{border:1px solid var(--edge,#2c3a33);border-radius:12px;padding:10px 12px;display:grid;gap:8px;min-width:0}
+.meta-scope legend{font-weight:700;padding:0 4px}
+.meta-scope-opt,.meta-account{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--edge,#2c3a33);border-radius:10px;cursor:pointer}
+.meta-scope-opt input,.meta-account input{width:auto!important;flex:none;margin-top:3px}
+.meta-scope-opt span,.meta-account span{display:grid;gap:2px;min-width:0}
+.meta-scope-opt small,.meta-account small{opacity:.72;font-weight:500;overflow-wrap:anywhere}
+.meta-scope-opt:has(input:checked){border-color:#28e2a4;background:#28e2a414}
+.meta-accounts{display:grid;gap:6px;max-height:260px;overflow:auto;padding:2px}
+.meta-accounts.is-off{opacity:.4;pointer-events:none}
+.meta-account.is-used{opacity:.55;cursor:not-allowed}
+.meta-accounts-actions{display:flex;gap:8px;flex-wrap:wrap}
+.meta-tax-summary{margin-top:14px;display:grid;gap:6px}
+.meta-tax-summary h4{margin:0 0 2px}
+.meta-tax-row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:8px 10px;border-radius:10px;border:1px solid var(--edge,#2c3a33)}
+.meta-tax-row small{grid-column:1/-1;opacity:.7}
+.meta-tax-row.is-zero strong{opacity:.65}
