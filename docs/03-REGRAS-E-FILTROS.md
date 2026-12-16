@@ -49,9 +49,9 @@ As lojas preservam atribuição no checkout e banco. Não basta cadastrar webhoo
 | Valor de order bumps | Soma desses itens; destaque informativo, não somar outra vez |
 | Reentregas pagas | Quantidade/valor separado das taxas pagas; não são novas vendas do produto |
 | Taxas Umbrella | Bruto − líquido real; na ausência, estimativa 7,99% + R$1,99 por transação paga |
-| Imposto Meta | 12,5% do gasto, parâmetro comercial definido pelo usuário; não é parecer tributário |
-| Lucro | Líquido − gasto Meta − imposto Meta |
-| ROI | Lucro ÷ (gasto + imposto), formato 1,0×; sem gasto, — |
+| Imposto Meta | % do gasto **por conta de anúncio**, configurado em % Taxas (todas as contas ou só as marcadas). Conta não marcada em nenhuma regra: sem imposto. Sem nenhuma regra cadastrada: 12% em todas. Parâmetro comercial do usuário; não é parecer tributário |
+| Lucro | Líquido − gasto Meta − imposto Meta − custos/taxas adicionais cadastrados |
+| ROI | Lucro ÷ gasto Meta (sem o imposto no divisor); sem gasto, — |
 | Margem | Lucro ÷ líquido; sem líquido, — |
 | Taxa de aprovação | Quantidade PAID ÷ total de pedidos do recorte; sem pedidos, — |
 

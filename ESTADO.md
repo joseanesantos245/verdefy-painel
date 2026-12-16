@@ -797,3 +797,12 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Corrigido: em Pixel novo sem domínio, "Abrir minha página" abria o próprio painel; agora pede o endereço (https). Os cards aparecem mesmo antes de escolher o rastreador.
 - Conferido: 184 testes + 9 de integração + check; prévia nos temas claro e escuro e no celular (375 px), sem estouro de largura nem erro no console; no ar, sem sessão, as rotas respondem 401 e as páginas redirecionam para o login (303); tracker 200. A tela logada não foi vista no ar (exige a senha).
 - Também em 12/12 (Ecossistema): Loja MA passou a levar UTMs e rastreio Verdefy no pedido (loja-ma db8df08a, commit f67e1cf). Revogadas 3 credenciais de vendas sem uso (Moldes de Natal, Loja Gokoco 2ª, Loja do Barateiro); a central do painel-mestre e a da GOKOCO continuam ativas.
+
+
+## 2026-12-16 — Imposto Meta por conta de anúncio (verdefy 3a9bd861, commit 18382a3)
+
+- Pedido do usuário: escolher em quais contas de anúncio entra o imposto Meta (para bater com a Utmify, que aplica 8,99% em uma conta; o Verdefy aplicava 12% em todas).
+- % Taxas → Imposto Meta: a janela pergunta "Todas as contas" (inclui contas conectadas depois) ou "Só nas contas que eu marcar" (caixinhas, marcar/desmarcar todas; conta já usada em outra regra fica travada). Quadro "Como fica em cada conta de anúncio" mostra a alíquota efetiva e o motivo.
+- Regra (`metaRate`): conta marcada > regra "todas as contas" > **sem imposto**. Sem nenhuma regra cadastrada continua 12% em todas. Em produção ainda não há tabela `finance_rules` (nenhuma regra), então os números não mudaram com a publicação; mudam quando o usuário salvar a primeira regra.
+- docs/03 corrigido: imposto por conta, lucro com custos, ROI = lucro ÷ gasto (como o código calcula).
+- Conferido: 185 testes (novo teste da regra) + 9 de integração + check; prévia com 3 contas fictícias; no ar, sem sessão, /api/fees (GET e POST) e demais rotas respondem 401. Observação: uma rodada de `npm test` logo antes do envio mostrou 15 falhas transitórias enquanto outra sessão editava a mesma pasta; a rodada seguinte passou (185/0).
