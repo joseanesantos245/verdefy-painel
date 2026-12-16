@@ -55,10 +55,13 @@ $('explorer-table').addEventListener('change',e=>{const map=selection();if(e.tar
 for(const b of document.querySelectorAll('[data-bulk-action]'))b.onclick=()=>openBulkEditor([...campaignChoices.values()],b.dataset.bulkAction,load);
 
 function sortExplorer(visible){const baseIds=level==='accounts'?['name','accountStatus','business','currency','open']:[...(['campaigns','adsets'].includes(level)?['__select']:[]),'status','name','budget','updated','metaPurchases','paid','cpaMeta','spend','revenue','profit','roasMeta','margin','clicks','impressions'];configureMetricTable($('explorer-table').querySelector('table'),{scope:level,rows:visible,baseIds,report:report||{},onReorder:render});}
-const editColumns=document.createElement('button');editColumns.type='button';editColumns.id='explorer-columns';editColumns.className='secondary columns-button';editColumns.textContent='Editar colunas';editColumns.setAttribute('aria-label','Editar colunas');editColumns.onclick=()=>openColumnEditor(level,()=>level==='accounts'?load():render());$('explorer-refresh').before(editColumns);
+// Editar colunas: lápis no topo, ao lado da setinha do dashboard, só na tela Meta Ads.
+const editColumns=document.createElement('button');editColumns.type='button';editColumns.id='explorer-columns';editColumns.className='secondary edit-dashboard explorer-columns';editColumns.title='Editar colunas';editColumns.setAttribute('aria-label','Editar colunas');editColumns.hidden=true;editColumns.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M15 5l4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"></path></svg>';editColumns.onclick=()=>openColumnEditor(level,()=>level==='accounts'?load():render());
+function placeColumnsButton(){const anchor=document.getElementById('edit-dashboard')||document.getElementById('board-switch');if(anchor&&editColumns.previousElementSibling!==anchor)anchor.after(editColumns);else if(!anchor&&!editColumns.isConnected)$('explorer-refresh').before(editColumns);editColumns.hidden=$('explorer').hidden;}
+placeColumnsButton();new MutationObserver(placeColumnsButton).observe($('explorer'),{attributes:true,attributeFilter:['hidden']});document.addEventListener('verdefy:explorer-open',placeColumnsButton);matchMedia('(max-width: 760px)').addEventListener('change',()=>requestAnimationFrame(placeColumnsButton));
 const statusSelect=$('explorer-status');for(const [value,label]of [['DISAPPROVED','Com restrições'],['PENDING_REVIEW','Em análise'],['ARCHIVED','Arquivados'],['DELETED','Excluídos'],['IN_PROCESS','Processando']])statusSelect.add(new Option(label,value));
 
-const clear=document.createElement('button');clear.type='button';clear.className='secondary';clear.textContent='Limpar seleção';clear.onclick=()=>{resetSelection();load();};$('explorer-refresh').before(clear);
+
 
 window.addEventListener('pagehide',()=>{if(opened)persistExplorer();});
 

@@ -99,3 +99,5 @@ html[data-theme=light] .multi-hint.is-gastando{background:#ff7a0024;color:#c2570
 .multi-group-dialog .multi-list{padding:0 12px}
 .multi-group-dialog .multi-list label{display:flex;gap:10px;align-items:center;min-height:44px;padding:8px 6px;font-size:13px;cursor:pointer;overflow-wrap:anywhere}
 .multi-group-dialog .multi-list label input{margin:0;width:17px;height:17px;flex:none;accent-color:#168868}
+ html body .mobile-actions #explorer-columns{display:inline-grid;place-items:center;width:40px;height:40px;min-height:0;padding:0;margin:0;border-radius:12px;background:transparent!important;border:1px solid var(--edge,#ffffff2b)!important;color:var(--ink,currentColor)!important;box-shadow:none!important}
+ html body .mobile-actions #explorer-columns[hidden]{display:none}

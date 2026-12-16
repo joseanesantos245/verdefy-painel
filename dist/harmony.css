@@ -161,3 +161,16 @@ html[data-theme=light] .kit-guide>summary:hover{background:#ffedd5}
 html[data-theme=light] .kit-guide-part.is-where h5{color:#047857}
 html[data-theme=light] .kit-guide-part.is-never{background:#fef2f2;border-color:#fecaca}
 html[data-theme=light] .kit-guide-part.is-never h5{color:#b91c1c}
+/* Meta Ads compacto (16/12/2026): mais campanhas visíveis, menos espaço sobrando. */
+html[data-theme] .explorer-tabs button{min-height:0;padding-block:11px}
+html[data-theme] .explorer-toolbar{padding:8px 16px;gap:12px}
+html[data-theme] .explorer-toolbar #explorer-refresh{min-width:0;padding:6px 14px;font-size:12px;min-height:0;height:32px;border-radius:8px}
+html[data-theme] #explorer-filters{padding:10px 16px;gap:12px}
+html[data-theme] #explorer-filters label{font-size:12px}
+html[data-theme] #explorer-filters :is(input,select){margin-top:4px;height:36px;min-height:0;padding-block:0}
+html[data-theme] #explorer-message:empty{display:none}
+html[data-theme] .bulk-toolbar{padding:6px 16px}
+html[data-theme] .bulk-toolbar .bulk-icon{width:32px;height:32px;border-radius:8px}
+html[data-theme] .explorer-data input[type=checkbox]{width:16px;height:16px;min-height:0;margin:0;vertical-align:middle}
+html[data-theme] .explorer-data td{padding-top:6px;padding-bottom:6px}
+#explorer-table{max-height:calc(100vh - 120px)}
