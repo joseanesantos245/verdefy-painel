@@ -52,6 +52,8 @@ function initialize(){if(ready)return;ready=true;mode=breakpoint();layout=saved(
  });
  let lastWidth=0;new ResizeObserver(entries=>{const width=entries[0].contentRect.width;if(width!==lastWidth){lastWidth=width;if(gesture)finishGesture(true);else placeWidgets();}}).observe(grid);
  document.addEventListener('click',e=>{if(e.target.closest('[data-view]')){if(editing){if(gesture)finishGesture(true);editing=false;paint();}button.hidden=e.target.closest('[data-view]').dataset.view!=='overview';}});
+ // Lápis do layout só no Resumo, também quando o app abre direto em outra tela (sem clique no menu).
+ const overviewView=document.getElementById('overview');if(overviewView){const syncButton=()=>{button.hidden=overviewView.hidden;if(overviewView.hidden&&editing){if(gesture)finishGesture(true);editing=false;paint();}};syncButton();new MutationObserver(syncButton).observe(overviewView,{attributes:true,attributeFilter:['hidden']});}
  matchMedia('(max-width:760px)').addEventListener('change',()=>{if(mode===breakpoint())return;if(gesture)finishGesture(true);editing=false;mode=breakpoint();layout=saved();paint();});
 }
 function controls(id){return '<div class="widget-controls"><button type="button" data-widget-action="remove" aria-label="Remover '+esc(id)+'">×</button></div><button class="widget-resize" type="button" aria-label="Redimensionar '+esc(id)+'" title="Arraste para ajustar largura e altura. Setas: 10 pixels; Shift + seta: 1 pixel."><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 13l8-8M10 13l3-3"/></svg></button>';}
