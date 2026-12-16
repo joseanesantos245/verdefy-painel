@@ -10,7 +10,7 @@ import {MultiSelect} from './multiselect.js?v=sheet-3';
 import {orderCampaignOptions} from './modules/campaign-order.js';
 import {applyPrivacy} from './privacy.js';
 import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.js?v=harmony9';
-import {showFeeNotice} from './fee-notice.js?v=1';
+import {showFeeNotice} from './fee-notice.js?v=2';
 (()=>{
   'use strict';
   const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]),money=v=>v===null||v===undefined?'—':(v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),number=v=>v===null||v===undefined?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:1}),multiple=v=>v===null||v===undefined?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}),percent=v=>v===null||v===undefined?'—':(v*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%',date=v=>new Date(v).toLocaleString('pt-BR');
