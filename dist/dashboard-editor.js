@@ -9,6 +9,9 @@ function frame(grid){const real=grid.clientWidth;if(wasEditing&&!editing)leftEdi
  // Logo depois de salvar/cancelar a lateral ainda está fechando: mantém a largura final para nenhum card cair de linha por um instante.
  if(!editing&&viewWidth>real&&Date.now()-leftEditAt<1500&&!matchMedia('(max-width:760px)').matches)return {width:viewWidth,scale:real/viewWidth};
  if(!editing||matchMedia('(max-width:760px)').matches){if(!editing)viewWidth=real;return {width:real,scale:1};}const ref=Math.max(real,viewWidth||real);return {width:ref,scale:real/ref};}
+// Layout salvo numa área mais larga (menu recolhido, janela maior): encolhe posições e larguras na mesma proporção,
+// mantendo o espaço entre os cards, em vez de empurrar os cards da direita para baixo e deixar buracos.
+export function fitWidth(list,width,gap=18){const placed=x=>Number.isFinite(x.x)&&Number.isFinite(x.width);const right=Math.max(0,...list.filter(placed).map(x=>x.x+x.width));if(!(right>width+.5))return list;const k=(width+gap)/(right+gap);return list.map(x=>placed(x)?{...x,x:x.x*k,width:Math.max(100,(x.width+gap)*k-gap)}:x);}
 const breakpoint=()=>matchMedia('(max-width:760px)').matches?'mobile':'desktop';
 const key=()=> 'verdefy.dashboard.v1.'+mode;
 // Novos cartões entram uma vez após "Lucro" em layouts já salvos; depois o usuário pode removê-los.
@@ -64,7 +67,7 @@ function showGuides(){document.querySelectorAll('.dashboard-top .layout-guide').
 function commit(){for(const item of draft||[]){const p=positions.get(item.id);if(p){item.x=p.x;item.y=p.y;item.width=p.width;item.height=p.height;}}}
 function placeWidgets(fixed=gesture?.item?.id){
  const grid=document.querySelector('.dashboard-top');if(!grid||!data)return;
- const f=frame(grid);scale=f.scale;layoutWidth=f.width;const current=editing?draft:layout,gap=gapSize(),packed=arrangeFree(current,f.width,{gap,columns:matchMedia('(max-width:1100px)').matches?2:4,fixed,rowHeight:mode==='mobile'?92:130});
+ const f=frame(grid);scale=f.scale;layoutWidth=f.width;const gap=gapSize(),current=editing?draft:fitWidth(layout,f.width,gap),packed=arrangeFree(current,f.width,{gap,columns:matchMedia('(max-width:1100px)').matches?2:4,fixed,rowHeight:mode==='mobile'?92:130});
  positions=new Map(packed.items.map(p=>[p.id,p]));if(editing&&!gesture)for(const item of draft){const p=positions.get(item.id);if(p&&!Number.isFinite(item.x)){item.x=p.x;item.y=p.y;item.width=p.width;item.height=p.height;}}grid.style.height=packed.height+'px';grid.style.transformOrigin='0 0';grid.style.transform=scale<1?'scale('+scale+')':'';grid.style.marginBottom=scale<1?packed.height*(scale-1)+'px':'';
  for(const p of packed.items){const el=grid.querySelector('[data-widget="'+p.id+'"]');if(!el)continue;el.style.width=p.width+'px';el.style.height=p.height+'px';if(gesture?.type==='move'&&gesture.dragging&&el===gesture.widget)continue;el.style.setProperty('transform','translate('+p.x+'px,'+p.y+'px)','important');}
  const slot=grid.querySelector('.widget-drop-slot');slot.hidden=!(gesture?.type==='move'&&gesture.dragging);if(!slot.hidden){const p=positions.get(gesture.item.id);slot.style.width=p.width+'px';slot.style.height=p.height+'px';slot.style.transform='translate('+p.x+'px,'+p.y+'px)';}
