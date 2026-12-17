@@ -6,7 +6,7 @@ Atualização de 08/11/2026, solicitada pelo proprietário. Publicação Pages: 
 
 - A bolinha/chave de campanha, conjunto ou anúncio aplica ACTIVE/PAUSED com um clique, sem diálogo de confirmação. A intenção é capturada no clique; uma leitura recente já no estado desejado não inverte a operação.
 - O formulário de orçamento preserva moeda e modalidade originais; “Salvar orçamento” aplica o valor sem segunda revisão. Campanha CBO ou conjunto ABO são editados no nível que já possui orçamento.
-- Ações em lote de status executam diretamente e mostram progresso/resultado. Orçamento em lote salva o valor por CBO elegível e informa as ABO ignoradas. Até 50 campanhas por operação, mesma moeda, sem aumentar permissões.
+- Ações em lote de status executam diretamente; desde 17/12/2026 sem janela, como a chave individual (ver "Chave instantânea"). Orçamento em lote salva o valor por CBO elegível e informa as ABO ignoradas. Até 50 campanhas por operação, mesma moeda, sem aumentar permissões.
 - Mantidas sessão/origem, ads_management, validação de vínculo entre IDs, expected, operationId, auditoria e releitura da Meta no servidor. Cliques pendentes duplicados são suprimidos. Falha incerta não é repetida automaticamente; é necessário consultar o estado atual.
 - As caixas de seleção das campanhas persistem ao abrir Conjuntos/Anúncios. Uma campanha limita aos filhos dela; várias limitam à união dos filhos dessas campanhas, por IDs exatos. Selecionar conjuntos limita Anúncios ainda mais.
 - Mudar a seleção de campanhas limpa seleções de conjuntos. Mudar conta limpa toda a seleção. “Limpar seleção” retorna à consulta sem recorte de pais. Clicar no nome continua abrindo os filhos daquele item.
@@ -36,3 +36,4 @@ Para reverter esta interface, usar o Pages anterior a7411a54. Banco e integraç�
 - 05/12/2026: a coluna "Veiculação" da linha também muda junto com a chave (`refreshDelivery` em `dist/column-editor.js`); antes só a bolinha mudava até a próxima recarga.
 - 16/12/2026: tela Meta Ads compacta (linhas de 43 px, ~10 campanhas visíveis em 1800x900); "Editar colunas" virou lápis ao lado da setinha do dashboard (só na Meta Ads; no celular na barra de cima); "Limpar seleção" removido; "Atualizar" menor.
 - 16/12/2026: linha Total da Meta Ads soma só os itens marcados; sem nenhum marcado, só os ativos ("N campanhas ativas/selecionadas"), e se atualiza ao marcar ou ao trocar a chave.
+- 17/12/2026: "Ativar/Pausar selecionadas" também é instantâneo, sem janela: `setEntitiesStatus` muda as chaves marcadas no clique e grava em segundo plano (3 por vez); aviso único só se alguma falhar. Orçamento em lote continua com janela.

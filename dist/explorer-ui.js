@@ -3,7 +3,7 @@ import {matchesStatus,statusLabels} from './modules/column-metrics.js';
 import {selectedColumns} from './modules/column-preferences.js';
 import {readNavigation,saveNavigation} from './modules/navigation-state.js';
 import {selectionScopes,scopedExplorer} from './modules/explorer-selection.js';
-import {toggleEntityStatus} from './entity-status-ui.js';
+import {toggleEntityStatus,setEntitiesStatus} from './entity-status-ui.js';
 import {pendingStatus,localStatus} from './modules/ad-action.js';
 import {openBulkEditor} from './bulk-ui.js';
 import {explorerPeriod} from './modules/explorer-period.js';
@@ -52,7 +52,8 @@ document.addEventListener('verdefy:board-changed',()=>{if(opened)loadAccounts().
 function updateBulk(){const bar=$('bulk-toolbar'),count=$('bulk-count'),n=chosen.size;bar.hidden=level!=='campaigns';if(!n)onlySelected=false;count.textContent=onlySelected?n+' · todas':String(n);count.setAttribute('aria-label',n+(n===1?' campanha selecionada':' campanhas selecionadas'));count.disabled=!n;count.setAttribute('aria-pressed',String(onlySelected));count.title=n?(onlySelected?'Clique para voltar a mostrar todas as campanhas.':'Clique para mostrar só as campanhas selecionadas.'):'';for(const b of bar.querySelectorAll('[data-bulk-action]'))b.disabled=!n;}
 $('bulk-count').addEventListener('click',()=>{if(!chosen.size)return;onlySelected=!onlySelected;render();});
 $('explorer-table').addEventListener('change',e=>{const map=selection();if(e.target.id==='bulk-all'){for(const r of visibleCampaigns){if(e.target.checked)map.set(r.id,r);else map.delete(r.id);}}else if(e.target.dataset.bulkId){const id=e.target.dataset.bulkId,row=rows.find(r=>r.id===id);if(e.target.checked&&row)map.set(id,row);else map.delete(id);}else return;if(level==='campaigns'){adsetChoices.clear();selectedCampaign=selectedAdset=null;}else selectedAdset=null;chosen=new Set(map.keys());render();});
-for(const b of document.querySelectorAll('[data-bulk-action]'))b.onclick=()=>openBulkEditor([...campaignChoices.values()],b.dataset.bulkAction,load);
+// Ativar/pausar selecionadas: direto, igual à chave individual (sem janela); orçamento continua pedindo o valor.
+for(const b of document.querySelectorAll('[data-bulk-action]'))b.onclick=()=>{const picked=[...campaignChoices.values()];if(!picked.length)return;const mode=b.dataset.bulkAction;if(mode==='budget'){openBulkEditor(picked,mode,load);return;}if(picked.length>50){$('explorer-message').textContent='Selecione ate 50 campanhas por operacao.';return;}const list=picked.map(c=>rows.find(r=>r.id===c.id)||c);setEntitiesStatus(list,undefined,mode==='pause'?'PAUSED':'ACTIVE',{paint:paintStatus,resync:()=>load({quiet:true})});};
 
 function sortExplorer(visible){const baseIds=level==='accounts'?['name','accountStatus','business','currency','open']:[...(['campaigns','adsets'].includes(level)?['__select']:[]),'status','name','budget','updated','metaPurchases','paid','cpaMeta','spend','revenue','profit','roasMeta','margin','clicks','impressions'];configureMetricTable($('explorer-table').querySelector('table'),{scope:level,rows:visible,baseIds,report:report||{},onReorder:render,totals:totalsScope});}
 // Editar colunas: lápis no topo, ao lado da setinha do dashboard, só na tela Meta Ads.

@@ -16,3 +16,13 @@ export function backgroundStatus(key,desiredStatus,send,{onDone,onError}={}){
 export const pendingStatus=key=>wanted.get(key);
 export function localStatus(row,status){const parentPaused=['CAMPAIGN_PAUSED','ADSET_PAUSED'].includes(row.effective_status);row.status=status;row.effective_status=status==='PAUSED'?'PAUSED':parentPaused?row.effective_status:'ACTIVE';return row;}
 export function clearActionMessage(){const e=document.getElementById('ad-action-message');if(e&&!e.classList.contains('error'))e.hidden=true;}
+// Lote instantâneo (ativar/pausar selecionadas): cada item usa a mesma fila de backgroundStatus,
+// com no máximo `concurrency` envios à Meta ao mesmo tempo. onSettled recebe as falhas uma única vez, no fim.
+export function limitConcurrency(n){let active=0;const queue=[];const next=()=>{if(active>=n||!queue.length)return;active++;const {run,resolve,reject}=queue.shift();Promise.resolve().then(run).then(resolve,reject).finally(()=>{active--;next();});};return run=>new Promise((resolve,reject)=>{queue.push({run,resolve,reject});next();});}
+export function backgroundBulkStatus(items,desiredStatus,send,{concurrency=3,onSettled}={}){
+ if(!['ACTIVE','PAUSED'].includes(desiredStatus))throw Error('Status indisponivel.');
+ const limited=limitConcurrency(concurrency),failed=[];let left=items.length;
+ const settle=()=>{if(--left===0)onSettled?.({failed});};
+ if(!left){onSettled?.({failed});return;}
+ for(const item of items){const started=backgroundStatus(item.key,desiredStatus,want=>limited(()=>send(item,want)),{onDone:settle,onError:error=>{failed.push({item,error});settle();}});if(!started)settle();}
+}
