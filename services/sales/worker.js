@@ -1,7 +1,7 @@
 import {recordDiagnostic} from '../../dist/modules/integration-tests.js';
 import {trackerOrigins,allowedTrackerOrigin,claimableOrigin} from './origins.js';
 import {queuePush,drainPush} from './push.js';
-import {enqueueCapi,drainCapi} from './capi.js';
+import {enqueueCapi,drainCapi,BROWSER_EVENTS} from './capi.js';
 import {installConsent} from './consent.js';
 import {tokenHash,initIntegrations} from '../../dist/modules/integration-settings.js';
 import {installTracker} from './tracker.js';
@@ -20,11 +20,11 @@ export function validateSale(d,source='gokoco',{inferSource=false}={}){
  if(d.netAmount!==null&&d.netAmount!==undefined&&(!Number.isSafeInteger(d.netAmount)||d.netAmount<0||d.netAmount>d.amount))throw Error('Líquido inválido.');
  if(d.eventId!==undefined&&d.eventId!==null&&!/^[\w:.-]{1,100}$/.test(d.eventId))throw Error('event_id inválido.');
  const paidAt=status==='paid'||status==='refunded'&&d.paidAt?d.paidAt:null;
- return {source,orderId:d.orderId,status,confirmationSource:status==='pending'?'gateway_pix':adminPaid?'admin':'provider',currency:d.currency,amount:d.amount,netAmount:d.netAmount??null,paidAt,createdAt:date(d.createdAt)?d.createdAt:paidAt,...(status==='refunded'?{refundedAt:d.refundedAt||null}:{}),eventId:d.eventId||'purchase:'+source+':'+d.orderId,gateway:String(d.gateway||'').slice(0,50),items:(d.items||[]).slice(0,50).map(i=>({productId:String(i.productId||'').slice(0,80),title:String(i.title||'').slice(0,200),quantity:Math.max(1,Math.min(1000,Number(i.quantity)||1))})),tracking:Object.fromEntries(['utm_id','utm_source','utm_medium','utm_campaign','utm_content','utm_term','verdefy_pixel','fbp','fbc'].map(k=>[k,String(d.tracking?.[k]||'').slice(0,300)]))};
+ return {source,orderId:d.orderId,status,confirmationSource:status==='pending'?'gateway_pix':adminPaid?'admin':'provider',currency:d.currency,amount:d.amount,netAmount:d.netAmount??null,paidAt,createdAt:date(d.createdAt)?d.createdAt:paidAt,...(status==='refunded'?{refundedAt:d.refundedAt||null}:{}),eventId:d.eventId||'purchase:'+source+':'+d.orderId,gateway:String(d.gateway||'').slice(0,50),items:(d.items||[]).slice(0,50).map(i=>({productId:String(i.productId||'').slice(0,80),title:String(i.title||'').slice(0,200),quantity:Math.max(1,Math.min(1000,Number(i.quantity)||1))})),tracking:Object.fromEntries(['utm_id','utm_source','utm_medium','utm_campaign','utm_content','utm_term','verdefy_pixel','fbp','fbc','visitor_id'].map(k=>[k,String(d.tracking?.[k]||'').slice(0,300)]))};
 }
 // Estados avancam somente: pending -> expired -> paid -> refunded. Avisos atrasados nao revertem pagamento nem estorno.
 // Dados do navegador + identificadores do comprador já criptografados (SHA-256) pela loja; nada em texto puro é guardado.
-function capiUser(browser={},tracking={}){return {fbp:browser.fbp||tracking?.fbp,fbc:browser.fbc||tracking?.fbc,client_ip_address:browser.ip,client_user_agent:browser.user_agent,consent:browser.consent,hashed:browser.hashed};}
+function capiUser(browser={},tracking={}){return {fbp:browser.fbp||tracking?.fbp,fbc:browser.fbc||tracking?.fbc,client_ip_address:browser.ip,client_user_agent:browser.user_agent,consent:browser.consent,hashed:browser.hashed,visitorId:tracking?.visitor_id};}
 export async function storeOrder(db,d,browser={},options={}){
  await initSales(db);const now=Date.now(),key=[d.source,d.orderId];
  const saleOf=async()=>{const r=await db.prepare("SELECT coalesce(json_extract(body,'$.status'),'paid') AS status,body FROM verdefy_sales WHERE source=? AND order_id=?").bind(...key).first();return r?{status:r.status,body:JSON.parse(r.body)}:null;};
@@ -87,7 +87,7 @@ async function publicTracking(req,env,u){
  const declared=Number(req.headers.get('content-length')||0);if(declared>6000)return new Response('Too large',{status:413});
  const reader=req.body?.getReader();if(!reader)return new Response('Body required',{status:400});let length=0,parts=[];while(true){const r=await reader.read();if(r.done)break;length+=r.value.length;if(length>6000){await reader.cancel();return new Response('Too large',{status:413});}parts.push(r.value);}const body=new Uint8Array(length);let pos=0;for(const part of parts){body.set(part,pos);pos+=part.length;}
  let d;try{d=JSON.parse(new TextDecoder().decode(body));}catch{return new Response('Invalid JSON',{status:400});}
- if(!/^[-a-f0-9]{36}$/.test(d.pixel||'')||!/^[-a-f0-9]{36}$/.test(d.eventId||'')||!['PageView','InitiateCheckout'].includes(d.type))return new Response('Invalid event',{status:400});
+ if(!/^[-a-f0-9]{36}$/.test(d.pixel||'')||!/^[-a-f0-9]{36}$/.test(d.eventId||'')||!BROWSER_EVENTS.includes(d.type))return new Response('Invalid event',{status:400});
  const pixel=await env.DB.prepare('SELECT id,origin FROM tracking_pixels WHERE id=?').bind(d.pixel).first();if(!pixel||!await allowedTrackerOrigin(env.DB,pixel,origin))return new Response('Unauthorized origin',{status:403});
  if(d.testId){const result=await recordDiagnostic(env.DB,d,origin);return Response.json({ok:result.status===200,diagnostic:true},{status:result.status,headers:cors});}
  await env.DB.batch([env.DB.prepare('CREATE TABLE IF NOT EXISTS tracking_events(id TEXT PRIMARY KEY,pixel_id TEXT NOT NULL,at INTEGER NOT NULL,path TEXT NOT NULL,tracking TEXT NOT NULL)'),env.DB.prepare('CREATE TABLE IF NOT EXISTS tracking_limits(pixel_id TEXT NOT NULL,minute INTEGER NOT NULL,count INTEGER NOT NULL,PRIMARY KEY(pixel_id,minute))')]);await env.DB.prepare('CREATE INDEX IF NOT EXISTS tracking_events_pixel_at ON tracking_events(pixel_id,at)').run();
@@ -96,6 +96,7 @@ async function publicTracking(req,env,u){
  await env.DB.prepare('INSERT INTO tracking_events VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING').bind(d.eventId,d.pixel,Date.now(),String(d.path||'/').split('?')[0].slice(0,300),JSON.stringify({...tracking,_event_type:d.type})).run();
  // Visita e checkout vão à Meta pelo servidor quando a página não tem o Pixel da Meta (fbq) — se tiver, o navegador já envia e não duplica.
  // CAPI_BROWSER_EVENTS='false' desliga; envio só acontece para destino ligado.
- if(env.CAPI_BROWSER_EVENTS!=='false'&&d.browserPixel!==true)await enqueueCapi(env.DB,{tracker:d.pixel,eventId:d.eventId,name:d.type,at:Date.now(),url:origin+String(d.path||'/').split('?')[0],user:{fbp:d.fbp,fbc:d.fbc,consent:d.consent,client_ip_address:req.headers.get('CF-Connecting-IP'),client_user_agent:req.headers.get('User-Agent')}});
+ // Os demais eventos (ver conteúdo, carrinho, contato...) chegam sempre com browserPixel=false: o rastreador dispara o fbq com o mesmo eventID e a Meta deduplica.
+ if(env.CAPI_BROWSER_EVENTS!=='false'&&d.browserPixel!==true)await enqueueCapi(env.DB,{tracker:d.pixel,eventId:d.eventId,name:d.type,at:Date.now(),url:origin+String(d.path||'/').split('?')[0],custom:d.data,user:{fbp:d.fbp,fbc:d.fbc,consent:d.consent,visitorId:d.visitorId,client_ip_address:req.headers.get('CF-Connecting-IP'),client_user_agent:req.headers.get('User-Agent')}});
  return Response.json({ok:true},{headers:cors});
 }

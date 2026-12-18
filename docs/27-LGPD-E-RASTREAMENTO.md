@@ -45,4 +45,14 @@ O Verdefy recusa qualquer identificador que não seja um hash SHA-256 hexadecima
 |---|---|---|
 | Purchase | Pagamento confirmado pelo gateway | `pix_<pedido>`, igual ao `eventID` do navegador |
 | AddPaymentInfo | Pix gerado (ligado por `CAPI_PIX_EVENTS=true`) | `pix_generated:<origem>:<pedido>`; o navegador não envia esse evento |
-| PageView / InitiateCheckout | Só com `CAPI_BROWSER_EVENTS=true`, após a loja compartilhar o `eventID` | ID do rastreador |
+| PageView / InitiateCheckout | Página aberta / checkout. Pelo servidor só quando a página não tem o Pixel da Meta (`fbq`) ou a loja compartilha o `eventID`. `CAPI_BROWSER_EVENTS=false` desliga | ID do rastreador |
+| ViewContent | Automático em página de produto: JSON-LD `Product`, `og:type=product` ou endereço `/produto(s)/`, `/product(s)/`, `/p/`, `/item/`. Envia nome, SKU, preço e moeda do produto | ID do rastreador, igual ao `eventID` do `fbq` |
+| AddToCart | Clique em botão de carrinho (classes `add-to-cart`/WooCommerce, `data-add-to-cart`, formulário `/cart/add`) ou com texto "Adicionar ao carrinho", "Comprar (agora)", "Quero o meu", "Eu quero", "Garantir"… Nunca dentro do checkout; um por 1,5 s | idem |
+| Search | Endereço com `?q=`, `?s=`, `?search=`, `?busca=` ou `?termo=` | idem |
+| Contact | Primeiro clique por página em link de WhatsApp, `tel:` ou `mailto:` | idem |
+| Lead | Primeiro envio por página de formulário com campo de e-mail/telefone, fora do checkout. Os valores digitados não são lidos | idem |
+| CompleteRegistration / AddToWishlist | Só quando a loja chama `Verdefy.track('CompleteRegistration')` etc. | idem |
+
+Eventos do site além de visita/checkout: com o Pixel da Meta na página, o rastreador dispara o mesmo evento no `fbq` com `{eventID}` e o servidor envia junto; a Meta deduplica. Sem `fbq`, só o servidor envia. A loja pode chamar `Verdefy.track('AddToCart',{data:{value:49.9,currency:'BRL',content_ids:['SKU'],content_name:'Nome'}})` quando a detecção automática não cobrir o botão.
+
+`user_data` de todos os eventos: `fbp`, `fbc`, IP e navegador (cabeçalhos do recebedor) e `external_id` = SHA-256 de um ID anônimo do navegador (`localStorage` `verdefy:visitor`, criado só sem recusa de cookies). O ID também vai no `tracking.visitor_id` do pedido, então Pix gerado e compra levam o mesmo `external_id` (somado ao ID de cliente cifrado que a loja mandar). Dados do comprador (e-mail, telefone, nome, cidade, CEP) só chegam cifrados pela loja no pedido. Não se envia idade, dado sensível nem inferência sobre a pessoa: a Meta não aceita esses campos e isso viola a LGPD e os termos da Meta. Quem recusa cookies de marketing não gera ID, `fbq` nem envio.
