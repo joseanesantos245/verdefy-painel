@@ -52,8 +52,9 @@ export function summarize(orders,insights,adsAvailable=true,redeliveries=[],funn
 
 // ROI espelhado (pedido do proprietário, 18/12/2026): 1 = empate; lucro = 1 + lucro ÷ gastos totais;
 // prejuízo = −(1 + prejuízo ÷ gastos totais). Gastos totais = anúncios + imposto Meta + custos = líquido − lucro.
-// Sem venda (líquido/bruto zero) com gasto: conta como se tivesse entrado R$ 1,00 (unit = valor de R$ 1 na unidade usada: 100 em centavos, 1 em reais).
-// Ex.: gasto R$ 223,42 sem venda → ROAS −223,42; mostra o prejuízo em vez de "—" (pedido do proprietário, 18/12/2026).
-export function roiFrom(net,profit,unit=100){if(net==null||profit==null)return null;const costs=net-profit;if(!(costs>0))return null;if(!(net>0))return -(costs/unit);return net>=costs?net/costs:-(costs/net);}
-export function roasFrom(revenue,spend,unit=100){if(revenue==null||spend==null||!(spend>0))return null;if(!(revenue>0))return -(spend/unit);const r=revenue/spend;return r>=1?r:-(spend/revenue);}
-export function marginFrom(net,profit,unit=100){if(net==null||profit==null)return null;if(net>0)return profit/net;return profit<0?profit/unit:null;}
+// ROAS igual ao Gerenciador de Anúncios da Meta (pedido do proprietário, 18/12/2026): faturamento bruto ÷ gasto, sem sinal negativo.
+// Ex.: gasto R$ 276 e bruto R$ 89,90 → 0,33 (abaixo de 1 = prejuízo, em vermelho). Sem venda: — (a Meta mostra traço sem compra).
+// ROI e margem não existem no Gerenciador; ficam com a regra do painel e sem venda também mostram —. unit é aceito e ignorado (compatibilidade).
+export function roiFrom(net,profit){if(net==null||profit==null)return null;const costs=net-profit;if(!(costs>0)||!(net>0))return null;return net>=costs?net/costs:-(costs/net);}
+export function roasFrom(revenue,spend){if(revenue==null||spend==null||!(spend>0)||!(revenue>0))return null;return revenue/spend;}
+export function marginFrom(net,profit){if(net==null||profit==null||!(net>0))return null;return profit/net;}

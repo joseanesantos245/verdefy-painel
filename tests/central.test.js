@@ -18,6 +18,6 @@ test('sem câmbio, o funil continua com cliques, visualizações e ICs da Meta; 
 test('ROI do caso Conta Escova 2: líquido R$ 89, gasto R$ 55 e imposto 12% → 1,44 (empate = 1)',()=>{
  const s=summarize([{amount:8900,netAmount:8900,payment_status:'PAID',created_at:Date.now(),paid_at:Date.now(),items:[]}],[{spend:'55.00',taxPercent:12}]);
  assert.equal(s.net,8900);assert.equal(s.tax,660);assert.equal(s.profit,8900-5500-660);assert.equal(Math.round(s.roi*100)/100,1.44);
- // Sem venda: conta como se tivesse entrado R$ 1,00 → gasto R$ 10 + imposto R$ 1,20 = −11,2; ROAS −10; margem −11,2 (−1.120%).
- const none=summarize([],[{spend:'10.00',taxPercent:12}]);assert.equal(none.roi,-11.2);assert.equal(none.roas,-10);assert.equal(none.margin,-11.2);assert.equal(summarize([],[]).roi,null);
+ // Sem venda: — em ROI, ROAS e margem (como o Gerenciador da Meta mostra traço sem compra).
+ const none=summarize([],[{spend:'10.00',taxPercent:12}]);assert.equal(none.roi,null);assert.equal(none.roas,null);assert.equal(none.margin,null);assert.equal(summarize([],[]).roi,null);
 });

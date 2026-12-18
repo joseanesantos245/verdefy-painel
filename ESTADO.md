@@ -901,3 +901,10 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Portal de clientes (`customer-source`) não alterado: tem cópia própria de model/column-totals.
 - Testes: `central.test.js` e `column-totals.test.js` atualizados para a regra nova; `npm test` 205 pass/0 fail; integrações 9; check ok. Prévia: Resumo e total da tabela dão −223,42 nos três; com venda −3,07.
 - Publicado (52e51a5): `verdefy` `7813c17d-bb07-464d-85dd-bf301448bc2c` a 100%. Sem sessão: / 303, /login 200, /api/session e /api/dashboard 401. Tela logada não aberta pelo agente.
+
+## 2026-12-18 — ROAS igual ao Gerenciador de Anúncios da Meta
+
+- Pedido do proprietário ("pesquisa como o gerenciador mostra e insere do mesmo jeito"): ROAS = faturamento bruto ÷ gasto, sem sinal negativo (276 / 89,90 → 0,33 em vermelho; 55 / 89,90 → 1,63). Sem venda → — (a Meta mostra traço sem compra). Substitui o ROAS espelhado e a regra "como se entrasse R$ 1" publicada antes no mesmo dia.
+- ROI e margem não existem no Gerenciador: ROI continua espelhado (1 = empate) e margem = lucro ÷ líquido; sem venda os dois voltam a —. Lucro sem mudança.
+- Portal de clientes não alterado (cópia própria, ainda com ROAS espelhado).
+- Testes: `npm test` 205 pass/0 fail; integrações 9; check ok.

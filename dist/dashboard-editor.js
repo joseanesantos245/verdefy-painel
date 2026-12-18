@@ -1,6 +1,6 @@
 import {renderFunnel} from './funnel.js?v=forest-tangerine1';
 import {arrangeFree,dropTarget,pixelSize} from './modules/free-layout.js?v=free5';
-import {metrics,defaultLayout,normalizeLayout,dashboardValues,chartRows} from './modules/dashboard-metrics.js?v=free3';
+import {metrics,defaultLayout,normalizeLayout,dashboardValues,chartRows} from './modules/dashboard-metrics.js?v=free4';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 let data,layout,draft,editing=false,ready=false,mode,gesture=null,positions=new Map(),scrollFrame=0,profitMode='net',scale=1,viewWidth=0,layoutWidth=0;
 // Editando, a lista de métricas ocupa a lateral: o dashboard mantém o layout da visualização (mesmos cards por linha) e só é reduzido para caber.
