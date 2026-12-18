@@ -844,8 +844,9 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - 189 testes centrais (2 novos em `tests/bulk.test.js`), 9 de integração e check passaram. Prévia local com Meta simulada na página: 5 marcadas → chaves desligadas no clique, sem janela, 5 consultas + 5 gravações com pico de 3 simultâneas; ativar com 1 sem permissão → 4 gravadas, aviso único e chave da falha de volta ao estado real. Nenhuma campanha real alterada.
 - Publicado com `npx wrangler deploy` de HEAD = origin/main limpo (ff2a096). Sem sessão: / 303, /login 200, /api/session e /api/dashboard 401, assets 303. Tela logada não aberta pelo agente.
 
-## 2026-12-18 — ROI = faturamento líquido ÷ gastos totais
+## 2026-12-18 — ROI = faturamento líquido ÷ gastos totais (verdefy 1bad1f56, commit a43a328)
 - Pedido do proprietário: Conta Escova 2 com gasto R$ 55 e líquido R$ 89 mostrava ROI 0,50 (fórmula antiga lucro ÷ gasto). Agora ROI = líquido ÷ (gasto Meta + imposto Meta + custos), convenção da Utmify: 1 = empate, acima de 1 = lucro, sem venda = 0. No caso relatado (imposto padrão 12%): 89 ÷ 61,60 = 1,44. ROAS (bruto ÷ gasto) não mudou.
 - Alterado em `model.js` (summarize: Resumo, Campanhas, quebras), `column-totals.js`, `reports-ui.js` (linhas e total), cores (verde acima de 1, vermelho abaixo) em `column-editor.js`, `dashboard-editor.js`, `campaign-ui.js` e reports; textos de ajuda em `column-metrics.js`/`dashboard-metrics.js`; docs 03 e 20.
 - Portal de clientes (`customer-source`) não alterado: continua com lucro ÷ gasto.
 - 188 testes centrais (novo caso 89/55 → 1,44), 9 de integração e check passaram. Prévia: líquido R$ 110,75, gasto R$ 50 + imposto R$ 6 → ROI 1,98.
+- Publicado com `npx wrangler deploy` de HEAD = origin/main limpo (a43a328). Sem sessão: / 303, /login 200, /api/session e /api/dashboard 401. Tela logada não aberta pelo agente.
