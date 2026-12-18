@@ -908,3 +908,4 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - ROI e margem não existem no Gerenciador: ROI continua espelhado (1 = empate) e margem = lucro ÷ líquido; sem venda os dois voltam a —. Lucro sem mudança.
 - Portal de clientes não alterado (cópia própria, ainda com ROAS espelhado).
 - Testes: `npm test` 205 pass/0 fail; integrações 9; check ok.
+- Publicado (d0c94d9): `verdefy` `abab670f-7132-4c8e-82b6-8377b640a9b8` a 100%. Sem sessão: / 303, /login 200, /api/session e /api/dashboard 401. Tela logada não aberta pelo agente.
