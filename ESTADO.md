@@ -876,3 +876,10 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Portal (sem mudanças locais, `CLOUDFLARE_ACCOUNT_ID` explícito): `verdefy-auth` `096aaf33-076d-45e6-9650-be3493561211`, `verdefy-customer-shared` `5c756a62-7ac1-4ae6-a915-3576f2d59b3b`, `verdefy-customer-5ed9b15944c04e3084d573b6d7226751` `c0c34089-2bc1-43c8-8359-e190d2585ead` (cron mantido), `verdefy-provisioner` `652d7b2b-1c7b-4f3c-a686-07d3143ced24`.
 - Sem sessão: admin / 303, /login 200, /api/session e /api/dashboard 401; portal / 303, /login 200, /conta 303, /api/dashboard 401. Telas logadas não abertas pelo agente.
 - Publicado com `npx wrangler deploy` de HEAD = origin/main limpo (600ec68): `verdefy` `e7247f81-c950-4ca6-9953-b1de9ff4e1c4` a 100%. Sem sessão: / 303, /login 200, /api/session e /api/dashboard 401. `/tracker.js` e `/verdefy.js` de um pixel real: 200, `no-store`, com AddToCart e `verdefy:visitor`; os scripts já instalados nas lojas pegam a versão nova sem reinstalar. Passo Privacidade do Comece aqui ganhou aviso: não gera script nem pega cookies (quem pega é a linha do passo Script). Eventos reais na Meta ainda não conferidos.
+
+## 2026-12-18 — Atribuição pelo comprador (venda sem UTM herda a campanha)
+
+- Caso real: Lojão do Barateiro, venda R$ 97,90 paga às 15:44 chegou sem UTM (cliente voltou pelo link do WhatsApp, entrou em / às 15:40). A Meta atribuiu ao anúncio; o painel não.
+- `services/sales/attribution.js`: Pix/venda sem UTM herda as UTMs e o fbc do último pedido com UTM do mesmo comprador (mesmo e-mail/telefone/ID em SHA-256, ID anônimo ou _fbp), da mesma loja, em até 30 dias. Tabela `customer_attribution` guarda só SHA-256(loja+identificador); limpeza de hora em hora no cron. Consentimento recusado não entra.
+- Limitação: a loja precisa mandar `cliente` (e-mail/telefone) no Pix gerado; não dá para conferir isso nos pedidos antigos (o servidor não guarda identificadores, e a fila CAPI apaga o corpo depois de aceito). A venda de 15:44 e as anteriores não foram corrigidas.
+- Testes: `tests/attribution.test.js` (4 casos); `npm test` 199 pass/0 fail/1 skipped, integrações 9, check ok.

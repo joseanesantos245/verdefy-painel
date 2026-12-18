@@ -10,8 +10,15 @@ Atualizado em 24/11/2026. Este guia descreve o que o Verdefy coleta, como respei
 | Visitas e início de checkout (sem nome, e-mail ou telefone) | Banco do painel | Funil real do site | Legítimo interesse |
 | Cookies `_fbp`/`_fbc`, IP e navegador | Enviados à Meta junto do evento | Atribuir a compra ao anúncio | Consentimento (cookies de marketing) |
 | E-mail, telefone, nome, cidade, UF, CEP, ID do cliente | **Só como SHA-256** calculado pela loja; o Verdefy não guarda, só repassa à Meta | Correspondência da compra na Meta | Consentimento / legítimo interesse informado na política |
+| Chave de atribuição do comprador | SHA-256 de (loja + e-mail/telefone/ID já em SHA-256, ID anônimo ou `_fbp`), em `customer_attribution`, **apagada após 30 dias**; nunca texto puro nem o hash da loja | Ligar Pix/venda sem UTM (ex.: comprou pelo link do WhatsApp) ao último pedido do mesmo comprador vindo de anúncio | Legítimo interesse informado na política; quem recusou cookies de marketing não entra |
 
 O Verdefy recusa qualquer identificador que não seja um hash SHA-256 hexadecimal (64 caracteres).
+
+## Atribuição pelo comprador (`services/sales/attribution.js`)
+
+- Pix gerado ou venda paga **sem UTM** herda as UTMs (e o `fbc`) do pedido mais recente, nos últimos 30 dias e da mesma loja, que tenha **exatamente** o mesmo e-mail, telefone ou ID do cliente em SHA-256 (`tracking._browser.user`, enviado pelo `verdefy-connector.js` em `cliente`), o mesmo ID anônimo ou o mesmo `_fbp`. Nunca por nome, valor ou produto.
+- O pedido herdado leva `attribution:{by:"customer",orderId,at}` no corpo salvo. Pedido com UTM própria nunca é sobrescrito e passa a ser a referência mais recente.
+- Limite: só funciona se a loja mandar `cliente.email`/`cliente.telefone` no Pix gerado e na venda. Pedidos anteriores à publicação (18/12/2026) não têm chave e não são corrigidos.
 
 ## Escolha do visitante
 
