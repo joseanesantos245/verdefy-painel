@@ -851,8 +851,9 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - 188 testes centrais (novo caso 89/55 → 1,44), 9 de integração e check passaram. Prévia: líquido R$ 110,75, gasto R$ 50 + imposto R$ 6 → ROI 1,98.
 - Publicado com `npx wrangler deploy` de HEAD = origin/main limpo (a43a328). Sem sessão: / 303, /login 200, /api/session e /api/dashboard 401. Tela logada não aberta pelo agente.
 
-## 2026-12-18 — ROI espelhado em todo o painel (regra do painel completo)
+## 2026-12-18 — ROI espelhado em todo o painel (verdefy ab296fad, commit 1b61504)
 - Pedido do proprietário depois de ver 0,31 numa tela com prejuízo: "1 é o empate, tudo que for prejuízo é −1 em diante", aplicado ao painel inteiro.
 - Regra única `roiFrom(net, profit)` em `dist/modules/model.js` (e cópia em `customer-source/dist/modules/model.js`): x = lucro ÷ gastos totais (anúncios + imposto Meta + custos = líquido − lucro); ROI = 1 + x com lucro, x − 1 com prejuízo; sem gasto/líquido = —. Exemplos: líquido 89 e gastos 61,60 → 1,44; líquido 89,90 e gastos 288,19 → −1,69; sem venda → −2,00. Usada em summarize (Resumo, Campanhas, quebras, UTMs), totais das tabelas e Relatórios. Verde acima de 1, vermelho abaixo.
 - Portal de clientes: mesma regra nos mesmos arquivos (model, column-totals, reports-ui, cores, textos de ajuda); `runtime.generated.js` recompilado pelo check (ignorado pelo Git). Portal NÃO publicado: exige publicar o Worker do portal e reenviar o runtime às instalações existentes.
 - Raiz: 188 testes, 9 de integração e check. Portal: 54 testes, 4 de integração e check. Prévia admin: Resumo 1,98 em verde, Relatórios 4,85; `roiFrom` do caso de prejuízo = −1,69.
+- Admin publicado com `npx wrangler deploy` de HEAD = origin/main limpo (1b61504). Sem sessão: / 303, /login 200, /api/session e /api/dashboard 401. Tela logada não aberta pelo agente.
