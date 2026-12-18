@@ -24,6 +24,7 @@ O Verdefy recusa qualquer identificador que não seja um hash SHA-256 hexadecima
 
 - Na aba **Campanhas** (nível Campanhas), a tarja laranja "N vendas não trackeadas" ao lado do contador lista as vendas pagas do período, das lojas ligadas à conta, sem ID de campanha (`utm_id` ou "nome|ID" em `utm_campaign`).
 - "Informar campanha": o proprietário escolhe campanha (obrigatória), conjunto e anúncio da conta. `POST /api/manual-attribution` (`dist/modules/manual-attribution.js`) confere na Meta que conjunto e anúncio pertencem à campanha e à conta, grava `utm_id`, `utm_campaign=nome|ID`, `utm_medium=conjunto|ID`, `utm_content=anúncio|ID`, `utm_source=manual` na venda e no Pix, e guarda `manualAttribution` com as UTMs originais. Venda que veio com campanha não é alterada (409); atribuição manual pode ser corrigida. Nenhum evento é reenviado à Meta.
+- "Prefiro digitar os códigos": campos para os IDs. Basta o código do anúncio (ou do conjunto): conjunto e campanha vêm do próprio objeto na Meta; se campanha/conjunto também forem digitados, precisam bater, senão a gravação é recusada.
 
 ## Escolha do visitante
 

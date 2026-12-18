@@ -41,14 +41,20 @@ async function form(item,sale){
  const f=document.createElement('form');f.className='untracked-form';
  const c=select('Campanha','campaign',true),a=select('Conjunto de anúncios','adset',false),ad=select('Anúncio','ad',false);
  const save=document.createElement('button');save.textContent='Salvar';const msg=document.createElement('small');msg.setAttribute('role','status');
- f.append(c,a,ad,save,msg);item.append(f);
+ const pick=document.createElement('div');pick.className='untracked-pick';pick.append(c,a,ad);
+ const typed=document.createElement('div');typed.className='untracked-typed';typed.hidden=true;
+ typed.innerHTML='<small>Cole os códigos (IDs) do Gerenciador de Anúncios. Basta o do anúncio: o conjunto e a campanha vêm junto, conferidos na Meta.</small>'+[['campaign','Código da campanha'],['adset','Código do conjunto'],['ad','Código do anúncio']].map(([n,l])=>'<label>'+l+'<input name="code-'+n+'" inputmode="numeric" autocomplete="off" maxlength="40" placeholder="Ex.: 120255366659530184"></label>').join('');
+ const toggle=document.createElement('button');toggle.type='button';toggle.className='link untracked-toggle';toggle.textContent='Prefiro digitar os códigos';
+ toggle.onclick=()=>{const t=typed.hidden;typed.hidden=!t;pick.hidden=t;toggle.textContent=t?'Prefiro escolher na lista':'Prefiro digitar os códigos';cs.required=!t;msg.textContent='';(t?typed.querySelector('input[name=code-ad]'):cs).focus();};
+ f.append(toggle,pick,typed,save,msg);item.append(f);
  const cs=c.querySelector('select'),as=a.querySelector('select'),ds=ad.querySelector('select');as.disabled=ds.disabled=true;
  msg.textContent='Carregando campanhas da Meta…';
  try{fill(c,await rows('campaigns',{}));msg.textContent='';}catch(e){msg.textContent=e.message;}
  cs.onchange=async()=>{fill(a,[]);fill(ad,[]);as.disabled=ds.disabled=true;if(!cs.value)return;msg.textContent='Carregando conjuntos…';try{fill(a,(await rows('adsets',{campaign:cs.value})).filter(n=>n.campaign_id===cs.value),'Nenhum conjunto');msg.textContent='';}catch(e){msg.textContent=e.message;}};
  as.onchange=async()=>{fill(ad,[]);ds.disabled=true;if(!as.value)return;msg.textContent='Carregando anúncios…';try{fill(ad,(await rows('ads',{campaign:cs.value,adset:as.value})).filter(n=>n.adset_id===as.value),'Nenhum anúncio');msg.textContent='';}catch(e){msg.textContent=e.message;}};
- f.onsubmit=async e=>{e.preventDefault();if(!cs.value){msg.textContent='Escolha a campanha.';return;}save.disabled=true;msg.textContent='Conferindo na Meta e salvando…';
-  try{const r=await fetch('/api/manual-attribution',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:sale.source,orderId:sale.orderId,account:ctx.account,campaign:cs.value,adset:as.value,ad:ds.value,since:ctx.since,until:ctx.until})});const d=await r.json();if(!r.ok)throw Error(d.message||'Não foi possível salvar.');
+ f.onsubmit=async e=>{e.preventDefault();const code=n=>typed.querySelector('input[name=code-'+n+']').value.replace(/\s+/g,'');const choice=typed.hidden?{campaign:cs.value,adset:as.value,ad:ds.value}:{campaign:code('campaign'),adset:code('adset'),ad:code('ad')};
+  if(typed.hidden&&!cs.value){msg.textContent='Escolha a campanha.';return;}if(!typed.hidden){const bad=Object.values(choice).find(v=>v&&!/^\d{5,30}$/.test(v));if(bad!==undefined){msg.textContent='O código '+bad+' não é válido: use só os números do ID.';return;}if(!choice.campaign&&!choice.adset&&!choice.ad){msg.textContent='Digite pelo menos o código do anúncio.';return;}}save.disabled=true;msg.textContent='Conferindo na Meta e salvando…';
+  try{const r=await fetch('/api/manual-attribution',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:sale.source,orderId:sale.orderId,account:ctx.account,...choice,since:ctx.since,until:ctx.until})});const d=await r.json();if(!r.ok)throw Error(d.message||'Não foi possível salvar.');
    ctx.list=ctx.list.filter(x=>!(x.source===sale.source&&x.orderId===sale.orderId));$('untracked-dialog').dataset.changed='1';paint();item.replaceChildren(Object.assign(document.createElement('p'),{className:'untracked-done',textContent:'✓ '+money(sale.amount)+' ligada a '+d.tracking.utm_campaign.replace(/\|\d+$/,'')}));}
   catch(err){msg.textContent=err.message;save.disabled=false;}};
 }

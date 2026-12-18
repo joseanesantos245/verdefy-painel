@@ -12,7 +12,7 @@ test('lista só vendas pagas do período sem ID de campanha',()=>{
 });
 test('valida entrada: IDs numéricos, anúncio exige conjunto, período',()=>{
  assert.equal(parseManual(input).ad,'1202553666597');assert.equal(parseManual({...input,adset:'',ad:''}).adset,'');
- for(const patch of [{campaign:'abc'},{campaign:''},{ad:'1202553666597',adset:''},{orderId:'../x'},{since:'ontem'},{account:'x'}])assert.throws(()=>parseManual({...input,...patch}));
+ for(const patch of [{campaign:'abc'},{campaign:'',adset:'',ad:''},{orderId:'../x'},{since:'ontem'},{account:'x'}])assert.throws(()=>parseManual({...input,...patch}));
 });
 test('confere na Meta: conjunto e anúncio precisam pertencer à campanha',async()=>{
  const c=await verifyChoice(parseManual(input),rows);assert.deepEqual([c.campaign.name,c.adset.name,c.ad.name],['17/12 Volume','Broad','01-pistola']);
@@ -39,4 +39,12 @@ test('rota exige POST, conta autorizada, loja da conta e conferência na Meta; a
  // A verificação de origem/JSON para POST (linha comum a todas as APIs) vem antes da rota.
  assert.ok(w.indexOf("request.headers.get('Origin')!==url.origin")<w.indexOf("url.pathname==='/api/manual-attribution'"));
  assert.match(ui,/count\.after\(b\)/);assert.match(ui,/vendas não trackeadas/);
+});
+test('códigos digitados: só o anúncio basta; conjunto e campanha vêm da Meta; código que não bate é recusado',async()=>{
+ const only=parseManual({...input,campaign:'',adset:'',ad:' 1202553666597 '});assert.equal(only.ad,'1202553666597');
+ const c=await verifyChoice(only,rows);assert.deepEqual([c.campaign.id,c.adset.id,c.ad.id],['1202553666595','1202553666596','1202553666597']);
+ const a=await verifyChoice(parseManual({...input,campaign:'',ad:''}),rows);assert.deepEqual([a.campaign.id,a.adset.id,a.ad],['1202553666595','1202553666596',null]);
+ await assert.rejects(verifyChoice(parseManual({...input,campaign:'5555555555',adset:'',ad:'1202553666597'}),rows),/não pertence/);
+ await assert.rejects(verifyChoice(parseManual({...input,campaign:'',adset:'',ad:'4444444444'}),rows),/não encontrado/);
+ assert.throws(()=>parseManual({...input,campaign:'',adset:'',ad:''}));assert.throws(()=>parseManual({...input,ad:'12ab'}));
 });

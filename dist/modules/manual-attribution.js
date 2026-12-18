@@ -9,18 +9,21 @@ export function untrackedSales(orders){
 }
 const clean=s=>String(s||'').replace(/\|/g,'/').replace(/[\u0000-\u001f]/g,' ').trim().slice(0,200);
 export function parseManual(body){
- const b=body&&typeof body==='object'?body:{};const ok=v=>v==null||v===''||ID.test(String(v));
- if(!/^[-\w]{1,100}$/.test(b.source||'')||!/^[-\w]{1,100}$/.test(b.orderId||'')||!/^\d{1,30}$/.test(String(b.account||'').replace(/^act_/,''))||!ID.test(String(b.campaign||''))||!ok(b.adset)||!ok(b.ad)||b.ad&&!b.adset)throw Error('Escolha a campanha (e, se souber, o conjunto e o anúncio) da conta.');
+ const b=body&&typeof body==='object'?body:{};const id=v=>String(v??'').replace(/\s+/g,'');const ok=v=>!id(v)||ID.test(id(v));
+ if(!/^[-\w]{1,100}$/.test(b.source||'')||!/^[-\w]{1,100}$/.test(b.orderId||'')||!/^\d{1,30}$/.test(String(b.account||'').replace(/^act_/,''))||!ok(b.campaign)||!ok(b.adset)||!ok(b.ad)||!(id(b.campaign)||id(b.adset)||id(b.ad)))throw Error('Escolha ou digite o código da campanha, do conjunto ou do anúncio (só números).');
  const day=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');if(!day(b.since)||!day(b.until))throw Error('Período inválido.');
- return {source:b.source,orderId:b.orderId,account:String(b.account),campaign:String(b.campaign),adset:b.adset?String(b.adset):'',ad:b.ad?String(b.ad):'',since:b.since,until:b.until};
+ return {source:b.source,orderId:b.orderId,account:String(b.account),campaign:id(b.campaign),adset:id(b.adset),ad:id(b.ad),since:b.since,until:b.until};
 }
 // rows(level,params) consulta a Meta pelo conector; devolve {campaign,adset,ad} com nomes, ou erro se algo não pertencer à conta.
+// Aceita só o código do anúncio (ou do conjunto): campanha e conjunto vêm do próprio anúncio na Meta, nunca de nome parecido.
 export async function verifyChoice(m,rows){
- const find=async(level,params,id,check)=>{const r=(await rows(level,params)).find(n=>String(n.id)===id&&check(n));if(!r)throw Error('Escolha não encontrada nesta conta da Meta. Atualize a lista e tente de novo.');return r;};
- const campaign=await find('campaigns',{},m.campaign,()=>true);
- const adset=m.adset?await find('adsets',{campaign:m.campaign},m.adset,n=>String(n.campaign_id)===m.campaign):null;
- const ad=m.ad?await find('ads',{campaign:m.campaign,adset:m.adset},m.ad,n=>String(n.adset_id)===m.adset&&String(n.campaign_id)===m.campaign):null;
- return {campaign:{id:m.campaign,name:clean(campaign.name)},adset:adset&&{id:m.adset,name:clean(adset.name)},ad:ad&&{id:m.ad,name:clean(ad.name)}};
+ const scope=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v));
+ const find=async(level,params,wanted,check,label)=>{const r=(await rows(level,scope(params))).find(n=>String(n.id)===wanted&&check(n));if(!r)throw Error('Código '+wanted+' ('+label+') não encontrado nesta conta da Meta'+(m.campaign||m.adset?' ou não pertence à campanha/conjunto informados':'')+'.');return r;};
+ let campaignId=m.campaign,adsetId=m.adset,ad=null,adset=null;
+ if(m.ad){ad=await find('ads',{campaign:campaignId,adset:adsetId},m.ad,n=>(!adsetId||String(n.adset_id)===adsetId)&&(!campaignId||String(n.campaign_id)===campaignId),'anúncio');adsetId=String(ad.adset_id||'');campaignId=campaignId||String(ad.campaign_id||'');if(!ID.test(adsetId)||!ID.test(campaignId))throw Error('A Meta não informou o conjunto/campanha deste anúncio.');}
+ if(adsetId){adset=await find('adsets',{campaign:campaignId},adsetId,n=>!campaignId||String(n.campaign_id)===campaignId,'conjunto');campaignId=campaignId||String(adset.campaign_id||'');if(!ID.test(campaignId))throw Error('A Meta não informou a campanha deste conjunto.');}
+ const campaign=await find('campaigns',{},campaignId,()=>true,'campanha');
+ return {campaign:{id:campaignId,name:clean(campaign.name)},adset:adset&&{id:adsetId,name:clean(adset.name)},ad:ad&&{id:m.ad,name:clean(ad.name)}};
 }
 // Grava na venda (e no Pix do mesmo pedido). Só vale para venda paga sem campanha ou já atribuída manualmente.
 export async function saveManual(db,m,choice,by,now=Date.now()){

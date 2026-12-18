@@ -12,7 +12,7 @@ html[data-theme] .explorer-data tr.row-idle :is(.explorer-name,td strong){opacit
 /* Campanha selecionada no Funil do Resumo em destaque */
 html[data-theme] #funnel-scope.pill{background:color-mix(in srgb,var(--accent) 16%,transparent);border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);color:var(--accent);font-size:12.5px;font-weight:700;padding:6px 14px;border-radius:999px;max-width:min(60%,420px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 8%,transparent)}
 /* Contador de selecionadas: clique filtra só as campanhas marcadas */
-html[data-theme] .bulk-toolbar .bulk-count{margin-right:auto;background:transparent;border:1px solid var(--edge,#383d3b);color:var(--ink);font-size:13px;font-weight:700;padding:6px 14px;border-radius:999px;cursor:pointer;box-shadow:none}
+html[data-theme] .bulk-toolbar .bulk-count{margin-right:auto;background:transparent;border:1px solid var(--edge,#383d3b);color:var(--ink);font-size:13px;font-weight:700;padding:6px 14px;border-radius:999px;cursor:pointer;box-shadow:none;min-height:0;width:auto}
 html[data-theme] .bulk-toolbar .bulk-count:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
 html[data-theme] .bulk-toolbar .bulk-count[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 16%,transparent);border-color:var(--accent);color:var(--accent)}
 html[data-theme] .bulk-toolbar .bulk-count:disabled{cursor:default;border-color:transparent;color:var(--subtle);opacity:1;padding-left:0}
@@ -200,10 +200,12 @@ html[data-theme] .explorer-data td{padding-top:6px;padding-bottom:6px}
 .untracked-dialog{max-width:640px;width:calc(100% - 32px)}
 .untracked-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .untracked-head h2{margin:0}
-.untracked-head button{background:transparent;border:0;color:var(--ink);font-size:22px;cursor:pointer;box-shadow:none}
+.untracked-head button{background:transparent;border:0;color:var(--ink);font-size:22px;cursor:pointer;box-shadow:none;min-height:0;width:auto}
 .untracked-item{border:1px solid var(--edge,#383d3b);border-radius:10px;padding:12px;margin:10px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .untracked-info{display:flex;flex-direction:column;gap:2px;min-width:0}
 .untracked-info small{opacity:.75}
 .untracked-form{flex-basis:100%;display:grid;gap:8px}
 .untracked-form label{display:grid;gap:4px}
 .untracked-done{color:var(--accent);margin:0}
+.untracked-pick,.untracked-typed{display:grid;gap:8px}
+#untracked-dialog .untracked-form .untracked-toggle,#untracked-dialog .untracked-form .untracked-toggle:hover,#untracked-dialog .untracked-form .untracked-toggle:focus{justify-self:start;background:transparent!important;border:0!important;padding:0!important;color:var(--accent)!important;font-size:13px;text-decoration:underline;cursor:pointer;box-shadow:none!important;min-height:0;width:auto}
