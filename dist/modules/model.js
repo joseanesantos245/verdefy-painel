@@ -52,4 +52,4 @@ export function summarize(orders,insights,adsAvailable=true,redeliveries=[],funn
 
 // ROI espelhado (pedido do proprietário, 18/12/2026): 1 = empate; lucro = 1 + lucro ÷ gastos totais;
 // prejuízo = −(1 + prejuízo ÷ gastos totais). Gastos totais = anúncios + imposto Meta + custos = líquido − lucro.
-export function roiFrom(net,profit){if(net==null||profit==null)return null;const costs=net-profit;if(!(costs>0))return null;const x=profit/costs;return x>=0?1+x:x-1;}
+export function roiFrom(net,profit){if(net==null||profit==null)return null;const costs=net-profit;if(!(costs>0)||!(net>0))return null;return net>=costs?net/costs:-(costs/net);}

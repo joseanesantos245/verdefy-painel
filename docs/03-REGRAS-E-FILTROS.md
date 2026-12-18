@@ -51,7 +51,7 @@ As lojas preservam atribuição no checkout e banco. Não basta cadastrar webhoo
 | Taxas Umbrella | Bruto − líquido real; na ausência, estimativa 7,99% + R$1,99 por transação paga |
 | Imposto Meta | % do gasto **por conta de anúncio**, configurado em % Taxas (todas as contas ou só as marcadas). Conta não marcada em nenhuma regra: sem imposto. Sem nenhuma regra cadastrada: 12% em todas. Parâmetro comercial do usuário; não é parecer tributário |
 | Lucro | Líquido − gasto Meta − imposto Meta − custos/taxas adicionais cadastrados |
-| ROI | Regra do painel inteiro (admin e portal), espelhada: 1 = empate. Com lucro: 1 + lucro ÷ gastos totais. Com prejuízo: −(1 + prejuízo ÷ gastos totais). Gastos totais = gasto Meta + imposto Meta + custos = líquido − lucro. Ex.: 1,44; −1,69; sem venda −2,00; sem gasto ou sem líquido, — (`roiFrom` em `modules/model.js`) |
+| ROI | Regra do painel inteiro (admin e portal), espelhada: 1 = empate. Gastos totais = gasto Meta + imposto Meta + custos = líquido − lucro. Com lucro: líquido ÷ gastos totais. Com prejuízo: −(gastos totais ÷ líquido), quantas vezes o gasto passou do que entrou. Ex.: 1,44; gastos R$ 288,19 e líquido R$ 89,90 → −3,21; sem venda, sem gasto ou sem líquido, — (`roiFrom` em `modules/model.js`) |
 | Margem | Lucro ÷ líquido; sem líquido, — |
 | Taxa de aprovação | Quantidade PAID ÷ total de pedidos do recorte; sem pedidos, — |
 
