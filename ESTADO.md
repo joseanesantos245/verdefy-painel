@@ -900,3 +900,4 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Regra (`dist/modules/model.js`: `roasFrom`, `roiFrom`, `marginFrom`, parâmetro `unit` = R$ 1 na unidade usada): sem venda conta como se tivesse entrado R$ 1,00. Ex.: gasto R$ 223,42 → ROAS −223,42; ROI −(gastos totais); margem = lucro ÷ R$ 1. Com venda, nada mudou (276 / 89,90 → −3,07). Vale para Resumo, tabelas (linhas e total) e Relatórios. Sem gasto continua —.
 - Portal de clientes (`customer-source`) não alterado: tem cópia própria de model/column-totals.
 - Testes: `central.test.js` e `column-totals.test.js` atualizados para a regra nova; `npm test` 205 pass/0 fail; integrações 9; check ok. Prévia: Resumo e total da tabela dão −223,42 nos três; com venda −3,07.
+- Publicado (52e51a5): `verdefy` `7813c17d-bb07-464d-85dd-bf301448bc2c` a 100%. Sem sessão: / 303, /login 200, /api/session e /api/dashboard 401. Tela logada não aberta pelo agente.
