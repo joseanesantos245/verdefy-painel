@@ -893,3 +893,10 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Publicado com `npx wrangler deploy` de HEAD = origin/main limpo (4afe93c): `verdefy` `f3403627-4776-4b35-a066-7991bf14e30a` a 100%. Sem sessão: / 303, /login 200, APIs 401 (inclusive POST /api/manual-attribution), assets 303. Tela logada não aberta pelo agente; a venda real de R$ 97,90 (18/12 15:44, Lojão) deve aparecer na tarja do dia.
 - 18/12: janela ganhou "Prefiro digitar os códigos" (IDs de campanha/conjunto/anúncio; basta o do anúncio, o resto vem da Meta e precisa bater). `tests/manual-attribution.test.js` 6 casos; `npm test` 205 pass/0 fail; prévia conferida (código inválido recusado, só anúncio salva).
 - Publicado (8c54999): `verdefy` `fd5ba19f-2655-4baf-832d-656d20cf3c65` a 100%. Sem sessão: / 303, /login 200, /api/session e POST /api/manual-attribution 401.
+
+## 2026-12-18 — Sem venda mostra o prejuízo (ROAS, ROI e margem)
+
+- Pedido do proprietário: campanha/conjunto/anúncio com gasto e sem venda mostrava — em ROAS, margem e ROI; quer o número negativo como no Resumo.
+- Regra (`dist/modules/model.js`: `roasFrom`, `roiFrom`, `marginFrom`, parâmetro `unit` = R$ 1 na unidade usada): sem venda conta como se tivesse entrado R$ 1,00. Ex.: gasto R$ 223,42 → ROAS −223,42; ROI −(gastos totais); margem = lucro ÷ R$ 1. Com venda, nada mudou (276 / 89,90 → −3,07). Vale para Resumo, tabelas (linhas e total) e Relatórios. Sem gasto continua —.
+- Portal de clientes (`customer-source`) não alterado: tem cópia própria de model/column-totals.
+- Testes: `central.test.js` e `column-totals.test.js` atualizados para a regra nova; `npm test` 205 pass/0 fail; integrações 9; check ok. Prévia: Resumo e total da tabela dão −223,42 nos três; com venda −3,07.
