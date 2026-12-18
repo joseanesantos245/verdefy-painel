@@ -8,5 +8,5 @@ test('venda importada usa taxa cadastrada como estimativa e preserva líquido re
  row.netAmount=null;fee=false;result=await storedSales(db,{start:0,end:Date.now()});
  // Sem taxa cadastrada e sem líquido: lucro/ROI estimados sem descontar taxa de gateway, identificados por feeUnknown.
  assert.equal(result.orders[0].feeUnknown,true);assert.equal(result.orders[0].missingFee,false);assert.equal(result.orders[0].estimatedNetAmount,10000);
- const s=summarize(result.orders,[{spend:'20.00',taxPercent:12}]);assert.equal(s.net,10000);assert.equal(s.fees,0);assert.equal(s.profit,10000-2000-240);assert.equal(s.roi,10000/(2000+240));
+ const s=summarize(result.orders,[{spend:'20.00',taxPercent:12}]);assert.equal(s.net,10000);assert.equal(s.fees,0);assert.equal(s.profit,10000-2000-240);assert.equal(s.roi,1+(10000-2240)/2240);
 });

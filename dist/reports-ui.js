@@ -1,5 +1,5 @@
 // Tela Relatórios: vendas, gasto e lucro por dia, hora, criativo ou posicionamento, com os filtros do topo e exportação CSV.
-import {expensesInPeriod} from './modules/expenses.js';
+import {expensesInPeriod} from './modules/expenses.js';import {roiFrom} from './modules/model.js';
 const $=id=>document.getElementById(id);
 const DAY=86400000;
 const money=c=>c==null||!Number.isFinite(c)?'—':(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -22,8 +22,8 @@ if($('reports')){
   ...(mode==='day'&&report?.withExpenses?[['expenses','Despesas','money'],['realProfit','Lucro real','money']]:[])])
  ];
  const enrich=list=>list.map(r=>({...r,roas:ratio(r.revenue,r.spend),roi:roiOf(r)}));
- // ROI = faturamento líquido ÷ gastos totais (gasto + imposto + custos = líquido − lucro); 1 = empate.
- function roiOf(r){return r.spend&&r.net!=null&&r.profit!=null&&r.net-r.profit>0?r.net/(r.net-r.profit):null;}
+ // ROI espelhado: 1 = empate, lucro acima de 1, prejuízo de −1 para baixo (roiFrom em model.js).
+ function roiOf(r){return r.spend?roiFrom(r.net,r.profit):null;}
  function cell(kind,v){if(kind==='text')return esc(v);if(kind==='int')return v==null?'—':Number(v).toLocaleString('pt-BR');if(kind==='ratio')return v==null||!Number.isFinite(v)?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});return money(v);}
  const tone=(id,v)=>v==null?'':id==='roi'?(v>1?'positive':v<1?'negative':''):['profit','realProfit'].includes(id)?(v>0?'positive':v<0?'negative':''):id==='roas'?(v>=1?'positive':'negative'):'';
  function totals(list){const t={key:'Total'};for(const id of ['paid','revenue','net','spend','tax','expenses','ads','clicks','pix'])t[id]=list.some(r=>r[id]!=null)?list.reduce((a,r)=>a+(r[id]||0),0):null;t.profit=list.every(r=>r.profit!=null)?list.reduce((a,r)=>a+r.profit,0):null;t.realProfit=t.profit!=null&&t.expenses!=null?t.profit-t.expenses:null;t.roas=ratio(t.revenue,t.spend);t.roi=roiOf(t);t.cpa=t.paid&&t.spend!=null?t.spend/t.paid:null;return t;}

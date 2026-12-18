@@ -1,3 +1,4 @@
+import {roiFrom} from './model.js';
 // Linha de totais das tabelas de campanhas/conjuntos/anúncios.
 // Somas só do que é somável; taxas são recalculadas a partir das somas (nunca média de médias).
 // Coluna sem nenhum valor disponível fica null ("—"), sem inventar zero.
@@ -11,7 +12,7 @@ export function metricTotals(values){
  const purchaseValue=purchaseRows.length?purchaseRows.reduce((a,v)=>a+v.roasMeta*v.spend,0):null;
  const s=t.spend;
  Object.assign(t,{
-  cpa:divide(s,t.paid),roas:divide(t.revenue,s),margin:divide(t.profit,t.net),roi:s&&t.net!=null&&t.profit!=null&&t.net-t.profit>0?t.net/(t.net-t.profit):null,
+  cpa:divide(s,t.paid),roas:divide(t.revenue,s),margin:divide(t.profit,t.net),roi:s?roiFrom(t.net,t.profit):null,
   cpp:divide(s,t.pending),cpt:divide(s,t.totalSales),cpaMeta:divide(s,t.metaPurchases),roasMeta:divide(purchaseValue,s),
   costConversation:divide(s,t.conversations),cpl:divide(s,t.leads),cpi:divide(s,t.ic),cpc:divide(s,t.clicks),ctr:divide(t.clicks,t.impressions),
   cpm:s==null||!t.impressions?null:s/t.impressions*1000,cpv:divide(s,t.views),icr:divide(t.ic,t.views),connection:divide(t.views,t.clicks),
