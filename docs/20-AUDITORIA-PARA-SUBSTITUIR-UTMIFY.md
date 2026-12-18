@@ -18,7 +18,7 @@ Raiz sem repositório Git. Loja site-source com Git limpo, main, commit3355dff, 
 | Destino Meta | Apenas vendas aprovadas; valor da venda; Lead/AddToCart/IC desabilitados nessa configuração | Pixel1542362403143695 localizado por OAuth na contaEscova1; destino salvo em pausa; fila e tentativas vazias |
 | IP | IPv6 quando houver, senãoIPv4 | Captura CF-Connecting-IP/UA e fbp/fbc; CAPI recebe esses dados quando fornecidos |
 | Taxas | FlevoPay6,99%+R$1,59; impostoMeta8,99% aplicado a1conta |7,99%+R$1,49 em7gateways e impostoMeta12%, conforme pedido anterior do proprietário |
-| ROI | Tooltip: líquido/gastos totais | Código: lucro/(gasto+impostoMeta); convenção diferente |
+| ROI | Tooltip: líquido/gastos totais | Desde 18/12/2026 igual: líquido ÷ (gasto + imposto Meta + custos) |
 
 Não alterar taxas para copiar a referência automaticamente: valores Verdefy foram solicitados explicitamente. A diferença precisa ser considerada antes de comparar lucro/ROI dos dois painéis.
 

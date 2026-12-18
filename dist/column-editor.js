@@ -46,7 +46,7 @@ export function deliveryCell(row){
 function metricCell(map,id,value,tag='td'){
  const d=map.get(id),td=el(tag,formatMetric(id,value));td.dataset.columnId=id;
  td.title=value==null?(d?.note||'Dado indisponível.'):d?.type==='date'?new Date(value).toLocaleString('pt-BR')+(d.note?' · '+d.note:''):(d?.note||'');
- if(['profit','margin','roi'].includes(id)&&value!=null&&value!==0)td.className=value>0?'positive':'negative';if(['roas','roasMeta'].includes(id)&&value!=null&&value!==1)td.className=value>1?'positive':'negative';return td;
+ if(['profit','margin'].includes(id)&&value!=null&&value!==0)td.className=value>0?'positive':'negative';if(id==='roi'&&value!=null&&value!==1)td.className=value>1?'positive':'negative';if(['roas','roasMeta'].includes(id)&&value!=null&&value!==1)td.className=value>1?'positive':'negative';return td;
 }
 // Recalcula a linha Total sem redesenhar a tabela. totals(rows) → {rows, label?, note?} escolhe quais linhas somar
 // (Meta Ads: só as selecionadas; sem seleção, só as ativas). Sem totals, soma as linhas visíveis.
