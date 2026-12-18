@@ -20,6 +20,11 @@ O Verdefy recusa qualquer identificador que não seja um hash SHA-256 hexadecima
 - O pedido herdado leva `attribution:{by:"customer",orderId,at}` no corpo salvo. Pedido com UTM própria nunca é sobrescrito e passa a ser a referência mais recente.
 - Limite: só funciona se a loja mandar `cliente.email`/`cliente.telefone` no Pix gerado e na venda. Pedidos anteriores à publicação (18/12/2026) não têm chave e não são corrigidos.
 
+## Venda não trackeada (atribuição manual)
+
+- Na aba **Campanhas** (nível Campanhas), a tarja laranja "N vendas não trackeadas" ao lado do contador lista as vendas pagas do período, das lojas ligadas à conta, sem ID de campanha (`utm_id` ou "nome|ID" em `utm_campaign`).
+- "Informar campanha": o proprietário escolhe campanha (obrigatória), conjunto e anúncio da conta. `POST /api/manual-attribution` (`dist/modules/manual-attribution.js`) confere na Meta que conjunto e anúncio pertencem à campanha e à conta, grava `utm_id`, `utm_campaign=nome|ID`, `utm_medium=conjunto|ID`, `utm_content=anúncio|ID`, `utm_source=manual` na venda e no Pix, e guarda `manualAttribution` com as UTMs originais. Venda que veio com campanha não é alterada (409); atribuição manual pode ser corrigida. Nenhum evento é reenviado à Meta.
+
 ## Escolha do visitante
 
 - **Sem aviso de cookies (decisão do proprietário, 08/12/2026).** O `verdefy.js`/`consent.js` não mostra caixa nenhuma; `data-banner`, `data-policy` e `data-mode` na tag são aceitos e ignorados. `Verdefy.openConsent()` existe só por compatibilidade: não abre nada e devolve a escolha gravada.

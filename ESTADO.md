@@ -884,3 +884,9 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Limitação: a loja precisa mandar `cliente` (e-mail/telefone) no Pix gerado; não dá para conferir isso nos pedidos antigos (o servidor não guarda identificadores, e a fila CAPI apaga o corpo depois de aceito). A venda de 15:44 e as anteriores não foram corrigidas.
 - Testes: `tests/attribution.test.js` (4 casos); `npm test` 199 pass/0 fail/1 skipped, integrações 9, check ok.
 - Publicado com `npx wrangler deploy` de HEAD = origin/main limpo (981fa6d): `verdefy` `d96ffa30-42e3-4de7-979b-68d0a4a89467` a 100%. Sem sessão: / 303, /login 200, /api/session e /api/dashboard 401, POST /v1/sales sem token 401. A tabela é criada no primeiro Pix recebido; a herança real ainda não foi observada.
+
+## 2026-12-18 — Tarja "venda não trackeada" na aba Campanhas
+
+- Tarja laranja ao lado do contador (nível Campanhas) com as vendas pagas do período sem ID de campanha; clique abre a lista e "Informar campanha" (campanha → conjunto → anúncio carregados da Meta). Servidor confere IDs na Meta, conta autorizada e loja da conta; grava UTMs com IDs na venda e no Pix (`manualAttribution` guarda as originais). Venda com campanha própria não é alterada.
+- Arquivos: `dist/modules/manual-attribution.js`, `dist/untracked-ui.js`, rota em `dist/_worker.js`, CSS em `harmony.css` (v=24), `app.js?v=untracked1`. Prévia com rota simulada em `preview.js`.
+- Testes: `tests/manual-attribution.test.js` (5); `npm test` 204 pass/0 fail/1 skipped; integrações 9; check ok. Prévia: tarja ao lado do 0, seleção campanha/conjunto/anúncio e salvar conferidos; sem erros no console.

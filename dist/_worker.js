@@ -9,6 +9,7 @@ import {sessionToken} from './modules/app-session.js';
 import {integrationSettings,initIntegrations} from './modules/integration-settings.js';
 import {loginGate} from './modules/login.js';
 import {storedSales} from './modules/stored-sales.js';
+import {untrackedSales,parseManual,verifyChoice,saveManual} from './modules/manual-attribution.js';
 import {boardsApi,readBoards,boardScope} from './modules/boards.js';
 import {feeSettings} from './modules/fee-settings.js';
 import {campaignReport} from './modules/campaigns.js';
@@ -82,7 +83,17 @@ async function handleRequest(request,env){
     for(const row of report.rows){row.nativeCurrency=report.account.currency;row.budgetBRL=rate?(Number(row.daily_budget||row.lifetime_budget)||0)*rate:null;if(row.insights){try{row.insights=convertInsights([{...row.insights,account_id:url.searchParams.get('account')}],[{...report.account,taxPercent:list.find(a=>a.id===url.searchParams.get('account'))?.taxPercent,id:url.searchParams.get('account')}],exchange&&{[report.account.currency]:exchange})[0];}catch{conversionAvailable=false;row.insights={...row.insights,spend:null};}}}
     const trackingId=v=>/^\d{5,30}$/.test(v||'')?v:String(v||'').match(/^.+\|(\d{5,30})$/)?.[1]||'';
     for(const row of report.rows){const selected=sales.filter(o=>{const t=o.attribution?.last||{};const campaign=t.utm_id?String(t.utm_id):trackingId(t.utm_campaign);if(report.level==='accounts')return row.campaignIds.includes(campaign);if(report.level==='campaigns')return campaign===row.id;if(report.level==='adsets')return (trackingId(t.utm_medium)===row.id||trackingId(t.utm_term)===row.id||(Array.isArray(row.adIds)&&row.adIds.includes(trackingId(t.utm_content))))&&(!campaign||campaign===row.campaign_id);return trackingId(t.utm_content)===row.id&&(!campaign||campaign===row.campaign_id);});Object.assign(row,salesAvailable?columnSales(selected):{units:null,productCosts:null});row.sales=salesAvailable?summarize(selected,conversionAvailable&&row.insights?[row.insights]:[],conversionAvailable&&report.insightsAvailable):null;}
-    return response({...report,exchange,displayCurrency:'BRL',conversionAvailable,message:[report.message,conversionMessage].filter(Boolean).join(' '),salesAvailable,salesCurrency:'BRL'});
+    return response({...report,exchange,displayCurrency:'BRL',conversionAvailable,message:[report.message,conversionMessage].filter(Boolean).join(' '),salesAvailable,salesCurrency:'BRL',...(report.level==='campaigns'&&salesAvailable?{untracked:untrackedSales(sales)}:{})});
+  }
+  // Venda não trackeada: o proprietário liga a venda paga sem campanha à campanha/conjunto/anúncio conferidos na Meta.
+  if(url.pathname==='/api/manual-attribution'){
+    if(request.method!=='POST')return response({message:'Método inválido.'},405);
+    const text=await request.text();if(text.length>2000)return response({message:'Solicitação grande demais.'},413);
+    let m;try{m=parseManual(JSON.parse(text));period(new URLSearchParams({preset:'custom',since:m.since,until:m.until,explorer:'true'}));}catch(e){return response({message:e.message||'Dados inválidos.'},400);}
+    const list=await accounts(request,env);if(!list.some(a=>a.id===m.account&&a.enabled!==false))return response({message:'Conta nao selecionada em Integracoes ou nao autorizada.'},403);
+    const all=await readBoards(env.CENTRAL_DB),own=all.find(b=>b.accounts.includes(m.account)),scope=boardScope(all,own?own.id:'main');if(!scope||!scope.source(m.source))return response({message:'Esta venda não é de uma loja ligada a esta conta.'},403);
+    let choice;try{choice=await verifyChoice(m,async(level,extra)=>(await metaSource(request,env,'explorer?'+new URLSearchParams({level,account:m.account,since:m.since,until:m.until,...extra}))).rows||[]);}catch(e){return response({message:e.message||'Não foi possível conferir na Meta.'},e.message?422:502);}
+    try{return response(await saveManual(env.CENTRAL_DB,m,choice,'painel'));}catch(e){return response({message:e.message},e.status||500);}
   }
   if(url.pathname==='/api/meta/status'&&request.method==='GET')return response(await metaSource(request,env,'status'));
   // Sem lojas cadastradas na configuração, os produtos vêm dos pedidos recebidos (Pix gerado e vendas), ligados às campanhas pelo ID exato.

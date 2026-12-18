@@ -194,3 +194,16 @@ html[data-theme] .explorer-data td{padding-top:6px;padding-bottom:6px}
 .meta-tax-row.is-zero strong{opacity:.65}
 /* Lápis de colunas da Meta Ads: escondido fora da Meta Ads (a classe .edit-dashboard forçava display). */
 #explorer-columns[hidden],html body .mobile-actions #explorer-columns[hidden]{display:none!important}
+#bulk-toolbar .bulk-count:has(+ .untracked-badge:not([hidden])){margin-right:0!important}
+.untracked-badge{margin-right:auto;margin-left:8px;background:color-mix(in srgb,#f5a524 14%,transparent);border:1px solid #f5a524;color:#f5a524;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;cursor:pointer;box-shadow:none;white-space:nowrap}
+.untracked-badge:hover{background:color-mix(in srgb,#f5a524 24%,transparent)}
+.untracked-dialog{max-width:640px;width:calc(100% - 32px)}
+.untracked-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.untracked-head h2{margin:0}
+.untracked-head button{background:transparent;border:0;color:var(--ink);font-size:22px;cursor:pointer;box-shadow:none}
+.untracked-item{border:1px solid var(--edge,#383d3b);border-radius:10px;padding:12px;margin:10px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.untracked-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.untracked-info small{opacity:.75}
+.untracked-form{flex-basis:100%;display:grid;gap:8px}
+.untracked-form label{display:grid;gap:4px}
+.untracked-done{color:var(--accent);margin:0}
