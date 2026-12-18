@@ -52,6 +52,7 @@ As lojas preservam atribuição no checkout e banco. Não basta cadastrar webhoo
 | Imposto Meta | % do gasto **por conta de anúncio**, configurado em % Taxas (todas as contas ou só as marcadas). Conta não marcada em nenhuma regra: sem imposto. Sem nenhuma regra cadastrada: 12% em todas. Parâmetro comercial do usuário; não é parecer tributário |
 | Lucro | Líquido − gasto Meta − imposto Meta − custos/taxas adicionais cadastrados |
 | ROI | Regra do painel inteiro (admin e portal), espelhada: 1 = empate. Gastos totais = gasto Meta + imposto Meta + custos = líquido − lucro. Com lucro: líquido ÷ gastos totais. Com prejuízo: −(gastos totais ÷ líquido), quantas vezes o gasto passou do que entrou. Ex.: 1,44; gastos R$ 288,19 e líquido R$ 89,90 → −3,21; sem venda, sem gasto ou sem líquido, — (`roiFrom` em `modules/model.js`) |
+| ROAS | Regra do painel inteiro (admin e portal), espelhada como o ROI: 1 = empate. Com retorno: faturamento bruto ÷ gasto em anúncios. Abaixo do empate: −(gasto ÷ faturamento bruto). Ex.: gasto R$ 55 e bruto R$ 89,90 → 1,63; gasto R$ 276 e bruto R$ 89,90 → −3,07; sem venda ou sem gasto, — (`roasFrom` em `modules/model.js`). ROAS Meta continua o número bruto informado pela Meta. |
 | Margem | Lucro ÷ líquido; sem líquido, — |
 | Taxa de aprovação | Quantidade PAID ÷ total de pedidos do recorte; sem pedidos, — |
 

@@ -1,5 +1,5 @@
 // Tela Relatórios: vendas, gasto e lucro por dia, hora, criativo ou posicionamento, com os filtros do topo e exportação CSV.
-import {expensesInPeriod} from './modules/expenses.js';import {roiFrom} from './modules/model.js';
+import {expensesInPeriod} from './modules/expenses.js';import {roiFrom,roasFrom} from './modules/model.js';
 const $=id=>document.getElementById(id);
 const DAY=86400000;
 const money=c=>c==null||!Number.isFinite(c)?'—':(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -21,12 +21,12 @@ if($('reports')){
   ['key',NAMES[mode][0],'text'],['paid','Vendas','int'],['revenue','Faturamento','money'],['net','Líquido','money'],['spend','Gastos','money'],['tax','Imposto Meta','money'],['profit','Lucro','money'],['roas','ROAS','ratio'],['roi','ROI','ratio'],
   ...(mode==='day'&&report?.withExpenses?[['expenses','Despesas','money'],['realProfit','Lucro real','money']]:[])])
  ];
- const enrich=list=>list.map(r=>({...r,roas:ratio(r.revenue,r.spend),roi:roiOf(r)}));
+ const enrich=list=>list.map(r=>({...r,roas:r.spend?roasFrom(r.revenue,r.spend):null,roi:roiOf(r)}));
  // ROI espelhado: 1 = empate, lucro acima de 1, prejuízo de −1 para baixo (roiFrom em model.js).
  function roiOf(r){return r.spend?roiFrom(r.net,r.profit):null;}
  function cell(kind,v){if(kind==='text')return esc(v);if(kind==='int')return v==null?'—':Number(v).toLocaleString('pt-BR');if(kind==='ratio')return v==null||!Number.isFinite(v)?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});return money(v);}
- const tone=(id,v)=>v==null?'':id==='roi'?(v>1?'positive':v<1?'negative':''):['profit','realProfit'].includes(id)?(v>0?'positive':v<0?'negative':''):id==='roas'?(v>=1?'positive':'negative'):'';
- function totals(list){const t={key:'Total'};for(const id of ['paid','revenue','net','spend','tax','expenses','ads','clicks','pix'])t[id]=list.some(r=>r[id]!=null)?list.reduce((a,r)=>a+(r[id]||0),0):null;t.profit=list.every(r=>r.profit!=null)?list.reduce((a,r)=>a+r.profit,0):null;t.realProfit=t.profit!=null&&t.expenses!=null?t.profit-t.expenses:null;t.roas=ratio(t.revenue,t.spend);t.roi=roiOf(t);t.cpa=t.paid&&t.spend!=null?t.spend/t.paid:null;return t;}
+ const tone=(id,v)=>v==null?'':id==='roi'?(v>1?'positive':v<1?'negative':''):['profit','realProfit'].includes(id)?(v>0?'positive':v<0?'negative':''):id==='roas'&&v!=null&&v!==1?(v>1?'positive':'negative'):'';
+ function totals(list){const t={key:'Total'};for(const id of ['paid','revenue','net','spend','tax','expenses','ads','clicks','pix'])t[id]=list.some(r=>r[id]!=null)?list.reduce((a,r)=>a+(r[id]||0),0):null;t.profit=list.every(r=>r.profit!=null)?list.reduce((a,r)=>a+r.profit,0):null;t.realProfit=t.profit!=null&&t.expenses!=null?t.profit-t.expenses:null;t.roas=t.spend?roasFrom(t.revenue,t.spend):null;t.roi=roiOf(t);t.cpa=t.paid&&t.spend!=null?t.spend/t.paid:null;return t;}
  function chart(all){
   const list=grouped()?all.slice(0,24):all;
   const W=Math.max(900,list.length*36),H=160,max=Math.max(1,...list.flatMap(r=>[r.revenue||0,r.spend||0])),bw=Math.max(5,Math.min(14,(W/list.length-8)/2));

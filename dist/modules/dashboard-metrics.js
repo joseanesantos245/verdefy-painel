@@ -3,7 +3,7 @@ const entry=(id,label,group,kind='number',field=id,note='')=>({id,label,group,ki
 export const metrics=[
 entry('revenue','Faturamento Bruto','Geral','money','revenue','Vendas pagas confirmadas no período.'),
 entry('spend','Gastos com anúncios','Geral','money','spend','Gasto Meta convertido para reais; cotação indicada nos filtros.'),
-entry('roas','ROAS','Geral','ratio','roas','Faturamento bruto ÷ gasto em anúncios.'),
+entry('roas','ROAS','Geral','ratio','roas','1 = empate. Com retorno: faturamento bruto ÷ gasto em anúncios. Abaixo do empate: −(gasto ÷ faturamento bruto), quantas vezes o gasto passou do faturamento. Ex.: gasto R$ 55 e bruto R$ 89,90 → 1,63; gasto R$ 276 e bruto R$ 89,90 → −3,07; sem venda → —.'),
 entry('profit','Lucro','Geral','money','profit','Líquido − anúncios − imposto Meta configurado.'),
 entry('realProfit','Lucro real','Geral','money','realProfit','Lucro − despesas da operação (tela Despesas). Aparece com todas as campanhas e produtos; com filtro fica —.'),
 entry('expenses','Despesas','Geral','money','expenses','Despesas da operação no período: mensais rateadas por dia + avulsas.'),
