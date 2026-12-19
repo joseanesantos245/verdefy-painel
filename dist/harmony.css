@@ -209,3 +209,8 @@ html[data-theme] .explorer-data td{padding-top:6px;padding-bottom:6px}
 .untracked-done{color:var(--accent);margin:0}
 .untracked-pick,.untracked-typed{display:grid;gap:8px}
 #untracked-dialog .untracked-form .untracked-toggle,#untracked-dialog .untracked-form .untracked-toggle:hover,#untracked-dialog .untracked-form .untracked-toggle:focus{justify-self:start;background:transparent!important;border:0!important;padding:0!important;color:var(--accent)!important;font-size:13px;text-decoration:underline;cursor:pointer;box-shadow:none!important;min-height:0;width:auto}
+.kit-domain{display:grid;gap:4px;margin:10px 0 12px}
+.kit-domain>span{font-weight:700}
+.kit-domain input{max-width:420px}
+.kit-domain input:invalid{border-color:#e5484d}
+.kit-domain small{opacity:.75}
