@@ -214,3 +214,12 @@ html[data-theme] .explorer-data td{padding-top:6px;padding-bottom:6px}
 .kit-domain input{max-width:420px}
 .kit-domain input:invalid{border-color:#e5484d}
 .kit-domain small{opacity:.75}
+.budget-inline{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:190px}
+.budget-inline-field{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--accent);border-radius:8px;padding:2px 8px;background:var(--panel,transparent)}
+.budget-inline-field input{width:84px;border:0!important;background:transparent!important;color:var(--ink);font-weight:700;padding:4px 0!important;box-shadow:none!important;outline:none;text-align:right}
+.budget-inline-target{max-width:150px;font-size:12px}
+.budget-inline button{min-height:0;padding:4px 9px!important;font-size:13px;line-height:1;border-radius:8px}
+.budget-inline .budget-inline-cancel{background:transparent!important;border:1px solid var(--edge,#383d3b)!important;color:var(--ink)!important}
+.budget-inline-info{flex-basis:100%;opacity:.8;font-size:11px}
+.budget-inline-error{color:#e5484d}
+.budget-inline-done small{color:var(--accent)}
