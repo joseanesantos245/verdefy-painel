@@ -914,3 +914,4 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 
 - Campo "🌐 Domínio do seu site" acima de "Copiar pedido para a IA" (script, privacidade, vendas e checkout conectado). O domínio digitado (aceita www, caminho, sem https) vira https://host e entra no pedido; fica salvo por rastreador no localStorage do assistente. Vazio ou inválido não copia e avisa. `kit-ui.js?v=15`, `harmony.css?v=26`.
 - Testes 205/0, integrações 9, check ok. Prévia: "www.Minhaloja.com.br/produto/x" → "https://www.minhaloja.com.br" no pedido; vazio e "minha loja" recusados.
+- Publicado (a89cb4f): `verdefy` `6ad8f0e9-4e1d-4f4d-94e5-8f4d68ac3e38` a 100%. Sem sessão: / 303, /login 200, /api/session 401.
