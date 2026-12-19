@@ -236,3 +236,7 @@ html[data-theme=black] :is(#explorer-table,#campaign-list .table-wrap) tbody tr:
 html[data-theme=light] :is(#explorer-table,#campaign-list .table-wrap) tbody tr:nth-child(even)>td.col-sticky{background:#f3f6f4}
 html[data-theme=light] :is(#explorer-table,#campaign-list .table-wrap) tbody tr:hover>td.col-sticky{background:#e8f3ec}
 html[data-theme=light] :is(#explorer-table,#campaign-list .table-wrap) tbody tr:has(input[data-bulk-id]:checked)>td.col-sticky{background:#c6efd9}
+/* Linha sem gasto apagada: na coluna fixa o fundo fica sólido e só o conteúdo esmaece (senão o texto que rola aparece por trás) */
+html[data-theme] :is(.explorer-data,.report-table) tr.row-idle td.col-sticky{opacity:1!important}
+html[data-theme] :is(.explorer-data,.report-table) tr.row-idle td.col-sticky>*:not(:has(.explorer-name,.explorer-toggle,.campaign-toggle,input,strong)):not(.explorer-name,.explorer-toggle,.campaign-toggle,input,strong){opacity:.6}
+:is(.explorer-data,.report-table) tr.row-idle td.col-sticky>:is(.explorer-name,strong){opacity:.8}

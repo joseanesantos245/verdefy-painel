@@ -931,3 +931,5 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Se o usuário mover outra coluna para antes delas, só as que continuarem no começo ficam fixas.
 - Prévia: rolando 600 px, Campanha continua no mesmo lugar; claro e escuro conferidos; Meta Ads com Nome e Status fixos. Testes 205/0, integrações 9, check ok.
 - Publicado (e7dd30b): `verdefy` `69374e5d-8743-4a73-8e1c-f3535b921316` a 100%. Sem sessão: / 303, /login 200, /api/session 401.
+- 19/12: correção das colunas fixas: em linhas sem gasto (row-idle) a célula Veiculação tinha opacity .6 inteira e o conteúdo rolado aparecia por trás. Agora a célula fixa fica opaca e só o conteúdo esmaece. Conferido no painel real (Chrome do proprietário) e na prévia. `harmony.css?v=30`.
+- Colunas da Utmify (63 na tela Campanhas, lidas em 19/12) já existem todas no editor de colunas do Verdefy. Ciclo do cartão, Cartão de crédito e ARPU continuam '—' por decisão registrada (sem dados de cartão; ARPU exige identidade estável de cliente).
