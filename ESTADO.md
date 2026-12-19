@@ -930,3 +930,4 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - `stickLeft` em `dist/column-editor.js`: o bloco inicial de colunas entre caixinha, Status, Veiculação e Campanha/Nome fica fixo (position: sticky com left calculado pela largura real, recalculado em redimensionamento e na linha de totais). Aba Campanhas (campanhas/conjuntos/anúncios) e Meta Ads. Fundo opaco com a zebra/hover/selecionada nos temas claro e escuro; sombra na última coluna fixa.
 - Se o usuário mover outra coluna para antes delas, só as que continuarem no começo ficam fixas.
 - Prévia: rolando 600 px, Campanha continua no mesmo lugar; claro e escuro conferidos; Meta Ads com Nome e Status fixos. Testes 205/0, integrações 9, check ok.
+- Publicado (e7dd30b): `verdefy` `69374e5d-8743-4a73-8e1c-f3535b921316` a 100%. Sem sessão: / 303, /login 200, /api/session 401.
