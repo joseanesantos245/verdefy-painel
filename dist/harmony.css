@@ -225,3 +225,14 @@ html[data-theme] .explorer-data td{padding-top:6px;padding-bottom:6px}
 .budget-inline .budget-inline-info{grid-column:1/-1;font-size:11px;opacity:.7;line-height:1.2;white-space:nowrap}
 .budget-inline .budget-inline-error{font-size:12px;color:#e5484d}
 .budget-inline-done small{color:var(--accent)}
+/* Colunas fixas à esquerda (caixinha, Status, Veiculação, Campanha), como no Gerenciador de Anúncios */
+:is(#explorer-table,#campaign-list .table-wrap) .col-sticky{position:sticky;z-index:2;background-color:var(--surface)}
+:is(#explorer-table,#campaign-list .table-wrap) thead th.col-sticky{z-index:5}
+:is(#explorer-table,#campaign-list .table-wrap) tfoot tr.totals-row td.col-sticky{z-index:4}
+:is(#explorer-table,#campaign-list .table-wrap) .col-sticky-last{box-shadow:6px 0 8px -6px #0000004d}
+html[data-theme=black] :is(#explorer-table,#campaign-list .table-wrap) tbody tr:nth-child(even)>td.col-sticky{background:linear-gradient(#ffffff08,#ffffff08),var(--surface)}
+html[data-theme=black] :is(#explorer-table,#campaign-list .table-wrap) tbody tr:hover>td.col-sticky{background:linear-gradient(#28e2a40f,#28e2a40f),var(--surface)}
+html[data-theme=black] :is(#explorer-table,#campaign-list .table-wrap) tbody tr:has(input[data-bulk-id]:checked)>td.col-sticky{background:linear-gradient(#28e2a430,#28e2a430),var(--surface)}
+html[data-theme=light] :is(#explorer-table,#campaign-list .table-wrap) tbody tr:nth-child(even)>td.col-sticky{background:#f3f6f4}
+html[data-theme=light] :is(#explorer-table,#campaign-list .table-wrap) tbody tr:hover>td.col-sticky{background:#e8f3ec}
+html[data-theme=light] :is(#explorer-table,#campaign-list .table-wrap) tbody tr:has(input[data-bulk-id]:checked)>td.col-sticky{background:#c6efd9}

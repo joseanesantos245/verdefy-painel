@@ -20,6 +20,7 @@ export function configureMetricTable(table,{scope,rows,baseIds,report={},onReord
  for(const [index,row]of [...table.tBodies[0].rows].entries())row.classList.toggle('row-idle',!(Number(values[index]?.spend)>0));
  for(const cell of table.tFoot?.querySelectorAll('[colspan]')||[])cell.colSpan=ids.length;
  if(scope!=='accounts'){table._totals={ids,map,rows,values,scope,pick:totals};updateTotals(table);}
+ if(scope!=='accounts')stickLeft(table,ids);
  const lookup=new Map(rows.map((r,i)=>[r,values[i]]));attachTableSort(table,{key:scope==='meta-report'?'campaign-report':'explorer-'+scope,rows,columns:ids.map(id=>['__select','open'].includes(id)?null:r=>lookup.get(r)[id])});
  if(scope!=='accounts'&&onReorder){
   attachCampaignScrollbar(table);
@@ -33,6 +34,21 @@ export function configureMetricTable(table,{scope,rows,baseIds,report={},onReord
    if(current)current.scrollLeft=position;
   });
  }
+}
+// Colunas fixas à esquerda, como no Gerenciador de Anúncios (pedido do proprietário, 19/12/2026):
+// caixinha, Status, Veiculação e Campanha/Nome ficam paradas enquanto as métricas rolam. Vale para o bloco inicial dessas colunas.
+const STICKY=new Set(['__select','status','delivery','name']);
+export function stickLeft(table,ids){
+ table._stickyObs?.disconnect();table._stickyIds=ids;
+ const count=ids.findIndex(id=>!STICKY.has(id)),n=count<0?ids.length:count;
+ const rows=[...table.querySelectorAll('tr')].filter(r=>r.cells.length===ids.length);
+ for(const r of rows)for(const c of r.cells){c.classList.remove('col-sticky','col-sticky-last');c.style.left='';}
+ if(!n)return;
+ const head=table.tHead?.rows[0];if(!head)return;
+ const place=()=>{let left=0;const offsets=[];for(let i=0;i<n;i++){offsets.push(left);left+=head.cells[i].getBoundingClientRect().width;}
+  for(const r of rows)for(let i=0;i<n;i++){const c=r.cells[i];if(!c)continue;c.classList.add('col-sticky');c.classList.toggle('col-sticky-last',i===n-1);c.style.left=offsets[i]+'px';}};
+ place();
+ if(typeof ResizeObserver==='function'){const obs=new ResizeObserver(()=>place());for(let i=0;i<n;i++)obs.observe(head.cells[i]);table._stickyObs=obs;}
 }
 // Troca a célula Veiculação de uma linha sem recarregar a tabela (usada pela chave instantânea).
 export function refreshDelivery(tr,row){const old=tr?.querySelector('td[data-column-id="delivery"]');if(old)old.replaceWith(deliveryCell(row));}
@@ -54,6 +70,7 @@ export function updateTotals(table){
  const t=table?._totals;if(!t)return;
  const pick=t.pick?.(t.rows),chosen=pick?new Set(pick.rows):null,values=chosen?t.values.filter((v,i)=>chosen.has(t.rows[i])):t.values;
  addTotalsRow(table,t.ids,t.map,values,t.scope,pick);
+ if(table._stickyIds)stickLeft(table,table._stickyIds);
 }
 // Linha de totais fixa no rodapé: soma das linhas visíveis (filtro, busca ou "só selecionadas").
 function addTotalsRow(table,ids,map,values,scope,pick){

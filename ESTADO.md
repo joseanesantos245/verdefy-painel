@@ -924,3 +924,9 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Publicado (bef5da2): `verdefy` `ab33bbfa-87be-4552-8583-a435acdf162d` a 100%. Sem sessão: / 303, /login 200, APIs 401. Edição real de orçamento não feita pelo agente.
 - 19/12: visual do campo refeito (uma linha: caixa única R$/US$ + valor, ✓ e ✕ quadrados de 28 px, texto pequeno embaixo; sem borda dupla do tema). `harmony.css?v=28`; prévia clara e escura conferida.
 - Publicado (58b6c4d): `verdefy` `0a328c5e-d576-4d2c-801a-6dee620746c1` a 100%. Sem sessão: / 303, /login 200, /api/session 401.
+
+## 2026-12-19 — Colunas fixas à esquerda nas tabelas (como o Gerenciador)
+
+- `stickLeft` em `dist/column-editor.js`: o bloco inicial de colunas entre caixinha, Status, Veiculação e Campanha/Nome fica fixo (position: sticky com left calculado pela largura real, recalculado em redimensionamento e na linha de totais). Aba Campanhas (campanhas/conjuntos/anúncios) e Meta Ads. Fundo opaco com a zebra/hover/selecionada nos temas claro e escuro; sombra na última coluna fixa.
+- Se o usuário mover outra coluna para antes delas, só as que continuarem no começo ficam fixas.
+- Prévia: rolando 600 px, Campanha continua no mesmo lugar; claro e escuro conferidos; Meta Ads com Nome e Status fixos. Testes 205/0, integrações 9, check ok.
