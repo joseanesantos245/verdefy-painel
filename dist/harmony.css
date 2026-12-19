@@ -242,3 +242,12 @@ html[data-theme] :is(.explorer-data,.report-table) tr.row-idle td.col-sticky>*:n
 :is(.explorer-data,.report-table) tr.row-idle td.col-sticky>:is(.explorer-name,strong){opacity:.8}
 /* Com border-collapse as linhas divisórias pertencem à tabela e não andam com a célula fixa: o texto rolado vazava por essa fresta de 1px. */
 :is(#explorer-table,#campaign-list .table-wrap) table{border-collapse:separate!important;border-spacing:0!important}
+/* Melhor funil (Resumo): botão ao lado do seletor de campanhas e linha com o motivo da escolha */
+html[data-theme] .funnel-scope-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
+html[data-theme] button#funnel-best.pill{font-family:inherit;line-height:1.2;cursor:pointer;border:1px solid color-mix(in srgb,#f5b301 55%,transparent);background:color-mix(in srgb,#f5b301 14%,transparent);color:#f5b301;font-weight:600}
+html[data-theme] button#funnel-best.pill:hover{background:color-mix(in srgb,#f5b301 26%,transparent)}
+html[data-theme] button#funnel-best.pill.is-on{border-color:var(--edge,#383d3b);background:transparent;color:var(--ink)}
+html[data-theme=light] button#funnel-best.pill:not(.is-on){color:#9a6b00}
+html[data-theme] .funnel-best-note{margin:-4px 0 10px;font-size:12px;line-height:1.4;color:#f5b301;font-weight:600}
+html[data-theme=light] .funnel-best-note{color:#9a6b00}
+html[data-theme] .funnel-best-note[hidden]{display:none}

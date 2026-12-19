@@ -9,6 +9,7 @@ import {renderIntegrationAccounts} from './integration-ui.js?v=quick3';
 import {renderFunnel} from './funnel.js?v=forest-tangerine1';
 import {MultiSelect} from './multiselect.js?v=sheet-3';
 import {orderCampaignOptions} from './modules/campaign-order.js';
+import {bestCampaign} from './modules/best-funnel.js';
 import {applyPrivacy} from './privacy.js';
 import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.js?v=fit1';
 import {showFeeNotice} from './fee-notice.js?v=2';
@@ -116,13 +117,20 @@ import {showFeeNotice} from './fee-notice.js?v=2';
     api('/catalog').then(next=>{catalogLoaded=true;catalog={...next,connection:connectionStatus||next.connection};productsUpdatedAt=Date.now();productPicker.setOptions(productOptions(catalog.products));$('business').innerHTML='<option value="all">Todas as BMs autorizadas</option>'+catalog.businesses.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join('')+(catalog.accounts.some(a=>!a.business)?'<option value="none">Contas sem BM identificada</option>':'');fillAccounts();fillCampaigns();renderSettings();}).catch(()=>{$('integration-status').innerHTML='<p>Filtros Meta indisponíveis. <a href="/api/meta/connect">Conectar meu Facebook</a></p>';});
   }
   // Selo do Funil: com 2+ campanhas escolhidas, abre a lista só com elas.
-  function renderFunnelScope(){const pill=$('funnel-scope'),ids=campaignPicker.active(),many=Array.isArray(ids)&&ids.length>1;pill.textContent=many?ids.length+' campanhas selecionadas':campaignPicker.label();pill.disabled=!many;pill.title=many?'Ver as campanhas selecionadas':'';closeFunnelScope();}
+  function renderFunnelScope(){const pill=$('funnel-scope'),ids=campaignPicker.active(),many=Array.isArray(ids)&&ids.length>1;pill.textContent=many?ids.length+' campanhas selecionadas':campaignPicker.label();pill.disabled=!many;pill.title=many?'Ver as campanhas selecionadas':'';closeFunnelScope();rememberBestPool();renderBestFunnel();}
   function closeFunnelScope(){$('funnel-scope-menu').hidden=true;$('funnel-scope').setAttribute('aria-expanded','false');}
   function applyCampaignSelection(next){campaignPicker.selected=next;campaignPicker.render();campaignPicker.onChange();}
   function openFunnelScope(){const ids=campaignPicker.active()||[],menu=$('funnel-scope-menu');if(ids.length<2)return;const title=document.createElement('strong');title.textContent=ids.length+' campanhas no funil';const list=document.createElement('div');list.className='funnel-scope-list';
     for(const id of ids){const o=campaignPicker.options.find(x=>x.id===id);const label=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span');input.type='checkbox';input.checked=true;text.textContent=o?.name||id;label.title=o?.name||id;label.append(input,text);input.addEventListener('change',()=>{if(!input.checked)applyCampaignSelection((campaignPicker.active()||[]).filter(v=>v!==id));});list.append(label);}
     const actions=document.createElement('div');actions.className='funnel-scope-actions';const all=document.createElement('button');all.type='button';all.className='secondary';all.textContent='Mostrar todas';all.onclick=()=>applyCampaignSelection(null);const edit=document.createElement('button');edit.type='button';edit.textContent='Editar seleção';edit.onclick=()=>{closeFunnelScope();const picker=$('campaign');picker.open=true;picker.scrollIntoView({block:'center',behavior:'smooth'});picker.querySelector('summary')?.focus();};actions.append(all,edit);
     menu.replaceChildren(title,list,actions);menu.hidden=false;$('funnel-scope').setAttribute('aria-expanded','true');}
+  // Melhor funil: escolhe a campanha com mais retorno no período (entre as do filtro "todas") e mostra só o funil dela.
+  let bestFunnel=null,bestPool=null;
+  function rememberBestPool(){if(!data||data.phase!=='summary')return;if(campaignPicker.active()==null)bestPool={key:(data.period?.since||'')+'|'+(data.period?.until||'')+'|'+$('account').value+'|'+productPicker.value(),reports:data.campaignReports||[]};}
+  function renderBestFunnel(){const button=$('funnel-best'),note=$('funnel-best-note');if(!button)return;const ids=campaignPicker.active(),on=bestFunnel&&Array.isArray(ids)&&ids.length===1&&ids[0]===bestFunnel;if(!on)bestFunnel=null;button.textContent=on?'✕ Ver todas':'🏆 Melhor funil';button.title=on?'Voltar para todas as campanhas':'Mostrar o funil da campanha com mais lucro no período (desempate: vendas aprovadas)';button.classList.toggle('is-on',!!on);
+    const r=on?(data?.campaignReports||[]).find(x=>x.id===bestFunnel):null;if(!r){note.hidden=true;note.textContent='';return;}const s=r.stats||{};note.hidden=false;note.textContent='🏆 Melhor funil do período: '+r.name+' · '+number(s.paid)+' venda'+(s.paid===1?'':'s')+' aprovada'+(s.paid===1?'':'s')+' · Lucro '+money(s.profit)+' · ROI '+multiple(s.roi);}
+  function toggleBestFunnel(){if(bestFunnel){applyCampaignSelection(null);return;}const key=(data?.period?.since||'')+'|'+(data?.period?.until||'')+'|'+$('account').value+'|'+productPicker.value();const pool=bestPool?.key===key?bestPool.reports:(data?.campaignReports||[]);const best=bestCampaign(pool);if(!best){message('Nenhuma campanha com venda aprovada neste período e filtro. O melhor funil aparece quando houver venda atribuída a uma campanha.');return;}bestFunnel=best.campaign.id;applyCampaignSelection([best.campaign.id]);}
+  $('funnel-best')?.addEventListener('click',e=>{e.stopPropagation();toggleBestFunnel();});
   $('funnel-scope').addEventListener('click',e=>{e.stopPropagation();$('funnel-scope-menu').hidden?openFunnelScope():closeFunnelScope();});
   $('funnel-scope-menu').addEventListener('click',e=>e.stopPropagation());
   document.addEventListener('click',()=>{if(!$('funnel-scope-menu').hidden)closeFunnelScope();});

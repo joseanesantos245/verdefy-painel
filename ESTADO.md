@@ -942,3 +942,9 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Duplo clique na divisória do cabeçalho agora ajusta a largura ao maior texto da coluna (`fitWidth` em table-resize.js), em vez de voltar ao padrão; Home restaura o padrão. Prévia: Faturamento Bruto 48 px (cortado) → 151 px sem corte.
 - Testes 205/0, integrações 9, check ok.
 - Publicado (dd9535c): `verdefy` `ca33cea2-862f-4d5b-a398-021ef1de5185`. Painel real: tabela em `separate`, colunas fixas sem rastro ao rolar. Sem sessão: / 303, /login 200, /api/session 401.
+
+## 2026-12-19 — Botão "Melhor funil" no Resumo
+
+- Ao lado do seletor de campanhas do Funil de conversão: `🏆 Melhor funil` escolhe a campanha com maior lucro no período (desempate: vendas aprovadas, depois líquido), entre as do filtro atual de conta/produto, e aplica o filtro só nela. A linha abaixo do título mostra nome, vendas aprovadas, lucro e ROI. `✕ Ver todas` volta para todas. Só entram campanhas com venda atribuída por ID exato; sem venda no período mostra aviso e não muda nada.
+- Regra em `dist/modules/best-funnel.js` (teste `tests/best-funnel.test.js`); interface em `dist/app.js` (usa `campaignReports` já carregados, sem consulta nova).
+- Prévia: escolheu loja-b_cbo_02nov_pr2_img03 (1 venda, lucro R$ 35,90, ROI 2,07), funil filtrado e volta para todas; console sem erros.
