@@ -950,3 +950,4 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Prévia: escolheu loja-b_cbo_02nov_pr2_img03 (1 venda, lucro R$ 35,90, ROI 2,07), funil filtrado e volta para todas; console sem erros.
 - Publicado (d7c1365): `verdefy` `c8859b8e-e3ac-4126-878b-ecffa01520d0`. Painel real: escolheu 18/12 Volume Esc (3 vendas, lucro R$ 10,27, ROI 1,10); filtro devolvido para todas as campanhas. Sem sessão: / 303, /login 200, /api/session 401.
 - 19/12: a pedido do proprietário, a linha do Melhor funil mostra só o nome da campanha (sem vendas, lucro e ROI). `app.js?v=best2`.
+- Publicado (e2b36a7): `verdefy` `b67a5e20-27af-4adf-b70c-5f4dc60862de`. Sem sessão: / 303, /login 200, /api/session 401.
