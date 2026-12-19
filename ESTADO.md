@@ -941,3 +941,4 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Editor de colunas: cada coluna mostra também o nome por extenso usado na Utmify (`fullNames` em column-metrics.js) e a busca procura por ele (ex.: 'custo por visualização' → CPV). As 63 colunas da Utmify (Campanhas → Personalizar colunas, lidas em 19/12) têm equivalente; Ciclo, Cartão e ARPU seguem '—' por decisão registrada.
 - Duplo clique na divisória do cabeçalho agora ajusta a largura ao maior texto da coluna (`fitWidth` em table-resize.js), em vez de voltar ao padrão; Home restaura o padrão. Prévia: Faturamento Bruto 48 px (cortado) → 151 px sem corte.
 - Testes 205/0, integrações 9, check ok.
+- Publicado (dd9535c): `verdefy` `ca33cea2-862f-4d5b-a398-021ef1de5185`. Painel real: tabela em `separate`, colunas fixas sem rastro ao rolar. Sem sessão: / 303, /login 200, /api/session 401.
