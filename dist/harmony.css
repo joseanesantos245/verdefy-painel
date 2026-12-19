@@ -240,3 +240,5 @@ html[data-theme=light] :is(#explorer-table,#campaign-list .table-wrap) tbody tr:
 html[data-theme] :is(.explorer-data,.report-table) tr.row-idle td.col-sticky{opacity:1!important}
 html[data-theme] :is(.explorer-data,.report-table) tr.row-idle td.col-sticky>*:not(:has(.explorer-name,.explorer-toggle,.campaign-toggle,input,strong)):not(.explorer-name,.explorer-toggle,.campaign-toggle,input,strong){opacity:.6}
 :is(.explorer-data,.report-table) tr.row-idle td.col-sticky>:is(.explorer-name,strong){opacity:.8}
+/* Com border-collapse as linhas divisórias pertencem à tabela e não andam com a célula fixa: o texto rolado vazava por essa fresta de 1px. */
+:is(#explorer-table,#campaign-list .table-wrap) table{border-collapse:separate!important;border-spacing:0!important}

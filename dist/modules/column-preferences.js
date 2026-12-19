@@ -1,4 +1,4 @@
-import {columnDefinitions} from './column-metrics.js';
+import {columnDefinitions} from './column-metrics.js?v=fit1';
 const KEY='verdefy:table-columns:v1';
 const scopes=['accounts','campaigns','adsets','ads','meta-report'];
 export function defaultColumns(scope){if(scope==='accounts')return ['name','accountStatus','business','currency','open'];return [...(scope==='meta-report'?['name','status']:['status','delivery','name']),'budget','updated','paid','cpa','spend','revenue','profit','roas','margin','roi','ic','cpi','cpc','ctr','cpm','impressions','clicks','bid','minSpend','maxSpend'];}

@@ -934,3 +934,10 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - 19/12: correção das colunas fixas: em linhas sem gasto (row-idle) a célula Veiculação tinha opacity .6 inteira e o conteúdo rolado aparecia por trás. Agora a célula fixa fica opaca e só o conteúdo esmaece. Conferido no painel real (Chrome do proprietário) e na prévia. `harmony.css?v=30`.
 - Colunas da Utmify (63 na tela Campanhas, lidas em 19/12) já existem todas no editor de colunas do Verdefy. Ciclo do cartão, Cartão de crédito e ARPU continuam '—' por decisão registrada (sem dados de cartão; ARPU exige identidade estável de cliente).
 - Publicado (bc2a882): `verdefy` `246b68f4-4a78-4b22-96ae-32131708b403`. Conferido no painel real com rolagem lateral: as 4 colunas fixas ficam opacas, inclusive nas campanhas desativadas.
+
+## 2026-12-19 — Colunas fixas sem fresta, nomes da Utmify e duplo clique ajusta ao texto
+
+- Rastro nas colunas fixas: com `border-collapse: collapse` as divisórias são da tabela e não andam com a célula sticky, deixando 1px por onde o texto rolado aparecia. Tabelas da aba Campanhas/Meta Ads agora usam `separate` + `border-spacing:0` (mesmo visual: só borda direita e inferior). Diagnóstico feito no painel real (CSP bloqueia estilo injetado; teste via CSSOM).
+- Editor de colunas: cada coluna mostra também o nome por extenso usado na Utmify (`fullNames` em column-metrics.js) e a busca procura por ele (ex.: 'custo por visualização' → CPV). As 63 colunas da Utmify (Campanhas → Personalizar colunas, lidas em 19/12) têm equivalente; Ciclo, Cartão e ARPU seguem '—' por decisão registrada.
+- Duplo clique na divisória do cabeçalho agora ajusta a largura ao maior texto da coluna (`fitWidth` em table-resize.js), em vez de voltar ao padrão; Home restaura o padrão. Prévia: Faturamento Bruto 48 px (cortado) → 151 px sem corte.
+- Testes 205/0, integrações 9, check ok.

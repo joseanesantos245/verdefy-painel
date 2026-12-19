@@ -1,4 +1,4 @@
-import {attachColumnResize} from './table-resize.js';
+import {attachColumnResize} from './table-resize.js?v=fit1';
 const states=new Map(),collator=new Intl.Collator('pt-BR',{numeric:true,sensitivity:'base'});
 const missing=v=>v==null||typeof v==='number'&&!Number.isFinite(v);
 export function sortedIndexes(values,direction='asc'){
