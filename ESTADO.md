@@ -933,3 +933,4 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Publicado (e7dd30b): `verdefy` `69374e5d-8743-4a73-8e1c-f3535b921316` a 100%. Sem sessão: / 303, /login 200, /api/session 401.
 - 19/12: correção das colunas fixas: em linhas sem gasto (row-idle) a célula Veiculação tinha opacity .6 inteira e o conteúdo rolado aparecia por trás. Agora a célula fixa fica opaca e só o conteúdo esmaece. Conferido no painel real (Chrome do proprietário) e na prévia. `harmony.css?v=30`.
 - Colunas da Utmify (63 na tela Campanhas, lidas em 19/12) já existem todas no editor de colunas do Verdefy. Ciclo do cartão, Cartão de crédito e ARPU continuam '—' por decisão registrada (sem dados de cartão; ARPU exige identidade estável de cliente).
+- Publicado (bc2a882): `verdefy` `246b68f4-4a78-4b22-96ae-32131708b403`. Conferido no painel real com rolagem lateral: as 4 colunas fixas ficam opacas, inclusive nas campanhas desativadas.
