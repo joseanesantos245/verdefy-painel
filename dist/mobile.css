@@ -101,3 +101,13 @@ html[data-theme=light] .multi-hint.is-gastando{background:#ff7a0024;color:#c2570
 .multi-group-dialog .multi-list label input{margin:0;width:17px;height:17px;flex:none;accent-color:#168868}
  html body .mobile-actions #explorer-columns{display:inline-grid;place-items:center;width:40px;height:40px;min-height:0;padding:0;margin:0;border-radius:12px;background:transparent!important;border:1px solid var(--edge,#ffffff2b)!important;color:var(--ink,currentColor)!important;box-shadow:none!important}
  html body .mobile-actions #explorer-columns[hidden]{display:none}
+/* Campanhas no celular: colunas não ficam fixas (a tabela rola inteira) e os filtros abrem pelo botão "Ver filtros". */
+#explorer-filters-toggle{display:none}
+@media(max-width:760px){
+ :is(#explorer-table,#campaign-list .table-wrap) :is(th,td).col-sticky{position:static!important;left:auto!important;box-shadow:none!important}
+ html[data-theme] .explorer-toolbar #explorer-filters-toggle{display:inline-flex;align-items:center;min-width:0;padding:6px 14px;font-size:12px;min-height:0;height:32px;border-radius:8px}
+
+ .explorer-toolbar #explorer-breadcrumb{flex:1 1 0;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .explorer-toolbar{flex-wrap:nowrap!important;gap:8px!important}
+ #explorer-filters:not(.is-open){display:none!important}
+}

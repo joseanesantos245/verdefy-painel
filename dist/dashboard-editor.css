@@ -84,3 +84,20 @@ th .table-sort{display:inline-flex;align-items:center;justify-content:space-betw
 body.dashboard-editing .dashboard-top,body.dashboard-editing .dashboard-top *{-webkit-user-select:none;user-select:none}
 /* Reserva o espaço da barra de rolagem: a largura não muda quando a página cresce */
 html{scrollbar-gutter:stable}
+/* Celular: lista de métricas em pop-up (botão "Adicionar métricas"); card só se move depois de selecionado e segurado. */
+.edit-hint-touch,.edit-add-metrics,.metric-palette-close{display:none!important}
+.metric-palette-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.metric-palette-head h2{margin:0}
+@media(max-width:760px){
+ #dashboard-edit-bar>span:not(.edit-hint-touch){display:none!important}
+ #dashboard-edit-bar>.edit-hint-touch{display:block!important;width:100%;font-size:12px;color:var(--muted);line-height:1.5}
+ #dashboard-edit-bar .edit-add-metrics{display:inline-flex!important;width:100%;justify-content:center;order:-1}
+ #dashboard-edit-bar>strong{width:100%}
+ #metric-palette{position:fixed!important;inset:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom)) 12px!important;width:auto!important;max-height:none!important;margin:0!important;z-index:1000;border:1px solid var(--line);border-radius:14px;box-shadow:0 0 0 100vmax #000a,0 20px 50px #0008;padding:0 16px 16px;overscroll-behavior:contain}
+ #metric-palette .metric-palette-head{position:sticky;top:0;z-index:1;background:var(--surface,var(--panel));padding:16px 0 8px;margin:0 -2px}
+ #metric-palette .metric-palette-close{display:grid!important;place-items:center;width:40px;height:40px;min-width:40px;margin:0!important;padding:0!important;border:1px solid var(--line)!important;border-radius:10px;font-size:22px;line-height:1}
+ body.metric-palette-open{overflow:hidden}
+ .dashboard-editing #overview .dashboard-widget[tabindex="0"]{touch-action:pan-x pan-y;cursor:pointer}
+ .dashboard-editing #overview .dashboard-widget.widget-selected{touch-action:none}
+}
+.dashboard-editing #overview .dashboard-widget.widget-selected{box-shadow:0 0 0 2px var(--accent,#13bd8e),0 10px 26px #0004}
+.dashboard-editing #overview .dashboard-widget.widget-armed{box-shadow:0 0 0 3px var(--accent,#13bd8e),0 16px 34px #0006;transform-origin:center}
