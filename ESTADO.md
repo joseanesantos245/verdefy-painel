@@ -961,3 +961,10 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Testes: 207 pass/1 skip, integrações 9, check ok. Prévia 375×812 com toques simulados (rolagem não move, toque rápido no selecionado não move, segurar move, toque fora desseleciona) e desktop (arraste com mouse, filtros visíveis, colunas fixas).
 - Publicado com `npx wrangler deploy` de HEAD = origin/main limpo: `verdefy` `83776fb5-0115-4501-a59c-5c799a592351`. Sem sessão: / 303, /login 200, /api/session e /api/dashboard 401, assets 303. Tela logada não aberta pelo agente.
 - Portal de clientes (`customer-source`) não recebeu esses ajustes (tem cópia própria das telas).
+
+## 2026-12-20 — Celular: nome primeiro com ponto de veiculação, só ativas por padrão, puxar para atualizar (verdefy dbf6f1ef, commit c5934f7)
+- Tabelas de campanhas/conjuntos/anúncios (Campanhas e Meta Ads, ≤760px): ordem caixinha → nome → status/métricas; a coluna Veiculação sai e vira ponto colorido antes do nome (verde ativo, vermelho desativado, âmbar outros; atualiza junto com a chave). Só exibição: a ordem salva das colunas continua a do desktop e o arraste de colunas fica desligado no celular.
+- Campanhas no celular começa com Status = Ativos (também ao trocar de nível) até a pessoa escolher outro status no filtro; a escolha fica em `localStorage` (`verdefy.explorer.mobileStatusChosen`).
+- Puxar para baixo no topo da tela aciona "Atualizar dados" (ou "Atualizar" em Campanhas), com aviso "Puxe/Solte para atualizar" e "Atualizando…". Desligado na edição de cards, com menu aberto e sobre tabelas/campos; `overscroll-behavior-y: contain` evita o recarregar do navegador.
+- Testadas e descartadas a pedido do proprietário (não publicadas): topo que encolhe ao rolar e funil em lista no celular.
+- Testes: 207 pass/1 skip, integrações 9, check ok. Prévia 375×812 (tema escuro) e desktop sem mudança. Publicado com `npx wrangler deploy` de HEAD = origin/main limpo: `verdefy` `dbf6f1ef-3cb5-4550-87d1-991a966ae80a`. Sem sessão: / 303, /login 200, /api/session e /api/dashboard 401, assets 303. Tela logada não aberta pelo agente; portal de clientes não alterado.
