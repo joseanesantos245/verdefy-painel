@@ -951,3 +951,13 @@ Pendente: compra legitima apos corte para verificar pagamento canonicogateway, v
 - Publicado (d7c1365): `verdefy` `c8859b8e-e3ac-4126-878b-ecffa01520d0`. Painel real: escolheu 18/12 Volume Esc (3 vendas, lucro R$ 10,27, ROI 1,10); filtro devolvido para todas as campanhas. Sem sessão: / 303, /login 200, /api/session 401.
 - 19/12: a pedido do proprietário, a linha do Melhor funil mostra só o nome da campanha (sem vendas, lucro e ROI). `app.js?v=best2`.
 - Publicado (e2b36a7): `verdefy` `b67a5e20-27af-4adf-b70c-5f4dc60862de`. Sem sessão: / 303, /login 200, /api/session 401.
+
+## 2026-12-20 — Ajustes do celular: métricas em pop-up, mover card ao segurar, Melhor funil, Campanhas (verdefy 83776fb5, commit 594add8)
+- Resumo → lápis (celular): a lista de métricas não fica mais aberta na tela; botão "＋ Adicionar métricas" abre pop-up (× fecha). No desktop a lista lateral continua igual.
+- Mover card no celular: tocar seleciona (borda verde), tocar e segurar 0,32 s libera o arraste (vibra); arrastar sem segurar cancela; card não selecionado deixa a tela rolar (`touch-action: pan-x pan-y`). Mouse continua arrastando direto.
+- Funil: "🏆 Melhor funil do período" desceu (margem 12px) e não sobrepõe o "✕ Ver todas".
+- Campanhas (≤760px): colunas `col-sticky` ficam estáticas (a tabela rola inteira); filtros (nome, status, período, datas, conta) recolhidos atrás de "Ver filtros"/"Ocultar filtros". Desktop sem mudança.
+- Arquivos: `dashboard-editor.js/.css`, `explorer-ui.js`, `harmony.css` (v=33), `mobile.css` (v=10), `index.html`, versões de import `touch1`.
+- Testes: 207 pass/1 skip, integrações 9, check ok. Prévia 375×812 com toques simulados (rolagem não move, toque rápido no selecionado não move, segurar move, toque fora desseleciona) e desktop (arraste com mouse, filtros visíveis, colunas fixas).
+- Publicado com `npx wrangler deploy` de HEAD = origin/main limpo: `verdefy` `83776fb5-0115-4501-a59c-5c799a592351`. Sem sessão: / 303, /login 200, /api/session e /api/dashboard 401, assets 303. Tela logada não aberta pelo agente.
+- Portal de clientes (`customer-source`) não recebeu esses ajustes (tem cópia própria das telas).
