@@ -9,12 +9,12 @@ const product={'@context':'https://schema.org','@graph':[{'@type':'WebSite',name
 // Elemento mínimo: casa seletores simples por tag ou classe (o rastreador só usa listas desses).
 const element=({tag='button',cls='',text='',href='',form=null,inputs=[]}={})=>({tag,cls,innerText:text,getAttribute:k=>k==='href'?href:null,parentElement:null,closest:()=>form,querySelector:sel=>inputs.some(i=>sel.includes(i))?{}:null,matches(sel){return sel.split(',').map(s=>s.trim()).some(s=>s===this.tag||(this.cls&&s==='.'+this.cls));}});
 
-function page({pathname='/produtos/escova',search='',jsonld=product,fbq=false,consent=null}={}){
+function page({pathname='/produtos/escova',search='',jsonld=product,fbq=false,consent=null,checkoutAttr=null}={}){
  const sent=[],fbqCalls=[],handlers={},storage=new Map(consent?[['verdefy:consent',consent]]:[]);let n=0;
  const document={readyState:'complete',cookie:'',dispatchEvent(){},addEventListener(type,fn){handlers[type]=fn;},
-  querySelectorAll:sel=>sel.includes('ld+json')&&jsonld?[{textContent:JSON.stringify(jsonld)}]:[],querySelector:()=>null};
+  querySelectorAll:sel=>sel.includes('ld+json')&&jsonld?[{textContent:JSON.stringify(jsonld)}]:[],querySelector:sel=>sel.includes('pixel='+config.id)?{getAttribute:k=>k==='data-initiate-checkout'?checkoutAttr:null}:null};
  const window=fbq?{fbq:(...a)=>fbqCalls.push(a)}:{};
- const context={location:{origin:config.origin,hostname:'store.invalid',pathname,search},URLSearchParams,Date,Math,
+ const context={location:{origin:config.origin,hostname:'store.invalid',pathname,search,href:config.origin+pathname+search},URLSearchParams,Date,Math,
   crypto:{randomUUID:()=>'00000000-0000-4000-8000-'+String(++n).padStart(12,'0')},
   localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},window,document,CustomEvent:class{},
   fetch:(_u,o)=>{sent.push(JSON.parse(o.body));return Promise.resolve();}};
@@ -103,4 +103,32 @@ test('o /tracker.js servido (sem helper __name) não tem nenhuma chamada a __nam
  const source=readFileSync(new URL('../services/sales/tracker.js',import.meta.url),'utf8').replace('export function installTracker','function installTracker');
  const emitted=vm.runInNewContext((await transform(source+'\ninstallTracker.toString();',{keepNames:true})).code);
  assert.equal(emitted.split('__name(').length-1,0);
+});
+
+test('início de checkout com Pixel da Meta: o Verdefy dispara no fbq com o mesmo eventID e o servidor envia junto (não some)',()=>{
+ const p=page({pathname:'/checkout',jsonld:null,fbq:true});
+ const ic=p.sent.find(e=>e.type==='InitiateCheckout');
+ assert.ok(ic,'início de checkout enviado');
+ assert.equal(ic.browserPixel,false,'servidor também envia');
+ assert.deepEqual(JSON.parse(JSON.stringify(p.fbqCalls.find(c=>c[1]==='InitiateCheckout'))),['track','InitiateCheckout',{},{eventID:ic.eventId}]);
+ p.window.Verdefy.checkoutData();
+ assert.equal(p.types().filter(t=>t==='InitiateCheckout').length,1,'checkoutData não repete');
+ assert.equal(p.fbqCalls.filter(c=>c[1]==='InitiateCheckout').length,1);
+});
+
+test('data-initiate-checkout="page": a página dispara o seu fbq e o Verdefy não repete no navegador nem no servidor',()=>{
+ const p=page({pathname:'/checkout',jsonld:null,fbq:true,checkoutAttr:'page'});
+ const ic=p.sent.find(e=>e.type==='InitiateCheckout');
+ assert.equal(ic.browserPixel,true,'o servidor não reenvia');
+ assert.equal(p.fbqCalls.filter(c=>c[1]==='InitiateCheckout').length,0,'nada no fbq pelo Verdefy');
+ const semFbq=page({pathname:'/checkout',jsonld:null,checkoutAttr:'page'});
+ assert.equal(semFbq.sent.find(e=>e.type==='InitiateCheckout').browserPixel,false,'sem Pixel da Meta (bloqueado), o servidor envia');
+});
+
+test('Verdefy.track("InitiateCheckout") manual conta como o início da página: checkoutData não manda outro',()=>{
+ const p=page({pathname:'/oferta',jsonld:null,fbq:true});
+ p.window.Verdefy.track('InitiateCheckout',{data:{value:10,currency:'BRL'}});
+ p.window.Verdefy.checkoutData();
+ assert.equal(p.types().filter(t=>t==='InitiateCheckout').length,1);
+ assert.equal(p.fbqCalls.filter(c=>c[1]==='InitiateCheckout').length,1);
 });

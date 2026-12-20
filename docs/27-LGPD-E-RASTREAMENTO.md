@@ -58,7 +58,8 @@ O Verdefy recusa qualquer identificador que não seja um hash SHA-256 hexadecima
 |---|---|---|
 | Purchase | Pagamento confirmado pelo gateway | `pix_<pedido>`, igual ao `eventID` do navegador |
 | AddPaymentInfo | Pix gerado (ligado por `CAPI_PIX_EVENTS=true`) | `pix_generated:<origem>:<pedido>`; o navegador não envia esse evento |
-| PageView / InitiateCheckout | Página aberta / checkout. Pelo servidor só quando a página não tem o Pixel da Meta (`fbq`) ou a loja compartilha o `eventID`. `CAPI_BROWSER_EVENTS=false` desliga | ID do rastreador |
+| PageView | Página aberta. Pelo servidor só quando a página não tem o Pixel da Meta (`fbq`) ou a loja compartilha o `eventID`. `CAPI_BROWSER_EVENTS=false` desliga. | ID do rastreador |
+| InitiateCheckout | Checkout aberto (endereço de checkout, `Verdefy.checkoutData()` ou `Verdefy.track`). Com `fbq` na página, o rastreador dispara no `fbq` com `{eventID}` e o servidor envia junto (a Meta deduplica), igual aos demais eventos. Página que já dispara o seu `fbq('track','InitiateCheckout')` marca `data-initiate-checkout="page"` na linha do script: aí o navegador fica com a página e o servidor não repete. Um por página. | ID do rastreador |
 | ViewContent | Automático em página de produto: JSON-LD `Product`, `og:type=product` ou endereço `/produto(s)/`, `/product(s)/`, `/p/`, `/item/`. Envia nome, SKU, preço e moeda do produto | ID do rastreador, igual ao `eventID` do `fbq` |
 | AddToCart | Clique em botão de carrinho (classes `add-to-cart`/WooCommerce, `data-add-to-cart`, formulário `/cart/add`) ou com texto "Adicionar ao carrinho", "Comprar (agora)", "Quero o meu", "Eu quero", "Garantir"… Nunca dentro do checkout; um por 1,5 s | idem |
 | Search | Endereço com `?q=`, `?s=`, `?search=`, `?busca=` ou `?termo=` | idem |

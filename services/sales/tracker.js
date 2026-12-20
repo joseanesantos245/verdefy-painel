@@ -11,6 +11,9 @@ export function installTracker(config){
  let previousPath=location.pathname;
  // Um início de checkout por página: pelo endereço do checkout ou, em lojas com outro endereço, quando o checkout pede os dados de rastreio.
  let checkoutTracked=false;
+ // Início de checkout no Pixel da Meta (fbq): por padrão o próprio Verdefy dispara, com o mesmo eventID do servidor (a Meta deduplica).
+ // Página que já dispara o seu fbq('track','InitiateCheckout') marca data-initiate-checkout="page" na linha do script: aí o navegador fica com a página.
+ let pageCheckout=false;try{const own=document.currentScript||document.querySelector('script[src*="pixel='+config.id+'"]');pageCheckout=own?.getAttribute?.('data-initiate-checkout')==='page';}catch{}
  // Eventos padrão da Meta aceitos pelo rastreador. AddPaymentInfo (Pix gerado) e Purchase (pago) saem só do servidor, a partir do pedido confirmado.
  const events=['PageView','ViewContent','AddToCart','InitiateCheckout','Search','Lead','Contact','CompleteRegistration','AddToWishlist'];
  // Um de cada por página (ViewContent, Search, Contact, Lead); AddToCart aceita repetição, com intervalo mínimo entre cliques.
@@ -83,10 +86,11 @@ export function installTracker(config){
    const eventId=typeof options.eventId==='string'&&/^[-a-f0-9]{36}$/.test(options.eventId)?options.eventId:crypto.randomUUID();
    const data=tracker.clean(options.data);
    const fbq=typeof window.fbq==='function';
-   // Visita e checkout: com o Pixel da Meta no navegador (fbq) e sem eventId compartilhado, o navegador já envia e o servidor não repete.
+   if(type==='InitiateCheckout')checkoutTracked=true;
+   // Visita (e início de checkout em página marcada com data-initiate-checkout="page"): com o Pixel da Meta no navegador (fbq) e sem eventId compartilhado, o navegador já envia e o servidor não repete.
    let browserPixel=fbq&&!options.eventId;
-   // Demais eventos: o Verdefy dispara também no fbq da página, com o mesmo eventID, e o servidor envia junto (a Meta deduplica pelo ID).
-   if(!['PageView','InitiateCheckout'].includes(type)){browserPixel=false;if(fbq&&!options.eventId&&consent!=='denied'){try{window.fbq('track',type,data,{eventID:eventId});}catch{}}}
+   // Demais eventos (início de checkout incluído): o Verdefy dispara também no fbq da página, com o mesmo eventID, e o servidor envia junto (a Meta deduplica pelo ID).
+   if(!(type==='PageView'||(type==='InitiateCheckout'&&pageCheckout))){browserPixel=false;if(fbq&&!options.eventId&&consent!=='denied'){try{window.fbq('track',type,data,{eventID:eventId});}catch{}}}
    const event={...(testId?{testId}:{}),pixel:config.id,eventId,consent:tracking.consent,type,path:location.pathname.slice(0,300),tracking,fbp:tracking.fbp,fbc:tracking.fbc,browserPixel,...(Object.keys(data).length?{data}:{}),...(tracking.visitor_id?{visitorId:tracking.visitor_id}:{})};
    fetch(config.receiver+'/v1/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(event),keepalive:true,credentials:'omit'}).catch(()=>{});
    return eventId;
