@@ -3,7 +3,7 @@ import {readNavigation,saveNavigation} from './modules/navigation-state.js';
 import {alignHourlySales} from './modules/hourly-profit.js';
 import './dashboard-layout.js?v=harmony9';
 import {renderDashboard,renderDashboardState,needsHourlyData} from './dashboard-editor.js?v=touch1';
-import './explorer-ui.js?v=touch2';
+import './explorer-ui.js?v=touch3';
 import './untracked-ui.js?v=2';
 import {renderIntegrationAccounts} from './integration-ui.js?v=quick3';
 import {renderFunnel} from './funnel.js?v=forest-tangerine1';
@@ -11,7 +11,7 @@ import {MultiSelect} from './multiselect.js?v=sheet-3';
 import {orderCampaignOptions} from './modules/campaign-order.js';
 import {bestCampaign} from './modules/best-funnel.js';
 import {applyPrivacy} from './privacy.js';
-import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.js?v=touch2';
+import {renderCampaignTable,editCampaign,sortCampaignTable} from './campaign-ui.js?v=touch3';
 import {showFeeNotice} from './fee-notice.js?v=2';
 (()=>{
   'use strict';

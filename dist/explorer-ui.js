@@ -1,4 +1,4 @@
-import {configureMetricTable,openColumnEditor,refreshDelivery,updateTotals} from './column-editor.js?v=touch2';
+import {configureMetricTable,openColumnEditor,refreshDelivery,updateTotals} from './column-editor.js?v=touch3';
 import {matchesStatus,statusLabels} from './modules/column-metrics.js?v=fit1';
 import {selectedColumns} from './modules/column-preferences.js?v=fit1';
 import {readNavigation,saveNavigation} from './modules/navigation-state.js';

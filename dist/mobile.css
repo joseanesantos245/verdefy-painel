@@ -111,13 +111,6 @@ html[data-theme=light] .multi-hint.is-gastando{background:#ff7a0024;color:#c2570
  .explorer-toolbar{flex-wrap:nowrap!important;gap:8px!important}
  #explorer-filters:not(.is-open){display:none!important}
 }
-@media(max-width:760px){
- /* Campanhas: ponto colorido da veiculação ao lado do nome (verde ativo, vermelho desativado, âmbar outros). */
- td.name-with-dot{display:table-cell}
- td.name-with-dot .delivery-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 7px 1px 0;vertical-align:middle;flex:none}
- .delivery-dot.is-on{background:#22c55e;box-shadow:0 0 6px #22c55e99}.delivery-dot.is-off{background:#ef4444;box-shadow:0 0 6px #ef444499}.delivery-dot.is-warn{background:#f59e0b;box-shadow:0 0 6px #f59e0b99}
- td.name-with-dot .explorer-name{display:inline;vertical-align:middle}
-}
 /* Puxar para atualizar (celular). */
 .pull-refresh{display:none}
 @media(max-width:760px){
@@ -130,3 +123,12 @@ html[data-theme=light] .multi-hint.is-gastando{background:#ff7a0024;color:#c2570
  .pull-refresh.is-loading .pull-refresh-icon{animation:pull-spin .8s linear infinite}
 }
 @keyframes pull-spin{to{transform:rotate(360deg)}}
+/* Campanhas (celular e computador): ponto colorido da veiculação antes do nome (verde ativo, vermelho desativado, âmbar outros). */
+td.name-with-dot .delivery-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 8px 1px 0;vertical-align:middle;flex:none}
+.delivery-dot.is-on{background:#22c55e;box-shadow:0 0 6px #22c55e99}.delivery-dot.is-off{background:#ef4444;box-shadow:0 0 6px #ef444499}.delivery-dot.is-warn{background:#f59e0b;box-shadow:0 0 6px #f59e0b99}
+td.name-with-dot .explorer-name{display:inline;vertical-align:middle}
+/* Campanhas no celular: chave de status centralizada, com folga antes do orçamento. */
+@media(max-width:760px){
+ :is(#explorer-table,#campaign-list .table-wrap) td:has(>.explorer-toggle){text-align:center;padding-left:10px!important;padding-right:18px!important}
+ :is(#explorer-table,#campaign-list .table-wrap) td.budget-cell{padding-left:16px!important}
+}

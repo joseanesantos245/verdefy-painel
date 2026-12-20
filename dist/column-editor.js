@@ -1,22 +1,23 @@
 import {definitions,defaultColumns,selectedColumns,storeColumns} from './modules/column-preferences.js?v=fit1';
 import {metricValues,formatMetric,statusLabels} from './modules/column-metrics.js?v=fit1';
 import {attachCampaignScrollbar,attachColumnReorder} from './modules/campaign-table-interaction.js';
-import {attachTableSort} from './modules/table-sort.js?v=fit1';
+import {attachTableSort} from './modules/table-sort.js?v=touch3';
 import {metricTotals} from './modules/column-totals.js';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
 const normal=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 export function configureMetricTable(table,{scope,rows,baseIds,report={},onReorder,totals}){
  if(!table?.tHead||!table.tBodies[0]||table.tBodies[0].rows.length!==rows.length)return;
  const defs=definitions(scope),map=new Map(defs.map(d=>[d.id,d])),chosenIds=[...(baseIds[0]==='__select'?['__select']:[]),...selectedColumns(scope)];
- // Celular: nome logo depois da caixinha, com a veiculação num ponto colorido ao lado (sem coluna própria). Só muda a exibição; a ordem salva continua a do desktop.
- const compact=scope!=='accounts'&&matchMedia('(max-width:760px)').matches&&chosenIds.includes('name');
- const ids=compact?[...chosenIds.filter(id=>id==='__select'),'name',...chosenIds.filter(id=>!['__select','name','delivery'].includes(id))]:chosenIds;
+ // Veiculação vira um ponto colorido antes do nome (sem coluna própria), no celular e no computador.
+ // Celular: além disso o nome vem logo depois da caixinha. Só muda a exibição; a ordem salva continua a mesma.
+ const dotted=scope!=='accounts'&&chosenIds.includes('name'),compact=dotted&&matchMedia('(max-width:760px)').matches;
+ const ids=compact?[...chosenIds.filter(id=>id==='__select'),'name',...chosenIds.filter(id=>!['__select','name','delivery'].includes(id))]:dotted?chosenIds.filter(id=>id!=='delivery'):chosenIds;
  const tr=table.tHead.rows[0],original=[...table.tBodies[0].rows].map(r=>new Map([...r.cells].map((c,i)=>[baseIds[i],c]))),values=rows.map(r=>metricValues(r,r.metricReport||report));
  tr.replaceChildren(...ids.map(id=>{const d=map.get(id),th=el('th',d?.label||'');th.dataset.columnId=id;th.dataset.preferredWidth=String(id==='name'?260:id==='__select'?48:id==='status'?100:id==='delivery'?130:id==='budget'?175:d?.type==='date'?165:d?.type==='text'?180:125);th.title=d?.note||'';if(id==='__select'){const prior=table.querySelector('#bulk-all');if(prior)th.append(prior);}return th;}));
  // The select-all control belongs to the old header, so recreate it when needed.
  if(ids[0]==='__select'&&!tr.cells[0].firstChild){const input=el('input');input.type='checkbox';input.id='bulk-all';input.setAttribute('aria-label','Selecionar itens visíveis');input.checked=rows.length>0&&original.every(c=>c.get('__select')?.querySelector('input')?.checked);tr.cells[0].append(input);}
  for(const [index,row]of [...table.tBodies[0].rows].entries())row.replaceChildren(...ids.map(id=>{
-  if(id==='name'&&compact&&original[index].has(id)){const td=original[index].get(id);td.querySelector('.delivery-dot')?.remove();td.prepend(deliveryDot(rows[index]));td.classList.add('name-with-dot');return td;}
+  if(id==='name'&&dotted&&original[index].has(id)){const td=original[index].get(id);td.querySelector('.delivery-dot')?.remove();td.prepend(deliveryDot(rows[index]));td.classList.add('name-with-dot');return td;}
   if(['name','status','budget','__select','open','accountStatus'].includes(id)&&original[index].has(id))return original[index].get(id);
   if(id==='delivery')return deliveryCell(rows[index]);
   return metricCell(map,id,values[index][id]);
@@ -32,6 +33,8 @@ export function configureMetricTable(table,{scope,rows,baseIds,report={},onReord
    const viewport=table.closest('.table-wrap');
    const position=viewport.scrollLeft;
    const tableContainer=viewport.parentElement.parentElement;
+   // A coluna Veiculação não aparece (virou ponto); continua salva logo antes do nome.
+   if(chosenIds.includes('delivery')&&!order.includes('delivery')){const at=order.indexOf('name');order=[...order];order.splice(at<0?order.length:at,0,'delivery');}
    storeColumns(columnScope,order);
    onReorder();
    const current=viewport.isConnected?viewport:tableContainer?.querySelector('.table-wrap');
