@@ -7,12 +7,16 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.te
 const normal=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 export function configureMetricTable(table,{scope,rows,baseIds,report={},onReorder,totals}){
  if(!table?.tHead||!table.tBodies[0]||table.tBodies[0].rows.length!==rows.length)return;
- const defs=definitions(scope),map=new Map(defs.map(d=>[d.id,d])),ids=[...(baseIds[0]==='__select'?['__select']:[]),...selectedColumns(scope)];
+ const defs=definitions(scope),map=new Map(defs.map(d=>[d.id,d])),chosenIds=[...(baseIds[0]==='__select'?['__select']:[]),...selectedColumns(scope)];
+ // Celular: nome logo depois da caixinha, com a veiculação num ponto colorido ao lado (sem coluna própria). Só muda a exibição; a ordem salva continua a do desktop.
+ const compact=scope!=='accounts'&&matchMedia('(max-width:760px)').matches&&chosenIds.includes('name');
+ const ids=compact?[...chosenIds.filter(id=>id==='__select'),'name',...chosenIds.filter(id=>!['__select','name','delivery'].includes(id))]:chosenIds;
  const tr=table.tHead.rows[0],original=[...table.tBodies[0].rows].map(r=>new Map([...r.cells].map((c,i)=>[baseIds[i],c]))),values=rows.map(r=>metricValues(r,r.metricReport||report));
  tr.replaceChildren(...ids.map(id=>{const d=map.get(id),th=el('th',d?.label||'');th.dataset.columnId=id;th.dataset.preferredWidth=String(id==='name'?260:id==='__select'?48:id==='status'?100:id==='delivery'?130:id==='budget'?175:d?.type==='date'?165:d?.type==='text'?180:125);th.title=d?.note||'';if(id==='__select'){const prior=table.querySelector('#bulk-all');if(prior)th.append(prior);}return th;}));
  // The select-all control belongs to the old header, so recreate it when needed.
  if(ids[0]==='__select'&&!tr.cells[0].firstChild){const input=el('input');input.type='checkbox';input.id='bulk-all';input.setAttribute('aria-label','Selecionar itens visíveis');input.checked=rows.length>0&&original.every(c=>c.get('__select')?.querySelector('input')?.checked);tr.cells[0].append(input);}
  for(const [index,row]of [...table.tBodies[0].rows].entries())row.replaceChildren(...ids.map(id=>{
+  if(id==='name'&&compact&&original[index].has(id)){const td=original[index].get(id);td.querySelector('.delivery-dot')?.remove();td.prepend(deliveryDot(rows[index]));td.classList.add('name-with-dot');return td;}
   if(['name','status','budget','__select','open','accountStatus'].includes(id)&&original[index].has(id))return original[index].get(id);
   if(id==='delivery')return deliveryCell(rows[index]);
   return metricCell(map,id,values[index][id]);
@@ -22,7 +26,7 @@ export function configureMetricTable(table,{scope,rows,baseIds,report={},onReord
  if(scope!=='accounts'){table._totals={ids,map,rows,values,scope,pick:totals};updateTotals(table);}
  if(scope!=='accounts')stickLeft(table,ids);
  const lookup=new Map(rows.map((r,i)=>[r,values[i]]));attachTableSort(table,{key:scope==='meta-report'?'campaign-report':'explorer-'+scope,rows,columns:ids.map(id=>['__select','open'].includes(id)?null:r=>lookup.get(r)[id])});
- if(scope!=='accounts'&&onReorder){
+ if(scope!=='accounts'&&onReorder&&!compact){
   attachCampaignScrollbar(table);
   attachColumnReorder(tr,ids.filter(id=>id!=='__select'),scope,(columnScope,order)=>{
    const viewport=table.closest('.table-wrap');
@@ -51,9 +55,10 @@ export function stickLeft(table,ids){
  if(typeof ResizeObserver==='function'){const obs=new ResizeObserver(()=>place());for(let i=0;i<n;i++)obs.observe(head.cells[i]);table._stickyObs=obs;}
 }
 // Troca a célula Veiculação de uma linha sem recarregar a tabela (usada pela chave instantânea).
-export function refreshDelivery(tr,row){const old=tr?.querySelector('td[data-column-id="delivery"]');if(old)old.replaceWith(deliveryCell(row));}
+export function refreshDelivery(tr,row){const old=tr?.querySelector('td[data-column-id="delivery"]');if(old)old.replaceWith(deliveryCell(row));tr?.querySelector('.delivery-dot')?.replaceWith(deliveryDot(row));}
 // Pílula de veiculação: verde = Ativo, vermelho = Desativado (pausado no item ou no pai), âmbar = outros estados da Meta.
 const DELIVERY_OFF=['PAUSED','CAMPAIGN_PAUSED','ADSET_PAUSED','ARCHIVED','DELETED'];
+function deliveryDot(row){const state=row.effective_status||row.status||'',label=state==='ACTIVE'?'Ativo':DELIVERY_OFF.includes(state)?'Desativado':(statusLabels[state]||state||'—'),dot=el('span',null,'delivery-dot '+(state==='ACTIVE'?'is-on':DELIVERY_OFF.includes(state)?'is-off':'is-warn'));dot.title=label;dot.setAttribute('role','img');dot.setAttribute('aria-label','Veiculação: '+label);return dot;}
 export function deliveryCell(row){
  const state=row.effective_status||row.status||'',td=el('td'),pill=el('span',null,'delivery-pill '+(state==='ACTIVE'?'is-on':DELIVERY_OFF.includes(state)?'is-off':'is-warn'));
  td.dataset.columnId='delivery';const label=state==='ACTIVE'?'Ativo':DELIVERY_OFF.includes(state)?'Desativado':(statusLabels[state]||state||'—');

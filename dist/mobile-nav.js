@@ -98,3 +98,13 @@ function boot(){setup();setupFilters();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 // Cabeçalho, menu e filtros são montados por outros scripts: tenta de novo até tudo existir.
 new MutationObserver((_,o)=>{boot();if(built&&document.querySelector('.filters-panel .mobile-filter-toggle'))o.disconnect();}).observe(document.documentElement,{childList:true,subtree:true});
+// Celular: puxar a tela para baixo no topo atualiza (Resumo e demais telas: "Atualizar dados"; Campanhas: "Atualizar").
+{const LIMIT=70;let startY=null,pull=0,tip=null;
+ const target=()=>{const ex=document.getElementById('explorer');if(ex&&!ex.hidden)return document.getElementById('explorer-refresh');const r=document.getElementById('refresh');return r&&r.offsetParent?r:null;};
+ const show=()=>{if(!tip){tip=document.createElement('div');tip.className='pull-refresh';tip.setAttribute('aria-hidden','true');tip.innerHTML='<span class="pull-refresh-icon">↻</span><span class="pull-refresh-text"></span>';document.body.append(tip);}return tip;};
+ const paint=()=>{const t=show(),p=Math.min(pull,LIMIT*1.4);t.style.setProperty('--pull',p+'px');t.classList.toggle('is-ready',pull>=LIMIT);t.querySelector('.pull-refresh-text').textContent=pull>=LIMIT?'Solte para atualizar':'Puxe para atualizar';t.classList.add('is-visible');};
+ const reset=()=>{startY=null;pull=0;tip?.classList.remove('is-visible','is-ready');};
+ addEventListener('touchstart',e=>{if(!small.matches||e.touches.length!==1||scrollY>0||document.body.classList.contains('dashboard-editing')||document.body.classList.contains('mobile-nav-open')||e.target.closest('dialog,#metric-palette,.table-wrap,input,select,textarea')){startY=null;return;}startY=e.touches[0].clientY;pull=0;},{passive:true});
+ addEventListener('touchmove',e=>{if(startY==null)return;if(scrollY>0){reset();return;}pull=Math.max(0,(e.touches[0].clientY-startY)*.55);if(pull>4)paint();},{passive:true});
+ addEventListener('touchend',()=>{if(startY==null)return;const go=pull>=LIMIT,btn=target();reset();if(go&&btn&&!btn.disabled){tip?.classList.add('is-loading');const tx=tip?.querySelector('.pull-refresh-text');if(tx)tx.textContent='Atualizando…';btn.click();setTimeout(()=>tip?.classList.remove('is-loading'),1200);}},{passive:true});
+ addEventListener('touchcancel',reset,{passive:true});}
