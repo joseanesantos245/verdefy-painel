@@ -62,6 +62,8 @@ function initialize(){if(ready)return;ready=true;mode=breakpoint();layout=saved(
   if(handle){e.preventDefault();const step=e.shiftKey?1:10;Object.assign(item,pixelSize(item,rect.width+(e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:0),rect.height+(e.key==='ArrowDown'?step:e.key==='ArrowUp'?-step:0),layoutWidth||grid.clientWidth));placeWidgets(item.id);commit();announcement.textContent='Tamanho: '+item.width+' por '+item.height+' pixels.';}
   else if(e.altKey){e.preventDefault();const step=e.shiftKey?1:10;item.x=Math.max(0,rect.x+(e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:0));item.y=Math.max(0,rect.y+(e.key==='ArrowDown'?step:e.key==='ArrowUp'?-step:0));placeWidgets(item.id);commit();announcement.textContent='Card em '+Math.round(item.x)+', '+Math.round(item.y)+' pixels.';}
  });
+ // Celular: quando aparece/some a linha do Melhor funil (ou o topo do funil muda de altura), recalcula o card.
+ {const fp=grid.querySelector('.funnel-panel');let queued=0;const again=()=>{if(mode!=='mobile'||editing||gesture||queued)return;queued=requestAnimationFrame(()=>{queued=0;placeWidgets();});};if(fp)for(const part of [fp.querySelector('.section-heading'),document.getElementById('funnel-best-note')])if(part)new MutationObserver(again).observe(part,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','class']});}
  let lastWidth=0;new ResizeObserver(entries=>{const width=entries[0].contentRect.width;if(width!==lastWidth){lastWidth=width;if(gesture)finishGesture(true);else placeWidgets();}}).observe(grid);
  document.addEventListener('click',e=>{if(e.target.closest('[data-view]')){if(editing){if(gesture)finishGesture(true);editing=false;paint();}button.hidden=e.target.closest('[data-view]').dataset.view!=='overview';}});
  // Lápis do layout só no Resumo, também quando o app abre direto em outra tela (sem clique no menu).
@@ -74,9 +76,19 @@ const gapSize=()=>matchMedia('(max-width:760px)').matches?12:18;
 function showGuides(){document.querySelectorAll('.dashboard-top .layout-guide').forEach(e=>e.remove());}
 // Grava a posição atual de todos os cards (depois de soltar/redimensionar): nada volta sozinho para o lugar antigo.
 function commit(){for(const item of draft||[]){const p=positions.get(item.id);if(p){item.x=p.x;item.y=p.y;item.width=p.width;item.height=p.height;}}}
+// Celular: o "Melhor funil" acrescenta a linha do nome (e o seletor pode quebrar em duas linhas). Em vez de o desenho
+// do funil encolher, o card cresce o tanto que o topo cresceu; o funil fica sempre do mesmo tamanho.
+let funnelChromeBase=Infinity;
+function funnelChrome(panel){let h=0;for(const el of panel.children){if(el.id==='funnel'||el.hidden||el.classList.contains('widget-controls')||el.classList.contains('widget-resize'))continue;const s=getComputedStyle(el);if(s.display==='none'||s.position==='absolute')continue;h+=el.offsetHeight+(parseFloat(s.marginTop)||0)+(parseFloat(s.marginBottom)||0);}return h;}
+function keepFunnelSize(list,grid){
+ if(mode!=='mobile'||editing)return list;const panel=grid.querySelector('.funnel-panel');if(!panel||panel.hidden)return list;
+ const chrome=funnelChrome(panel),note=document.getElementById('funnel-best-note');if(note?.hidden&&chrome>0)funnelChromeBase=Math.min(funnelChromeBase,chrome);
+ const extra=Number.isFinite(funnelChromeBase)?Math.max(0,chrome-funnelChromeBase):0;if(!extra)return list;
+ const gap=gapSize();return list.map(x=>{if(x.id!=='funnel')return x;const rows=x.rows||3,base=Math.max(260,x.height||92*rows+gap*(rows-1));return {...x,height:base+extra};});
+}
 function placeWidgets(fixed=gesture?.item?.id){
  const grid=document.querySelector('.dashboard-top');if(!grid||!data)return;
- const f=frame(grid);scale=f.scale;layoutWidth=f.width;const gap=gapSize(),current=editing?draft:fitWidth(layout,f.width,gap),packed=arrangeFree(current,f.width,{gap,columns:matchMedia('(max-width:1100px)').matches?2:4,fixed,rowHeight:mode==='mobile'?92:130});
+ const f=frame(grid);scale=f.scale;layoutWidth=f.width;const gap=gapSize(),current=keepFunnelSize(editing?draft:fitWidth(layout,f.width,gap),grid),packed=arrangeFree(current,f.width,{gap,columns:matchMedia('(max-width:1100px)').matches?2:4,fixed,rowHeight:mode==='mobile'?92:130});
  positions=new Map(packed.items.map(p=>[p.id,p]));if(editing&&!gesture)for(const item of draft){const p=positions.get(item.id);if(p&&!Number.isFinite(item.x)){item.x=p.x;item.y=p.y;item.width=p.width;item.height=p.height;}}grid.style.height=packed.height+'px';grid.style.transformOrigin='0 0';grid.style.transform=scale<1?'scale('+scale+')':'';grid.style.marginBottom=scale<1?packed.height*(scale-1)+'px':'';
  for(const p of packed.items){const el=grid.querySelector('[data-widget="'+p.id+'"]');if(!el)continue;el.style.width=p.width+'px';el.style.height=p.height+'px';if(gesture?.type==='move'&&gesture.dragging&&el===gesture.widget)continue;el.style.setProperty('transform','translate('+p.x+'px,'+p.y+'px)','important');}
  const slot=grid.querySelector('.widget-drop-slot');slot.hidden=!(gesture?.type==='move'&&gesture.dragging);if(!slot.hidden){const p=positions.get(gesture.item.id);if(!p){slot.hidden=true;return;}slot.style.width=p.width+'px';slot.style.height=p.height+'px';slot.style.transform='translate('+p.x+'px,'+p.y+'px)';}

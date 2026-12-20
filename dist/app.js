@@ -2,7 +2,7 @@ import {dashboardScope, previousSummary, temporaryRefreshFailure} from './module
 import {readNavigation,saveNavigation} from './modules/navigation-state.js';
 import {alignHourlySales} from './modules/hourly-profit.js';
 import './dashboard-layout.js?v=harmony9';
-import {renderDashboard,renderDashboardState,needsHourlyData} from './dashboard-editor.js?v=touch1';
+import {renderDashboard,renderDashboardState,needsHourlyData} from './dashboard-editor.js?v=touch4';
 import './explorer-ui.js?v=touch3';
 import './untracked-ui.js?v=2';
 import {renderIntegrationAccounts} from './integration-ui.js?v=quick3';
