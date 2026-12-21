@@ -444,7 +444,7 @@ const RENDER={
   if(!simple&&salesArriving()&&!salesTracked())b.append(tip('<strong>Vendas chegando sem dados do anúncio.</strong> O checkout precisa mandar <code>Verdefy.checkoutData()</code> junto do pedido, e o servidor repassar em <code>rastreio</code>. Sem isso a venda não aparece na campanha e a Compra não vai para a Meta.'));
   if(!simple&&destination()?.enabled&&metaFailed()&&!metaAccepted())b.append(tip('<strong>A Meta recusou os eventos.</strong> Veja o motivo na aba <em>Pixel Verdefy</em> (detalhes da fila) e confira se a conta e o Pixel escolhidos no passo <em>Envio para a Meta</em> estão certos.'));
   if(!pixel()?.last_visit&&pixel())b.append(tip('Script ainda amarelo? Vá ao passo <strong>'+(simple?'Scripts':'Script')+' na página</strong> e use <em>Abrir minha página</em> e <em>Testar agora</em>.'));
-  b.append(tip(simple?'Tudo verde? Pronto: visitas, funil e origem dos anúncios aparecem no painel. Quando quiser ver as vendas e o lucro por anúncio, clique em <strong>Recomeçar</strong> e escolha o modo avançado — o que você já fez continua valendo.':'Tudo verde? Pronto: as vendas aparecem no Resumo, em Campanhas e nos Relatórios, e as compras seguem para a Meta pelo servidor.'));
+  b.append(tip(simple?'Tudo verde? Pronto: visitas, funil e origem dos anúncios aparecem no painel. Quando quiser ver as vendas e o lucro por anúncio, clique em <strong>Recomeçar</strong>, escolha o modo avançado e selecione o mesmo rastreador — as bolinhas voltam ao zero, mas nada do que já foi feito é apagado.':'Tudo verde? Pronto: as vendas aparecem no Resumo, em Campanhas e nos Relatórios, e as compras seguem para a Meta pelo servidor.'));
  },
 };
 async function load(){
@@ -454,7 +454,7 @@ async function load(){
 }
 if($('kit-panel')){
  $('kit-refresh').onclick=load;
- $('kit-restart').onclick=()=>{if(!confirm('Recomeçar o assistente? Nada é apagado do painel (rastreador, token e envio para a Meta continuam). Só volta ao primeiro passo.'))return;const keep={pixel:state.pixel,utmDone:state.utmDone,privacyDone:state.privacyDone,connectorDone:state.connectorDone};state=keep;save();render();};
+ $('kit-restart').onclick=()=>{if(!confirm('Recomeçar para integrar outra loja? Todas as bolinhas voltam ao zero e nenhum rastreador fica escolhido. Nada é apagado do painel: as lojas já integradas continuam funcionando.'))return;state={};freshToken=null;scriptNote='';metaSaved=false;lastStep=null;save();render();};
  document.addEventListener('click',e=>{if(e.target.closest('[data-integration-tab="kit"]'))load();});
  document.addEventListener('verdefy:integration-tab',e=>{if(e.detail==='kit')load();});
  // O app pode abrir a aba antes deste módulo carregar (recarregar a página): busca o status já na abertura.
