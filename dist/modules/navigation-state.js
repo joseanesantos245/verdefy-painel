@@ -1,5 +1,5 @@
 const KEY='verdefy.navigation.v1';
-const views=['overview','explorer','orders','campaigns','settings','utms','fees'];
+const views=['overview','explorer','orders','campaigns','settings','utms','fees','expenses','reports','rules'];
 const tabs=['ads','webhooks','utms','pixels','kit','tests'];
 const levels=['accounts','campaigns','adsets','ads'];
 const periods=['today','yesterday','last7','month','lastmonth','maximum','custom'];

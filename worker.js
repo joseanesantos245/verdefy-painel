@@ -5,6 +5,8 @@ import { createCapi } from './services/meta/capi-entry.js';
 import { customerApp,customerCallback } from './services/meta/customer-app.js';
 import { createSession } from './dist/modules/app-session.js';
 import { profitAlerts } from './dist/modules/profit-alerts.js';
+import { runAdRules } from './services/meta/src/ad-rules.js';
+import { getGeneralMetaToken } from './services/meta/src/worker.js';
 
 const salesRoutes = new Set(['/tracker.js', '/consent.js', '/verdefy.js', '/v1/events', '/v1/connection', '/v1/sales']);
 
@@ -46,6 +48,14 @@ export default {
     if (env.ADMIN_PASSWORD && env.SESSION_SIGNING_KEY && env.WEB_PUSH_VAPID && env.CENTRAL_DB) {
       try { await profitAlerts(env.CENTRAL_DB, () => todayDashboard(env, ctx), event?.scheduledTime || Date.now()); }
       catch (e) { console.log('profit-alerts', e?.message || 'falha'); }
+    }
+    // Regras automatizadas a cada minuto; antes do drain de vendas para o push
+    // enfileirado pela regra sair na mesma rodada. Falha aqui não derruba o resto.
+    if (env.CENTRAL_DB && env.META_DB) {
+      try {
+        const metaEnv = { ...env, DB: env.META_DB };
+        await runAdRules(metaEnv, () => getGeneralMetaToken(metaEnv), { now: event?.scheduledTime || Date.now() });
+      } catch (e) { console.log('ad-rules', e?.message || 'falha'); }
     }
     if (env.ENABLE_SALES_DRAIN === 'true') {
       await sales.scheduled(event, salesEnvironment(env));

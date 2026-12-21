@@ -64,6 +64,16 @@ async function handleRequest(request,env){
   if(!url.pathname.startsWith('/api/')){const path=['/','/pedidos','/campanhas','/entregas','/configuracoes'].includes(url.pathname)?'/':url.pathname;return env.ASSETS.fetch(new Request(new URL(path,url),request));}
   if(['/api/meta/connect','/api/meta/callback'].includes(url.pathname)&&request.method==='GET'){const target=new URL('https://meta.internal/api/central-meta/'+(url.pathname.endsWith('/connect')?'connect':'callback'));target.search=url.search;const headers=new Headers({'Cf-Access-Jwt-Assertion':request.headers.get('Cf-Access-Jwt-Assertion')});if(request.headers.has('Cookie'))headers.set('Cookie',request.headers.get('Cookie'));return env.META_CONNECTOR.fetch(new Request(target,{headers,redirect:'manual'}));}
   if(!env.CENTRAL_DB)return response({message:'Banco central não configurado.'},503);
+  // Regras automatizadas: mesma autenticação (acima) e origem das demais rotas;
+  // a execução mora no serviço Meta (conexão geral + escrita segura), tabelas no CENTRAL_DB.
+  if(url.pathname==='/api/ad-rules'||url.pathname.startsWith('/api/ad-rules/')){
+    if(!['GET','POST','PUT','DELETE'].includes(request.method))return response({message:'Método inválido.'},405);
+    if(request.method!=='GET'&&request.headers.get('Origin')!==url.origin)return response({message:'Origem inválida.'},403);
+    const body=['POST','PUT'].includes(request.method)?await request.text():undefined;
+    if(body&&body.length>20000)return response({message:'Solicitação grande demais.'},413);
+    if(body&&!request.headers.get('Content-Type')?.startsWith('application/json'))return response({message:'Origem inválida.'},403);
+    return env.META_CONNECTOR.fetch(new Request('https://meta.internal/api/central-meta'+url.pathname.slice(4)+url.search,{method:request.method,headers:{'Cf-Access-Jwt-Assertion':request.headers.get('Cf-Access-Jwt-Assertion'),'Content-Type':'application/json',Origin:url.origin},body}));
+  }
   if(request.method!=='GET'&&(request.headers.get('Origin')!==url.origin||!request.headers.get('Content-Type')?.startsWith('application/json')))return response({message:'Origem inválida.'},403);
   if(url.pathname==='/api/push')return pushSettings(request,env);
   if(url.pathname==='/api/integrations')return integrationSettings(request,env.CENTRAL_DB,()=>accounts(request,env),async id=>(await metaSource(request,env,'pixels?account='+id)).data,env);

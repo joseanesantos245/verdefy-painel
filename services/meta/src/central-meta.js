@@ -2,12 +2,16 @@ import {metaReadCache} from './read-cache.js';
 import {readHourly} from './hourly.js';
 import {exploreMeta} from './explorer.js';
 import {campaignManagement} from './central-campaigns.js';
+import {adRulesApi} from './ad-rules.js';
 import {verifyAccess} from './central-auth.js';
 import {batchItems,runBatch} from './batch-read.js';
 import {readBreakdown} from './breakdown.js';
 const json=(d,s=200)=>Response.json(d,{status:s,headers:{'Cache-Control':'no-store'}});
 export async function centralMeta(request,env,connection,oauth={}){
-  if(request.method!=='GET'&&!(request.method==='POST'&&new URL(request.url).pathname.endsWith('/campaign-update')))return json({message:'Somente leitura.'},405);
+  const pathname=new URL(request.url).pathname;
+  const adRulesPath=pathname==='/api/central-meta/ad-rules'||pathname.startsWith('/api/central-meta/ad-rules/');
+  if(!adRulesPath&&request.method!=='GET'&&!(request.method==='POST'&&pathname.endsWith('/campaign-update')))return json({message:'Somente leitura.'},405);
+  if(adRulesPath&&!['GET','POST','PUT','DELETE'].includes(request.method))return json({message:'Método inválido.'},405);
   if(!env.CENTRAL_ACCESS_AUD||!await verifyAccess(request,{CF_ACCESS_TEAM_DOMAIN:env.CENTRAL_TEAM_DOMAIN,CF_ACCESS_AUD:env.CENTRAL_ACCESS_AUD,ADMIN_EMAIL:env.CENTRAL_ADMIN_EMAIL,SESSION_SIGNING_KEY:env.SESSION_SIGNING_KEY}))return json({message:'Não autorizado.'},401);
   const url=new URL(request.url),kind=url.pathname.split('/').pop(),account=url.searchParams.get('account');
   if(['insights','campaigns'].includes(kind)&&url.searchParams.has('accounts')||kind==='hourly'&&url.searchParams.has('ranges')){
@@ -18,6 +22,7 @@ export async function centralMeta(request,env,connection,oauth={}){
   if(kind==='hourly'){const c=await connection();return metaReadCache(request,env,c.token,()=>readHourly(url,env,async()=>c));}
   if(kind==='explorer')return exploreMeta(request,env,connection);
   if(kind==='breakdown'){const {token}=await connection();if(!token)return json({message:'Conecte seu Facebook em Integrações.'},503);return metaReadCache(request,env,token,()=>readBreakdown(url,env,token));}
+  if(adRulesPath)return adRulesApi(request,env,connection);
   if(['permissions','campaign-detail','campaign-update'].includes(kind))return campaignManagement(request,env,connection);
   if(kind==='connect'&&oauth.connect)return oauth.connect(request);
   if(kind==='callback'&&oauth.callback)return oauth.callback(request);
