@@ -11,7 +11,7 @@ export async function openToken(env,sealed){const b=Uint8Array.from(atob(sealed)
 export async function hasTokens(db){try{return Boolean(await db.prepare('SELECT 1 AS x FROM capi_tokens LIMIT 1').first());}catch(e){if(/no such table/i.test(String(e?.message||e)))return false;throw e;}}
 export async function pixelToken(env,db,pixel){let row;try{row=await db.prepare('SELECT ciphertext FROM capi_tokens WHERE pixel_id=?').bind(pixel).first();}catch(e){if(/no such table/i.test(String(e?.message||e)))return null;throw e;}return row?openToken(env,row.ciphertext):null;}
 export async function sendWithToken(env,pixel,token,event,send=fetch){
- const r=await send(graph(env)+pixel+'/events',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({data:[event]}),signal:AbortSignal.timeout(15000)});
+ const r=await send(graph(env)+pixel+'/events',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({data:[event],partner_agent:'verdefy'}),signal:AbortSignal.timeout(15000)});
  return capiResult(r);
 }
 // Confere na Meta (só leitura; nenhum evento é enviado). 1) lê o Pixel com o token: confirma ID e nome.

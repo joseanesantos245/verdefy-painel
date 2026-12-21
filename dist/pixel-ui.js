@@ -3,7 +3,7 @@
 function node(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
 function button(text,cls){const b=node('button',text,cls);b.type='button';return b;}
 const DUPLICATE_WARNING='Ligar o envio de eventos (compra, checkout e visitas) à Meta por este Pixel?\n\nSe outra ferramenta (ex.: Utmify) já envia a compra para o mesmo Pixel da Meta, desligue lá antes para não contar a venda duas vezes. Somente eventos novos serão enviados.';
-export function scriptFor(receiver,id){return '<script defer src="'+receiver+'/tracker.js?pixel='+id+'"></script>';}
+export function scriptFor(receiver,id){return '<script defer src="'+receiver+'/verdefy.js?pixel='+id+'"></script>';}
 
 async function metaPixels(account){const r=await fetch('/api/meta/pixels?account='+encodeURIComponent(account),{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.message||'Não foi possível consultar os Pixels da Meta.');return d.data||[];}
 // Dois selects ligados: conta de anúncio -> Pixel da Meta da conta.

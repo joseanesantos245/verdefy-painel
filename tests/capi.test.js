@@ -21,7 +21,7 @@ test('CAPI aceita só hashes SHA-256 do comprador, respeita recusa de cookies e 
 });
 test('consentimento servido funciona mesmo com helpers do empacotador (__name) e não abre aviso',async()=>{const {installConsent}=await import('../services/sales/consent.js');const src="var __name=globalThis.__name||function(f){return f};("+installConsent.toString().replace('{','{__name(function(){},"x");')+")({id:'x'});";let opened=false;const body={append(){opened=true;}};globalThis.window={};globalThis.document={currentScript:{dataset:{}},body,createElement:()=>({style:{},setAttribute(){},append(){},dataset:{}}),getElementById:()=>null};globalThis.localStorage={getItem:()=>null,setItem(){}};try{new Function(src)();assert.equal(opened,false);assert.equal(typeof window.Verdefy.openConsent,'function');}finally{delete globalThis.window;delete globalThis.document;delete globalThis.localStorage;}});
 
-test('o conector central aceita enviar Pix gerado (AddPaymentInfo) à Meta, além de Purchase',async()=>{
+test('o conector central envia todos os eventos do funil à Meta, assinado como verdefy',async()=>{
  const {createCapi}=await import('../services/meta/capi-entry.js');
  const sent=[];const original=globalThis.fetch;
  globalThis.fetch=async(url,init)=>{sent.push({url:String(url),body:JSON.parse(init.body)});return Response.json({events_received:1});};
@@ -33,8 +33,9 @@ test('o conector central aceita enviar Pix gerado (AddPaymentInfo) à Meta, alé
  try{
   const capi=createCapi({DB,META_TOKEN_ENCRYPTION_KEY:key});
   const now=Math.floor(Date.now()/1000);
-  for(const name of ['AddPaymentInfo','Purchase'])await capi.sendEvent('1542362403143695',{event_name:name,event_id:'e-'+name,event_time:now,action_source:'website',user_data:{},custom_data:{value:10,currency:'BRL'}});
-  assert.deepEqual(sent.map(s=>s.body.data[0].event_name),['AddPaymentInfo','Purchase']);
-  await assert.rejects(capi.sendEvent('1542362403143695',{event_name:'Lead',event_id:'x',event_time:now}),/INVALID_EVENT/);
+  for(const name of ['PageView','ViewContent','AddToCart','InitiateCheckout','AddPaymentInfo','Lead','Purchase'])await capi.sendEvent('1542362403143695',{event_name:name,event_id:'e-'+name,event_time:now,action_source:'website',user_data:{},custom_data:{value:10,currency:'BRL'}});
+  assert.deepEqual(sent.map(s=>s.body.data[0].event_name),['PageView','ViewContent','AddToCart','InitiateCheckout','AddPaymentInfo','Lead','Purchase']);
+  assert.ok(sent.every(s=>s.body.partner_agent==='verdefy'));
+  await assert.rejects(capi.sendEvent('1542362403143695',{event_name:'EventoInventado',event_id:'x',event_time:now}),/INVALID_EVENT/);
  }finally{globalThis.fetch=original;}
 });

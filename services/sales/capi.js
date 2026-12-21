@@ -3,9 +3,10 @@ import {hasTokens,pixelToken,sendWithToken} from './capi-token.js';
 export async function initCapi(db){await db.batch([db.prepare('CREATE TABLE IF NOT EXISTS capi_health(id INTEGER PRIMARY KEY,status TEXT NOT NULL,at INTEGER NOT NULL)'),db.prepare('CREATE TABLE IF NOT EXISTS capi_destinations(tracker_id TEXT PRIMARY KEY,account_id TEXT NOT NULL,pixel_id TEXT NOT NULL,enabled INTEGER NOT NULL DEFAULT 0,cutoff INTEGER NOT NULL DEFAULT 0)'),db.prepare('CREATE TABLE IF NOT EXISTS capi_outbox(event_id TEXT NOT NULL,pixel_id TEXT NOT NULL,body TEXT NOT NULL,state TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,next_at INTEGER NOT NULL,lease_until INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(event_id,pixel_id))'),db.prepare('CREATE TABLE IF NOT EXISTS capi_attempts(event_id TEXT NOT NULL,pixel_id TEXT NOT NULL,event_name TEXT NOT NULL,at INTEGER NOT NULL,state TEXT NOT NULL,code INTEGER)')]);await db.batch([db.prepare('CREATE INDEX IF NOT EXISTS capi_outbox_state_next ON capi_outbox(state,next_at)'),db.prepare('CREATE INDEX IF NOT EXISTS capi_attempts_at ON capi_attempts(at)')]);}
 // Campos de correspondência aceitos só como SHA-256 (hex) calculado pela loja: e-mail, telefone, nome, sobrenome, cidade, UF, CEP, país e ID do cliente.
 const HASHED=['em','ph','fn','ln','ct','st','zp','country','external_id'];
-// Eventos que chegam do rastreador do site. AddPaymentInfo (Pix gerado) e Purchase (pago) só saem do servidor, a partir do pedido.
-export const BROWSER_EVENTS=['PageView','ViewContent','AddToCart','InitiateCheckout','Search','Lead','Contact','CompleteRegistration','AddToWishlist'];
-const EVENTS=[...BROWSER_EVENTS,'AddPaymentInfo','Purchase'];
+// Eventos que chegam do rastreador do site. Purchase (pago) só sai do servidor, a partir do pedido confirmado.
+// AddPaymentInfo sai do servidor quando o Pix é gerado e também pode vir do site (data-verdefy-event), nunca dos dois.
+export const BROWSER_EVENTS=['PageView','ViewContent','AddToCart','InitiateCheckout','AddPaymentInfo','Search','Lead','Contact','CompleteRegistration','AddToWishlist'];
+const EVENTS=[...BROWSER_EVENTS,'Purchase'];
 // custom_data dos eventos do site: só campos de produto/busca que a Meta usa. Valor em reais (decimal), nunca dado do cliente.
 export function customData(c){
  if(!c||typeof c!=='object'||Array.isArray(c))return {};
@@ -16,12 +17,32 @@ export function customData(c){
  for(const k of ['content_name','content_category','search_string'])if(text(c[k]))out[k]=text(c[k]);
  if(['product','product_group'].includes(c.content_type))out.content_type=c.content_type;
  if(Number.isInteger(c.num_items)&&c.num_items>0&&c.num_items<=1000)out.num_items=c.num_items;
+ if(Array.isArray(c.contents)){
+  const contents=c.contents.filter(i=>i&&(typeof i.id==='string'||typeof i.id==='number')&&String(i.id).trim()).slice(0,20).map(i=>{
+   const item={id:String(i.id).trim().slice(0,100),quantity:Number.isInteger(i.quantity)&&i.quantity>0&&i.quantity<=1000?i.quantity:1};
+   if(typeof i.item_price==='number'&&Number.isFinite(i.item_price)&&i.item_price>0&&i.item_price<1e7)item.item_price=Math.round(i.item_price*100)/100;
+   return item;
+  });
+  if(contents.length){out.contents=contents;if(!out.content_ids)out.content_ids=contents.map(i=>i.id);if(!out.num_items)out.num_items=contents.reduce((n,i)=>n+i.quantity,0);if(!out.content_type)out.content_type='product';}
+ }
+ if(typeof c.order_id==='string'&&c.order_id.trim())out.order_id=c.order_id.trim().slice(0,100);
+ return out;
+}
+// Itens do pedido (produto/quantidade/título) viram contents/content_ids/num_items da Meta.
+export function orderCustom(items,orderId){
+ const list=(Array.isArray(items)?items:[]).filter(i=>i&&String(i.productId||i.id||'').trim()).slice(0,20);
+ const contents=list.map(i=>({id:String(i.productId||i.id).trim().slice(0,100),quantity:Math.max(1,Math.min(1000,Number(i.quantity)||1))}));
+ const out={content_type:'product'};
+ if(contents.length){out.contents=contents;out.content_ids=contents.map(i=>i.id);out.num_items=contents.reduce((n,i)=>n+i.quantity,0);}
+ const names=list.map(i=>String(i.title||'').trim()).filter(Boolean);
+ if(names.length===1)out.content_name=names[0].slice(0,200);
+ if(orderId)out.order_id=String(orderId).slice(0,100);
  return out;
 }
 const sha256=async v=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const fbId=v=>typeof v==='string'&&/^fb\.\d+\.\d+\.[\w.-]{1,500}$/.test(v)?v:undefined;
 // Retorna o motivo para diagnostico; nunca inclui token nem dados pessoais.
-export async function enqueueCapi(db,{tracker,eventId,name,at,value,currency='BRL',url,user={},custom}){
+export async function enqueueCapi(db,{tracker,eventId,name,at,value,currency='BRL',url,user={},custom,items,orderId}){
  if(!EVENTS.includes(name)||!eventId||!Number.isFinite(at))return 'invalid';
  // LGPD: quem recusou cookies de marketing não tem eventos enviados à Meta.
  if(user.consent==='denied')return 'no_consent';
@@ -33,7 +54,7 @@ export async function enqueueCapi(db,{tracker,eventId,name,at,value,currency='BR
  // ID anônimo do navegador (UUID do rastreador) vira external_id cifrado; soma-se ao ID de cliente que a loja já mandou cifrado.
  if(typeof user.visitorId==='string'&&/^[-a-f0-9]{36}$/.test(user.visitorId)){const visitor=await sha256(user.visitorId.toLowerCase());hashed.external_id=hashed.external_id&&hashed.external_id!==visitor?[hashed.external_id,visitor]:visitor;}
  const data={event_name:name,event_id:eventId,event_time:Math.floor(at/1000),action_source:'website',event_source_url:source.origin+source.pathname,user_data:{...Object.fromEntries(Object.entries(browser).filter(([,v])=>typeof v==='string'&&v.length&&v.length<=1000)),...hashed}};
- if(name==='Purchase'||name==='AddPaymentInfo'){if(!Number.isSafeInteger(value)||value<=0||!/^[A-Z]{3}$/.test(currency||''))return 'invalid';data.custom_data={value:value/100,currency};}
+ if(name==='Purchase'||name==='AddPaymentInfo'&&Number.isSafeInteger(value)){if(!Number.isSafeInteger(value)||value<=0||!/^[A-Z]{3}$/.test(currency||''))return 'invalid';data.custom_data={...orderCustom(items,orderId),...customData(custom),value:value/100,currency};}
  else{const extra=customData(custom);if(Object.keys(extra).length)data.custom_data=extra;}
  const r=await db.prepare("INSERT INTO capi_outbox(event_id,pixel_id,body,state,next_at) VALUES(?,?,?,'pending',?) ON CONFLICT(event_id,pixel_id) DO NOTHING").bind(eventId,d.pixel_id,JSON.stringify(data),Date.now()).run();return r.meta?.changes===0?'duplicate':'queued';
 }

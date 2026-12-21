@@ -84,7 +84,7 @@ test('servidor envia Ver conteúdo e carrinho com custom_data limpo e external_i
  await enqueueCapi(db,{tracker:config.id,eventId:'p-1',name:'Purchase',at:Date.now(),value:8990,url:config.origin+'/obrigado',user:{visitorId:visitor,hashed:{external_id:store}}});
  const purchase=JSON.parse((await db.prepare("SELECT body FROM capi_outbox WHERE event_id='p-1'").first()).body);
  assert.deepEqual(purchase.user_data.external_id,[store,await sha(visitor)],'compra liga o cliente da loja ao mesmo visitante');
- assert.deepEqual(purchase.custom_data,{value:89.9,currency:'BRL'});
+ assert.deepEqual(purchase.custom_data,{content_type:'product',value:89.9,currency:'BRL'});
  assert.deepEqual(customData({value:-1,num_items:2.5,search_string:'  '}),{});
 });
 
@@ -94,7 +94,8 @@ test('recebedor público aceita os eventos novos do site e recusa os que só o s
  assert.equal((await post({eventId:'12345678-1234-1234-1234-0000000000a1',type:'AddToCart',visitorId:visitor,data:{value:49.9,content_ids:['SKU-9']}})).status,200);
  const row=await db.prepare("SELECT body FROM capi_outbox WHERE event_id='12345678-1234-1234-1234-0000000000a1'").first();
  const body=JSON.parse(row.body);assert.equal(body.event_name,'AddToCart');assert.equal(body.custom_data.value,49.9);assert.equal(body.user_data.external_id,await sha(visitor));
- for(const type of ['Purchase','AddPaymentInfo'])assert.equal((await post({eventId:'12345678-1234-1234-1234-0000000000b2',type})).status,400);
+ assert.equal((await post({eventId:'12345678-1234-1234-1234-0000000000b2',type:'Purchase'})).status,400,'Purchase continua só do servidor');
+ assert.equal((await post({eventId:'12345678-1234-1234-1234-0000000000b3',type:'AddPaymentInfo',data:{value:49.9,currency:'BRL',content_ids:['SKU-9']}})).status,200,'AddPaymentInfo marcado no site é aceito');
 });
 
 test('o /tracker.js servido (sem helper __name) não tem nenhuma chamada a __name, nem na criação do _fbp',async()=>{
