@@ -255,7 +255,13 @@ export function saleBelongsTo(sale,level,object,adsetByAd){
 // sales: corpos já filtrados do objeto, valores em centavos BRL (amount/netAmount).
 // spend: gasto Meta na moeda da conta (número, como a Meta devolve).
 export function computeRealMetrics(sales,{spend,taxPercent=0,financeRules=[],gatewayFees=[]}={}){
-  if(!sales.length)return {metrics:Object.fromEntries([...REAL_METRICS].map(m=>[m,null])),note:'Sem venda real atribuída a este objeto na janela; condição real não dispara.'};
+  // Sem venda atribuída é ZERO de verdade em contagem e faturamento (regra
+  // "gastou X e vendas reais = 0 → pausar" precisa bater antes da 1ª venda).
+  // Lucro/ROI ficam null: sem venda não há lucro/ROI medido, e ROI>2 (escala)
+  // nunca pode bater sem venda. Dado indisponível/truncado continua null (≠ 0).
+  if(!sales.length)return {metrics:{real_sales:0,real_revenue_gross:0,real_revenue_net:0,
+    real_profit:null,real_roi:null,real_profit_roi:null},
+    note:'Sem venda real atribuída a este objeto na janela: vendas reais e faturamento real = 0; lucro/ROI reais sem dado (não disparam).'};
   let gross=0,net=0,costs=0,feeUnknown=0,costUnknown=0;
   for(const d of sales){
     const amount=Number.isSafeInteger(d.amount)?d.amount:0;
@@ -299,13 +305,14 @@ export function compareCondition(actual,op,value,value2){
     default:return false;
   }
 }
-export function evaluateConditions(conditions,metrics,notes={}){
+const META_MONEY=new Set(['spend','cpc','cpm','cost_per_result','cost_per_purchase','conversion_value']);
+export function evaluateConditions(conditions,metrics,notes={},accountCurrency='BRL'){
   const conditionValues=conditions.map(c=>{
     const actual=metrics[c.metric]??null;
     const passed=compareCondition(actual,c.op,c.value,c.value2);
     let note=notes[c.metric]||null;
     if(actual===null&&!note)note='Sem dado para esta métrica na janela (ex.: divisão por zero); condição não passa.';
-    return {metric:c.metric,label:METRIC_LABELS[c.metric]||c.metric,actual,op:c.op,value:c.value,value2:c.value2??null,passed,note};
+    return {metric:c.metric,label:METRIC_LABELS[c.metric]||c.metric,actual,op:c.op,value:c.value,value2:c.value2??null,passed,note,currency:REAL_METRICS.has(c.metric)?'BRL':META_MONEY.has(c.metric)?accountCurrency:null};
   });
   return {matched:conditionValues.every(c=>c.passed),conditionValues};
 }
@@ -447,7 +454,7 @@ export async function simulateRule(env,connection,input,opts={}){
       const currencyNote=currency!=='BRL'?'Valores reais em BRL; gasto da conta em '+currency+' entrou pelo número, sem conversão de moeda.':null;
       for(const m of REAL_METRICS)notes[m]=[real.note,currencyNote].filter(Boolean).join(' ')||null;
     }
-    const res=evaluateConditions(rule.conditions,metrics,notes);
+    const res=evaluateConditions(rule.conditions,metrics,notes,currency);
     const item={id:String(object.id),name:object.name||rule.objectNames[object.id]||String(object.id),
       status:object.status||'',matched:res.matched,conditionValues:res.conditionValues};
     evaluated.push(item);
@@ -777,7 +784,7 @@ export async function runAdRules(env,connection,opts={}){
           const currencyNote=currency!=='BRL'?'Valores reais em BRL; gasto da conta em '+currency+' entrou pelo número, sem conversão de moeda.':null;
           for(const m of REAL_METRICS)notes[m]=[real.note,currencyNote].filter(Boolean).join(' ')||null;
         }
-        const {matched,conditionValues}=evaluateConditions(rule.conditions,metrics,notes);
+        const {matched,conditionValues}=evaluateConditions(rule.conditions,metrics,notes,currency);
         if(!matched){
           await recordRun(rule,object,{matched:false,conditionValues,note:truncatedNote},{dedupeHourly:true});
           continue;
@@ -835,7 +842,7 @@ export async function runAdRules(env,connection,opts={}){
         const field=action.type.includes('_daily_')?'daily_budget':'lifetime_budget';
         const currentMinor=Number(object[field]);
         const target=budgetTarget(action,Number.isSafeInteger(currentMinor)?currentMinor:0,divisor);
-        const fmt=minor=>(minor/divisor).toFixed(2);
+        const fmt=minor=>(minor/divisor).toFixed(2)+' '+currency;
         if(target.error){
           await recordRun(rule,object,{matched:true,conditionValues,error:target.error,note:'Erro de configuração/orçamento do objeto.'},{dedupeHourly:true});
           summary.errors++;continue;

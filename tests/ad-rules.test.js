@@ -258,7 +258,7 @@ test('orçamento de conjunto específico com teto; já no teto não age',async()
   assert.equal(summary.changed,1);
   assert.deepEqual(s.writes,[{id:'234567',daily_budget:'4000'}]); // 30 +50% = 45, teto 40
   let runs=runsOf(s);
-  assert.equal(runs[0].before_value,'30.00');assert.equal(runs[0].after_value,'40.00');assert.match(runs[0].note,/teto/);
+  assert.equal(runs[0].before_value,'30.00 BRL');assert.equal(runs[0].after_value,'40.00 BRL');assert.match(runs[0].note,/teto/);
   summary=await runEngine(s,NOW+25*3600000);
   assert.equal(summary.changed,0);assert.equal(s.writes.length,1);
   runs=runsOf(s);
@@ -354,4 +354,44 @@ test('simulação avalia sem agir, sem gravar run e sem escrever na Meta',async(
     {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rule:ruleInput({level:'account'})})}),
     s.env,s.connection,{fetchImpl:s.fetchImpl,now:NOW});
   assert.equal(bad.status,400);
+});
+
+test('REGRESSÃO Wellington: anúncio USD gasto 6,00 e vendas reais = 0 pausa; com venda não; ROI sem venda não escala',async()=>{
+  const mk=async()=>{
+    const s=setup({currency:'USD'});
+    s.state.insights.ad=[{ad_id:'345678',spend:'6.00',impressions:'1000',reach:'900',clicks:'20',inline_link_clicks:'10',actions:[],action_values:[]}];
+    s.central.db.exec('CREATE TABLE verdefy_sales(source TEXT NOT NULL,order_id TEXT NOT NULL,paid_at INTEGER NOT NULL,body TEXT NOT NULL,PRIMARY KEY(source,order_id))');
+    return s;
+  };
+  const input=ruleInput({name:'Pausar sem venda',level:'ad',conditions:[
+    {metric:'spend',op:'>',value:5.2,value2:null},
+    {metric:'real_sales',op:'=',value:0,value2:null}]});
+  // 0 vendas: pausa
+  let s=await mk();await createRule(s,input);
+  let summary=await runEngine(s);
+  assert.equal(summary.changed,1);assert.deepEqual(s.writes,[{id:'345678',status:'PAUSED'}]);
+  let values=JSON.parse(runsOf(s).at(-1).condition_values);
+  assert.equal(values[0].actual,6);assert.equal(values[0].currency,'USD');
+  assert.equal(values[1].actual,0);assert.equal(values[1].passed,true);
+  // 1 venda atribuída ao anúncio: não pausa
+  s=await mk();
+  s.central.db.prepare('INSERT INTO verdefy_sales VALUES(?,?,?,?)').run('loja','v1',Date.parse('2026-12-21T13:00:00Z'),
+    JSON.stringify({source:'loja',orderId:'v1',status:'paid',currency:'BRL',amount:4290,netAmount:4290,gateway:'codefy',items:[],tracking:{utm_id:'123456',utm_content:'Anúncio A|345678'}}));
+  await createRule(s,input);
+  summary=await runEngine(s);
+  assert.equal(summary.changed,0);assert.equal(s.writes.length,0);
+  values=JSON.parse(runsOf(s).at(-1).condition_values);
+  assert.equal(values[1].actual,1);assert.equal(values[1].passed,false);
+  // ROI real > 2 sem venda: nunca escala
+  s=await mk();
+  await createRule(s,ruleInput({name:'Escalar',level:'ad',conditions:[{metric:'real_roi',op:'>',value:2,value2:null}],
+    action:{type:'notify',amount:null,amountType:null,cap:null,floor:null}}));
+  summary=await runEngine(s);
+  assert.equal(summary.changed,0);
+  values=JSON.parse(runsOf(s).at(-1).condition_values);
+  assert.equal(values[0].actual,null);assert.equal(values[0].passed,false);
+  // unidade: zero de verdade
+  const zero=computeRealMetrics([],{spend:6});
+  assert.equal(zero.metrics.real_sales,0);assert.equal(zero.metrics.real_revenue_gross,0);
+  assert.equal(zero.metrics.real_roi,null);assert.equal(zero.metrics.real_profit,null);
 });
