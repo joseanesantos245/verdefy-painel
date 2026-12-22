@@ -2,7 +2,7 @@ export function installTracker(config){
  const allowedOrigins=(config.origins||[config.origin]).filter(Boolean);if(allowedOrigins.length&&!allowedOrigins.includes(location.origin))return;
  const keys=['utm_id','utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','gclid','ttclid'];
  const storage='verdefy:'+config.id;let saved={};try{saved=JSON.parse(localStorage.getItem(storage)||'{}');}catch{}
- const p=new URLSearchParams(location.search);if(keys.some(k=>p.has(k))){saved={at:Date.now()};for(const k of keys)if(p.get(k))saved[k]=p.get(k).slice(0,500);try{localStorage.setItem(storage,JSON.stringify(saved));}catch{}}
+ const p=new URLSearchParams(location.search);if(keys.some(k=>p.has(k))){const anterior=saved;saved={at:Date.now()};for(const k of keys)if(p.get(k))saved[k]=p.get(k).slice(0,500);for(const k of ['fbclid','gclid','ttclid'])if(!saved[k]&&anterior[k]&&anterior.at&&Date.now()-anterior.at<30*86400000)saved[k]=anterior[k];try{localStorage.setItem(storage,JSON.stringify(saved));}catch{}}
  if(!saved.at||Date.now()-saved.at>30*86400000)saved={};
  let testId=p.get('verdefy_test')||null;try{const k='verdefy-test:'+config.id;if(testId&&/^[-a-f0-9]{36}$/.test(testId))sessionStorage.setItem(k,JSON.stringify({id:testId,until:Date.now()+1800000}));else if(!testId){const prior=JSON.parse(sessionStorage.getItem(k)||'null');if(prior?.until>Date.now())testId=prior.id;}}catch{}
  // LGPD: escolha do visitante sobre cookies de marketing ('granted', 'denied' ou vazio). Sem consentimento, fbp/fbc não saem do navegador.
@@ -23,8 +23,8 @@ export function installTracker(config){
  let receiver=config.receiver||'',pageViewOwn=false,hashRoutes=false,metaPixel='',identifyAuto=true;
  try{
   const r=ownScript?.getAttribute?.('data-receiver')||'';if(r==='same-origin')receiver='';else if(/^https:\/\/[\w.-]+(?::\d+)?$/.test(r))receiver=r;
-  pageViewOwn=ownScript?.getAttribute?.('data-pageview')==='verdefy';hashRoutes=ownScript?.getAttribute?.('data-hash-routes')==='on';
-  if(/^\d{5,30}$/.test(ownScript?.getAttribute?.('data-meta-pixel')))metaPixel=ownScript?.getAttribute?.('data-meta-pixel');
+  pageViewOwn=ownScript?.getAttribute?.('data-pageview')==='verdefy'||config.pageViewOwn===true;hashRoutes=ownScript?.getAttribute?.('data-hash-routes')==='on';
+  if(/^\d{5,30}$/.test(ownScript?.getAttribute?.('data-meta-pixel')))metaPixel=ownScript?.getAttribute?.('data-meta-pixel');else if(/^\d{5,30}$/.test(config.metaPixel||''))metaPixel=config.metaPixel;
   identifyAuto=ownScript?.getAttribute?.('data-identify')!=='off';
  }catch{}
  // Sessão e página de entrada: ligam a visita ao pedido e mostram por onde a pessoa entrou.
@@ -44,7 +44,9 @@ export function installTracker(config){
  // se o Pix gerado já vira AddPaymentInfo no servidor, não marque o botão para não contar em dobro.
  const events=['PageView','ViewContent','AddToCart','InitiateCheckout','AddPaymentInfo','Search','Lead','Contact','CompleteRegistration','AddToWishlist'];
  // Um de cada por página (ViewContent, Search, Contact, Lead); AddToCart aceita repetição, com intervalo mínimo entre cliques.
- let viewed=false,searched=false,contacted=false,leadSent=false,lastCart=0;
+ let viewed=false,searched=false,contacted=false,leadSent=false,lastCart=0;const viewedIds=new Set();
+ // Último produto visto/adicionado (valor+IDs): o InitiateCheckout automático nasce com ele.
+ let lastProduct=null;try{lastProduct=JSON.parse(sessionStorage.getItem('verdefy:last-product')||'null');}catch{}
  // ID anônimo do navegador (sem dado pessoal), enviado à Meta como external_id cifrado (SHA-256) para ligar visita, carrinho, Pix e compra da mesma pessoa.
  let visitor='';if(consent!=='denied'){try{visitor=localStorage.getItem('verdefy:visitor')||'';if(!/^[-a-f0-9]{36}$/.test(visitor)){visitor=crypto.randomUUID();localStorage.setItem('verdefy:visitor',visitor);}}catch{visitor='';}}
  const tracker={
@@ -128,6 +130,7 @@ export function installTracker(config){
    // eventId pode ser o mesmo do fbq do navegador ({eventID}) para a Meta deduplicar navegador e servidor.
    const eventId=typeof options.eventId==='string'&&/^[-a-f0-9]{36}$/.test(options.eventId)?options.eventId:crypto.randomUUID();
    const data=tracker.clean(options.data);
+   if((type==='ViewContent'||type==='AddToCart')&&(data.value||data.content_ids)){lastProduct=data;try{sessionStorage.setItem('verdefy:last-product',JSON.stringify(data));}catch{}}
    const fbq=typeof window.fbq==='function';
    if(type==='InitiateCheckout')checkoutTracked=true;
    // Visita (e início de checkout em página marcada com data-initiate-checkout="page"): com o Pixel da Meta no navegador (fbq) e sem eventId compartilhado, o navegador já envia e o servidor não repete.
@@ -141,7 +144,7 @@ export function installTracker(config){
   },
   // Detecção automática na página atual: Ver conteúdo (produto) e Pesquisa (?q=, ?s=, ?busca=).
   auto(){
-   if(!viewed&&!tracker.onCheckout()){const info=tracker.product();if(info){viewed=true;tracker.track('ViewContent',{data:info});}}
+   if(!viewed&&!tracker.onCheckout()){let info=tracker.product();try{const marcado=document.querySelector('[data-verdefy-view]');if(marcado){const dados=tracker.dataFrom(marcado);if(dados.value||dados.content_ids)info={...(info||{}),...dados};}}catch{}if(info){viewed=true;for(const id of info.content_ids||[])viewedIds.add(id);tracker.track('ViewContent',{data:info});}}
    if(!searched){const q=new URLSearchParams(location.search);const term=['q','s','search','busca','termo'].map(k=>q.get(k)).find(v=>v&&v.trim());if(term){searched=true;tracker.track('Search',{data:{search_string:term}});}}
   },
   // Dados do produto marcados no elemento: data-verdefy-content-id(s), -content-name, -value, -currency, -num-items, -category.
@@ -210,7 +213,10 @@ export function installTracker(config){
      for(const entry of entries){
       if(!entry.isIntersecting)continue;
       observer.unobserve(entry.target);
-      tracker.track('ViewContent',{data:tracker.dataFrom(entry.target)});
+      const dados=tracker.dataFrom(entry.target);const ids=dados.content_ids||[];
+      if(ids.length&&ids.every(id=>viewedIds.has(id)))return; // já contado pelo automático: não duplica
+      for(const id of ids)viewedIds.add(id);
+      tracker.track('ViewContent',{data:dados});
      }
     },{threshold:0.5});
     for(const el of els)observer.observe(el);
@@ -264,7 +270,7 @@ export function installTracker(config){
   },
   checkout(){
    if(checkoutTracked)return;
-   if(tracker.onCheckout()){checkoutTracked=true;tracker.track('InitiateCheckout');}
+   if(tracker.onCheckout()){checkoutTracked=true;tracker.track('InitiateCheckout',{data:lastProduct||undefined});}
   },
   moved(){
    const path=tracker.routePath();
@@ -279,7 +285,7 @@ export function installTracker(config){
  };
  // Cookies primários da Meta (_fbp/_fbc) quando o site não tem o Pixel no navegador: mesmo formato que o Pixel usa e reaproveita depois.
  if(consent!=='denied'){try{
-  const host=location.hostname.split('.').slice(-2).join('.'),domain=/^[\d.]+$|^localhost$/.test(location.hostname)||location.hostname.endsWith('.workers.dev')||location.hostname.endsWith('.pages.dev')?'':';domain=.'+host;
+  const partes=location.hostname.split('.'),sufixoComposto=/^(com|net|org|gov|edu)\.br$|^co\.uk$|^com\.au$/.test(partes.slice(-2).join('.')),host=partes.slice(sufixoComposto?-3:-2).join('.'),domain=/^[\d.]+$|^localhost$/.test(location.hostname)||location.hostname.endsWith('.workers.dev')||location.hostname.endsWith('.pages.dev')?'':';domain=.'+host;
   // Laço em vez de função em const: o empacotador envolveria a função no helper __name, que não existe no /tracker.js servido.
   const click=p.get('fbclid');
   // Clique novo em anúncio atualiza o _fbc (igual ao Pixel da Meta); cookie de clique antigo não fica valendo.
@@ -297,7 +303,7 @@ export function installTracker(config){
  window.Verdefy.setConsent=tracker.setConsent;
  window.Verdefy.getConsent=()=>consent;
  // Kit: o checkout envia isto ao servidor da loja junto do pedido (conector verdefy-connector.js).
- window.Verdefy.checkoutData=(data)=>{if(!checkoutTracked){checkoutTracked=true;tracker.track('InitiateCheckout',{data:tracker.clean(data)});}return Object.assign(tracker.getTracking(),{event_source_url:location.href.slice(0,2000)});};
+ window.Verdefy.checkoutData=(data)=>{if(!checkoutTracked){checkoutTracked=true;tracker.track('InitiateCheckout',{data:tracker.clean(data&&Object.keys(data).length?data:lastProduct)});}return Object.assign(tracker.getTracking(),{event_source_url:location.href.slice(0,2000)});};
  previousPath=tracker.routePath();
  tracker.track('PageView');
  tracker.checkout();

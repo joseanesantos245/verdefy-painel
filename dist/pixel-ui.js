@@ -3,7 +3,7 @@
 function node(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
 function button(text,cls){const b=node('button',text,cls);b.type='button';return b;}
 const DUPLICATE_WARNING='Ligar o envio de eventos (compra, checkout e visitas) à Meta por este Pixel?\n\nSe outra ferramenta (ex.: Utmify) já envia a compra para o mesmo Pixel da Meta, desligue lá antes para não contar a venda duas vezes. Somente eventos novos serão enviados.';
-export function scriptFor(receiver,id){return '<script defer src="'+receiver+'/verdefy.js?pixel='+id+'"></script>';}
+export function scriptFor(receiver,id,metaPixel){return '<script defer src="'+receiver+'/verdefy.js?pixel='+id+'"'+(/^\d{5,30}$/.test(String(metaPixel||''))?' data-meta-pixel="'+metaPixel+'"':'')+'></script>';}
 
 async function metaPixels(account){const r=await fetch('/api/meta/pixels?account='+encodeURIComponent(account),{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.message||'Não foi possível consultar os Pixels da Meta.');return d.data||[];}
 // Dois selects ligados: conta de anúncio -> Pixel da Meta da conta.
@@ -50,7 +50,7 @@ export function renderPixelCards(container,data,ctx){
   // Domínios onde o script vale (todas as páginas de cada um).
   card.append(domainsBox(pixel,ctx));
   // 1. Script do site
-  const snippet=scriptFor(receiver,pixel.id),code=document.createElement('textarea');code.readOnly=true;code.rows=2;code.value=snippet;code.setAttribute('aria-label','Script de '+pixel.name);
+  const snippet=scriptFor(receiver,pixel.id,dest?.pixel_id),code=document.createElement('textarea');code.readOnly=true;code.rows=2;code.value=snippet;code.setAttribute('aria-label','Script de '+pixel.name);
   const copy=button('Copiar script do site');copy.classList.add('fx-copy');copy.onclick=()=>copyText(snippet);
   const step1=node('div',undefined,'pixel-step');step1.append(node('span','1. Cole no <head> do site','pixel-label'),code,copy);card.append(step1);
   // 2. Pixel da Meta + liga/desliga

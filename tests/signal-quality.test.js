@@ -7,8 +7,8 @@ import {initIntegrations} from '../dist/modules/integration-settings.js';
 const config={id:'12345678-1234-1234-1234-123456789012',origin:'https://store.invalid',receiver:'https://receiver.invalid'};
 const sha=async v=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 
-function page({pathname='/oferta',search='',hash='',attrs={},fbq=false,cookie=''}={}){
- const sent=[],urls=[],fbqCalls=[],handlers={},storage=new Map(),session=new Map();let n=0;
+function page({pathname='/oferta',search='',hash='',attrs={},fbq=false,cookie='',storage=new Map(),session=new Map()}={}){
+ const sent=[],urls=[],fbqCalls=[],handlers={};let n=0;
  const jar={};for(const part of cookie.split('; ')){if(!part)continue;const i=part.indexOf('=');jar[part.slice(0,i)]=part.slice(i+1);}
  const document={readyState:'complete',referrer:'https://www.google.com/search?q=escova',dispatchEvent(){},addEventListener(type,fn){handlers[type]=fn;},
   get cookie(){return Object.entries(jar).map(([k,v])=>k+'='+v).join('; ');},
@@ -110,4 +110,23 @@ test('Purchase e AddPaymentInfo do servidor levam produto, quantidade e pedido',
  assert.deepEqual(body.custom_data,{content_type:'product',contents:[{id:'pistola-deko',quantity:2}],
   content_ids:['pistola-deko'],num_items:2,content_name:'Pistola Deko',order_id:'pedido-1',value:179.8,currency:'BRL'});
  assert.equal(body.user_data.em,hashed.em);assert.equal(body.user_data.ph,hashed.ph);
+});
+
+test('InitiateCheckout nasce com valor/produto do último ViewContent/AddToCart',()=>{
+ const p=page({pathname:'/produto/escova'});
+ p.handlers.click({target:el({'data-verdefy-event':'AddToCart','data-verdefy-content-id':'escova-rosa','data-verdefy-value':'37.90'})});
+ p.window.Verdefy.checkoutData();
+ const ic=p.sent.find(e=>e.type==='InitiateCheckout');
+ assert.equal(ic.data.value,37.9);
+ assert.deepEqual(ic.data.content_ids,['escova-rosa']);
+ assert.ok(ic.fbc===undefined||typeof ic.fbc==='string');
+});
+
+test('UTM nova sem fbclid não apaga o clique do anúncio salvo',()=>{
+ const storage=new Map(),session=new Map();
+ page({search:'?utm_source=FB&fbclid=CLIQUE1',storage,session});
+ const p2=page({search:'?utm_source=FB&utm_campaign=Nova',storage,session});
+ const tracking=p2.window.Verdefy.checkoutData();
+ assert.equal(tracking.fbclid,'CLIQUE1');
+ assert.ok(String(tracking.fbc||'').endsWith('CLIQUE1'),'fbc presente a partir do clique salvo');
 });

@@ -148,3 +148,22 @@ test('pagamento recupera rastreador e UTMs apenas do mesmo source+pedido pendent
  const saved=JSON.parse((await rows(db,"SELECT body FROM verdefy_sales WHERE order_id='ord-1'"))[0].body);assert.equal(saved.tracking.verdefy_pixel,tracker);assert.equal(saved.tracking.utm_id,base.tracking.utm_id);
  assert.equal((await storeOrder(db,msg('paid',{orderId:'another',tracking:{}}))).capi,'no_tracker');
 });
+
+test('Purchase sem verdefy_pixel usa fallback do tracker ligado à credencial; rejeição nunca é silenciosa',async()=>{
+ const db=await fixture(1);
+ await db.prepare('INSERT INTO tracking_pixel_sources VALUES(?,?)').bind(tracker,'gokoco').run();
+ const semTracker=msg('paid',{orderId:'fallback-1',tracking:{utm_id:'111'}});
+ const r=await storeOrder(db,semTracker);
+ assert.equal(r.capi,'queued','fallback enfileira o Purchase em vez de descartar');
+ // Tracker de outra origem: recusa registrada.
+ const outro='22222222-2222-4222-8222-222222222222';
+ await db.prepare('INSERT INTO tracking_pixel_sources VALUES(?,?)').bind(outro,'outra-loja').run();
+ const cruzado=await storeOrder(db,msg('paid',{orderId:'fallback-2',tracking:{verdefy_pixel:outro}}));
+ assert.equal(cruzado.capi,'tracker_other_source');
+ // Dois trackers na mesma origem e venda sem tracker: ambíguo, registrado.
+ await db.prepare('INSERT INTO tracking_pixel_sources VALUES(?,?)').bind('33333333-3333-4333-8333-333333333333','gokoco').run();
+ const ambiguo=await storeOrder(db,msg('paid',{orderId:'fallback-3',tracking:{}}));
+ assert.equal(ambiguo.capi,'ambiguous_tracker');
+ const rejeicoes=await rows(db,'SELECT order_id,reason FROM capi_rejections ORDER BY order_id');
+ assert.deepEqual(rejeicoes.map(x=>[x.order_id,x.reason]),[['fallback-2','tracker_other_source'],['fallback-3','ambiguous_tracker']]);
+});
