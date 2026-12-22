@@ -102,7 +102,7 @@ function renderList(){
  if(!canManage)perm.textContent='⚠️ '+(permissionNote||'A conexão atual da Meta permite só consultar. Para criar ou ligar regras, renove a autorização com a permissão ads_management.');
  $('rules-new').disabled=!canManage;
  if(!rules.length){
-  box.innerHTML='<p class="fine">Nenhuma regra ainda. Clique em <strong>+ Nova regra</strong> para criar a primeira — ela nasce desligada, você liga quando quiser.</p>';
+  box.innerHTML='<p class="fine">Nenhuma regra ainda — clique em <strong>+ Nova regra</strong>.</p>';
   return;
  }
  for(const r of rules){
@@ -113,11 +113,10 @@ function renderList(){
   card.innerHTML=
    '<div class="rule-card-main"><strong>'+esc(r.name||ruleSummary(r))+'</strong>'
    +'<small>'+esc(ruleSummary(r))+'</small>'
-   +'<small>Aplicada a: '+esc(r.accountName||r.accountId||'—')+' · '+(LEVELS[r.level]||r.level)+' · '+esc(scope)
-   +' · verifica '+esc(scheduleText(r.schedule))+' · espera '+(COOLDOWN[r.cooldownHours]||r.cooldownHours+'h')+' entre ações'
-   +(r.notify?' · notifica no celular':'')+'</small>'
-   +'<small>Última execução: '+fmtDate(r.lastRunAt)+' · verificações: '+(r.runCount??0)
-   +' · ações tomadas: '+(r.actionCount??0)+(r.lastActionAt?' (última em '+fmtDate(r.lastActionAt)+')':'')+'</small></div>';
+   +'<small>'+esc(r.accountName||r.accountId||'—')+' · '+(LEVELS[r.level]||r.level)+' · '+esc(scope)
+   +' · '+esc(scheduleText(r.schedule))+' · espera '+(COOLDOWN[r.cooldownHours]||r.cooldownHours+'h')
+   +(r.notify?' · push':'')
+   +' · última: '+fmtDate(r.lastRunAt)+' · '+(r.runCount??0)+' verificações · '+(r.actionCount??0)+' ações</small></div>';
   const actions=document.createElement('div');actions.className='rule-card-actions';
   const toggle=document.createElement('button');toggle.type='button';
   toggle.className='rule-toggle'+(r.enabled?' is-on':'');
@@ -134,13 +133,21 @@ function renderList(){
   edit.textContent='Editar';edit.disabled=!canManage;edit.onclick=()=>openForm(r);
   const del=document.createElement('button');del.type='button';del.className='secondary rule-delete';
   del.textContent='Excluir';del.disabled=!canManage;
-  del.onclick=async()=>{
-   if(!confirm('Excluir a regra “'+(r.name||'')+'”? Ela para de verificar na hora e não dá para desfazer.'))return;
-   del.disabled=true;$('rules-feedback').textContent='';
-   try{await api('/ad-rules/'+encodeURIComponent(r.id),'DELETE');
-    rules=rules.filter(x=>x.id!==r.id);renderList();
-    $('rules-feedback').textContent='Regra excluída.';
-   }catch(e){$('rules-feedback').textContent=e.message;del.disabled=false;}};
+  del.onclick=()=>{
+   // Confirmação própria (sem window.confirm): 1º clique arma, 2º exclui.
+   const ask=document.createElement('span');ask.className='rule-delete-ask';
+   ask.textContent='Excluir de vez?';
+   const yes=document.createElement('button');yes.type='button';
+   yes.className='secondary rule-delete';yes.textContent='Sim, excluir';
+   const no=document.createElement('button');no.type='button';
+   no.className='secondary';no.textContent='Cancelar';
+   no.onclick=()=>renderList();
+   yes.onclick=async()=>{yes.disabled=true;no.disabled=true;$('rules-feedback').textContent='';
+    try{await api('/ad-rules/'+encodeURIComponent(r.id),'DELETE');
+     rules=rules.filter(x=>x.id!==r.id);renderList();
+     $('rules-feedback').textContent='Regra excluída.';
+    }catch(e){$('rules-feedback').textContent=e.message;yes.disabled=false;no.disabled=false;}};
+   actions.replaceChildren(ask,yes,no);yes.focus();};
   actions.append(toggle,edit,del);card.append(actions);box.append(card);
  }
 }
@@ -239,7 +246,7 @@ function renderPicker(rows){
 }
 function renderTags(){
  const box=$('rule-tags');box.replaceChildren();
- if(!chosen.size){box.innerHTML='<small class="fine">Nenhum escolhido ainda — abra a lista abaixo e marque.</small>';}
+ if(!chosen.size){box.innerHTML='<small class="fine">Nenhum escolhido ainda.</small>';}
  for(const [id,name] of chosen){
   const tag=document.createElement('span');tag.className='rule-tag';
   tag.innerHTML=esc(name)+' <button type="button" aria-label="Remover '+esc(name)+'">×</button>';
@@ -263,13 +270,13 @@ function conditionRow(c={metric:'spend',op:'>',value:'',value2:''}){
  for(const [v,label] of OPS)op.append(new Option(label,v));
  op.value=OP_LABEL[c.op]?c.op:'>';
  const value=document.createElement('input');value.className='rule-cond-value';
- value.inputMode='decimal';value.placeholder='Valor (ex.: 10,50)';value.setAttribute('aria-label','Valor');
+ value.inputMode='decimal';value.placeholder='Ex.: 10,50';value.setAttribute('aria-label','Valor');
  value.value=c.value===''||c.value==null?'':formatDecimalBR(c.value);
  const value2=document.createElement('input');value2.className='rule-cond-value2';
- value2.inputMode='decimal';value2.placeholder='Até (ex.: 20)';value2.setAttribute('aria-label','Valor final');
+ value2.inputMode='decimal';value2.placeholder='Até ex.: 20';value2.setAttribute('aria-label','Valor final');
  value2.value=c.value2===''||c.value2==null?'':formatDecimalBR(c.value2);
  const remove=document.createElement('button');remove.type='button';remove.className='secondary rule-cond-remove';
- remove.textContent='Remover';remove.setAttribute('aria-label','Remover condição');
+ remove.textContent='✕';remove.title='Remover condição';remove.setAttribute('aria-label','Remover condição');
  const sync=()=>{value2.hidden=op.value!=='between';
   remove.disabled=$('rule-conditions').children.length<=1;updateAutoName();};
  op.onchange=sync;metric.onchange=updateAutoName;
@@ -327,8 +334,11 @@ function readSchedule(){
  return {mode:'custom',slots};
 }
 function syncSchedule(){
- $('rule-schedule-wrap').hidden=
-  document.querySelector('input[name="rule-schedule-mode"]:checked')?.value!=='custom';
+ const custom=document.querySelector('input[name="rule-schedule-mode"]:checked')?.value==='custom';
+ $('rule-schedule-wrap').hidden=!custom;
+ const sum=$('rule-options-summary');
+ if(sum)sum.textContent=(custom?'dias/horas marcados':'continuamente')
+  +($('rule-notify').checked?' · avisa no celular':' · sem aviso');
 }
 function draftRule(){
  const type=$('rule-action').value;
@@ -351,6 +361,7 @@ function updateAutoName(){if(!nameTouched)$('rule-name').value=autoName();}
 async function openForm(rule=null){
  editing=rule;nameTouched=!!rule;
  $('rule-dialog-title').textContent=rule?'Editar regra':'Nova regra';
+ $('rule-save').textContent=rule?'Salvar regra':'Salvar (desligada)';
  $('rule-off-note').hidden=!!rule;
  $('rule-error').textContent='';
  await loadAccounts();
@@ -383,6 +394,7 @@ async function openForm(rule=null){
  for(const radio of document.querySelectorAll('input[name="rule-schedule-mode"]'))
   radio.checked=radio.value===mode;
  buildSchedule(rule?.schedule?.slots||{});syncSchedule();
+ $('rule-options').open=mode==='custom'||$('rule-notify').checked===false;
  $('rule-name').value=rule?.name||'';
  if(!rule)updateAutoName();
  $('rule-dialog').showModal();
@@ -474,6 +486,7 @@ function init(){
   row.querySelector('.rule-cond-metric').focus();};
  for(const radio of document.querySelectorAll('input[name="rule-schedule-mode"]'))
   radio.onchange=syncSchedule;
+ $('rule-notify').onchange=syncSchedule;
  $('rule-schedule-all').onclick=()=>{for(const b of document.querySelectorAll('.rule-slot'))
   if(!b.classList.contains('is-on'))b.click();};
  $('rule-schedule-clear').onclick=()=>{for(const b of document.querySelectorAll('.rule-slot'))
