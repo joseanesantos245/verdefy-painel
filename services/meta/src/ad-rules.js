@@ -348,6 +348,116 @@ const ACTION_LABELS={pause:'pausou',activate:'ativou',notify:'avisou',
   budget_lifetime_inc:'aumentou o orçamento vitalício de',budget_lifetime_dec:'reduziu o orçamento vitalício de',
   budget_daily_set:'ajustou o orçamento diário de',budget_lifetime_set:'ajustou o orçamento vitalício de'};
 
+
+// ---------- Simulação (somente leitura: não age, não grava run, não notifica) ----------
+// Avalia uma regra (salva ou ainda em edição) contra os dados atuais e devolve
+// quais objetos seriam pegos. Reaproveita as mesmas métricas/avaliação do motor.
+export async function simulateRule(env,connection,input,opts={}){
+  const db=env.CENTRAL_DB;
+  if(!db)throw Error('Banco central não configurado.');
+  const rule=validateRuleInput(input);
+  const now=opts.now??Date.now();
+  const state=await metaConnectionState(env,connection,opts);
+  if(!state?.token)throw Error(state?.reason||'Reconecte o Facebook em Integrações.');
+  const graph=state.graph||createGraph(env,state.token,opts.fetchImpl);
+  const account=await graph('act_'+rule.accountId,{fields:'id,name,currency,timezone_name,account_status'});
+  const currency=account.currency||'BRL';
+  const tz=validTimezone(account.timezone_name);
+  const range=windowRange(rule.window,now,tz);
+  const idField=INSIGHT_ID_FIELD[rule.level];
+  const base={level:rule.level,fields:idField+',spend,impressions,reach,frequency,clicks,inline_link_clicks,actions,action_values',use_unified_attribution_setting:'true'};
+  if(range.lifetime)base.date_preset='maximum';
+  else base.time_range=JSON.stringify({since:range.since,until:range.until});
+  if(rule.scope==='specific'&&rule.objectIds.length<=50)
+    base.filtering=JSON.stringify([{field:{campaign:'campaign.id',adset:'adset.id',ad:'ad.id'}[rule.level],operator:'IN',value:rule.objectIds}]);
+  const insightsCall=async()=>{
+    try{return await graphAll(graph,'act_'+rule.accountId+'/insights',{...base,fields:base.fields+',results,cost_per_result'});}
+    catch(e){if(!/Meta \((100|200)\)/.test(String(e.message)))throw e;
+      return graphAll(graph,'act_'+rule.accountId+'/insights',base);}
+  };
+  const [objResult,insResult,campaignResult]=await Promise.all([
+    graphAll(graph,'act_'+rule.accountId+'/'+{campaign:'campaigns',adset:'adsets',ad:'ads'}[rule.level],{fields:OBJECT_FIELDS[rule.level]}),
+    insightsCall(),
+    rule.level==='campaign'?Promise.resolve(null)
+      :graphAll(graph,'act_'+rule.accountId+'/campaigns',{fields:OBJECT_FIELDS.campaign}),
+  ]);
+  const objects=objResult.rows.filter(o=>String(o.account_id)===rule.accountId);
+  const objectives=new Map((campaignResult?.rows||[]).map(c=>[String(c.id),c.objective]));
+  const insightsById=new Map(insResult.rows.map(r=>[String(r[idField]),r]));
+  let scoped=rule.scope==='all_active'
+    ?objects.filter(o=>o.status==='ACTIVE')
+    :objects.filter(o=>rule.objectIds.includes(String(o.id)));
+  const missing=rule.scope==='specific'
+    ?rule.objectIds.filter(id=>!scoped.some(o=>String(o.id)===id)):[];
+  let truncatedNote=null;
+  if(objResult.truncated||insResult.truncated)truncatedNote='Leitura truncada pelo limite de páginas; objetos além do limite não foram avaliados.';
+  if(scoped.length>500){truncatedNote=[truncatedNote,'Escopo com '+scoped.length+' objetos: avaliados os primeiros 500.'].filter(Boolean).join(' ');scoped=scoped.slice(0,500);}
+  const needsReal=rule.conditions.some(c=>REAL_METRICS.has(c.metric));
+  let salesData=null,adsetByAd=null,finance=null;
+  if(needsReal){
+    let rows=[];
+    try{rows=(await db.prepare('SELECT body FROM verdefy_sales WHERE paid_at>=? AND paid_at<? ORDER BY paid_at DESC LIMIT 10001').bind(range.startMs,range.endMs).all()).results;}
+    catch(e){if(!/no such table/i.test(String(e.message)))throw e;salesData={sales:[],unavailable:true};}
+    if(!salesData){
+      if(rows.length>10000)salesData={sales:[],truncated:true};
+      else{
+        const bodies=rows.map(r=>{try{return JSON.parse(r.body);}catch{return null;}}).filter(d=>d&&d.status==='paid');
+        const currencies=[...new Set(bodies.map(d=>d.currency).filter(c=>c&&c!=='BRL'))];
+        const rates={};
+        for(const cur of currencies){
+          try{const q=opts.exchangeQuote?await opts.exchangeQuote(cur):await exchangeQuote(opts.fetchImpl||fetch,now,cur);
+            if(Number.isFinite(q?.rate)&&q.rate>0)rates[cur]=q.rate;}catch{/* sem cotação: fora abaixo */}
+        }
+        let unconverted=0;const sales=[];
+        for(const d of bodies){
+          if(!d.currency||d.currency==='BRL'){sales.push(d);continue;}
+          const rate=rates[d.currency];
+          if(!rate){unconverted++;continue;}
+          const k=x=>Number.isSafeInteger(x)?Math.round(x*rate):x;
+          sales.push({...d,amount:k(d.amount),netAmount:k(d.netAmount),currency:'BRL'});
+        }
+        salesData={sales,unconverted};
+      }
+    }
+    finance={rules:await readFinance(db).catch(()=>[]),
+      fees:await db.prepare('SELECT gateway,percent,fixed_cents FROM gateway_fees').all().then(r=>r.results).catch(()=>[])};
+    if(rule.level==='adset'){
+      try{const {rows:ads}=await graphAll(graph,'act_'+rule.accountId+'/ads',{fields:'id,adset_id'});
+        adsetByAd=new Map(ads.map(a=>[String(a.id),String(a.adset_id)]));}catch{adsetByAd=null;}
+    }
+  }
+  const matched=[],evaluated=[];
+  for(const object of scoped){
+    const objective=rule.level==='campaign'?object.objective:objectives.get(String(object.campaign_id));
+    const meta=computeMetaMetrics(insightsById.get(String(object.id))||null,objective);
+    const metrics={...meta.metrics};const notes={...meta.notes};
+    if(needsReal){
+      let real;
+      if(salesData.unavailable)real={metrics:Object.fromEntries([...REAL_METRICS].map(m=>[m,null])),note:'Vendas reais ainda não recebidas no Verdefy; condição real não dispara.'};
+      else if(salesData.truncated)real={metrics:Object.fromEntries([...REAL_METRICS].map(m=>[m,null])),note:'Vendas demais na janela para atribuir com segurança; condição real não dispara.'};
+      else{
+        const own=salesData.sales.filter(s2=>saleBelongsTo(s2,rule.level,object,adsetByAd));
+        real=computeRealMetrics(own,{spend:meta.metrics.spend,taxPercent:metaRate(finance.rules,rule.accountId),financeRules:finance.rules,gatewayFees:finance.fees});
+        const extra=[];
+        if(salesData.unconverted)extra.push(salesData.unconverted+' venda(s) em outra moeda sem cotação ficaram fora das métricas reais.');
+        if(rule.level==='adset'&&!adsetByAd)extra.push('Lista de anúncios indisponível: venda de conjunto só pelo ID do conjunto (utm_medium/utm_term).');
+        if(extra.length)real.note=[real.note,...extra].filter(Boolean).join(' ');
+      }
+      Object.assign(metrics,real.metrics);
+      const currencyNote=currency!=='BRL'?'Valores reais em BRL; gasto da conta em '+currency+' entrou pelo número, sem conversão de moeda.':null;
+      for(const m of REAL_METRICS)notes[m]=[real.note,currencyNote].filter(Boolean).join(' ')||null;
+    }
+    const res=evaluateConditions(rule.conditions,metrics,notes);
+    const item={id:String(object.id),name:object.name||rule.objectNames[object.id]||String(object.id),
+      status:object.status||'',matched:res.matched,conditionValues:res.conditionValues};
+    evaluated.push(item);
+    if(res.matched)matched.push(item);
+  }
+  return {simulated:true,currency,accountName:account.name||rule.accountName,level:rule.level,
+    window:rule.window,evaluatedCount:evaluated.length,matched,missing,note:truncatedNote,
+    scheduleAllowsNow:scheduleAllows(rule.schedule,now,tz)};
+}
+
 // ---------- API /api/ad-rules (delegada pelo worker central) ----------
 async function readRule(db,id){
   const row=await db.prepare('SELECT * FROM ad_rules WHERE id=?').bind(id).first();
@@ -383,6 +493,15 @@ export async function adRulesApi(request,env,connection,opts={}){
       const sql='SELECT * FROM ad_rule_runs'+(where.length?' WHERE '+where.join(' AND '):'')+' ORDER BY checked_at DESC,id DESC LIMIT ?';
       const rows=(await db.prepare(sql).bind(...binds,limit).all()).results;
       return json({ok:true,runs:rows.map(runFromRow)});
+    }
+    if(sub==='/simulate'&&request.method==='POST'){
+      const raw=await request.text();
+      if(raw.length>20000)return json({ok:false,message:'Solicitação grande demais.'},413);
+      let body;try{body=JSON.parse(raw);}catch{return json({ok:false,message:'JSON inválido.'},400);}
+      try{
+        const result=await simulateRule(env,connection,body?.rule,{...opts,now:opts.now??Date.now()});
+        return json({ok:true,...result});
+      }catch(e){return json({ok:false,message:cleanMetaError(e)},400);}
     }
     const match=sub.match(/^\/([-\w]{1,80})(\/toggle)?$/);
     if(sub===''&&request.method==='POST'||match&&(request.method==='PUT'&&!match[2]||request.method==='POST'&&match[2])){

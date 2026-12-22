@@ -45,6 +45,12 @@ const ACTION_LABEL=Object.fromEntries(ACTIONS);
 const COOLDOWN={1:'1 hora',12:'12 horas',24:'1 dia',168:'1 semana',336:'2 semanas'};
 const DAYS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 
+// Conversão só para exibição aproximada ao lado do campo (o motor compara o
+// número na moeda da conta, sem converter). Ajuste aqui se o dólar andar muito.
+const USD_BRL_APPROX=5.67;
+const MONEY_META=new Set(['spend','cpc','cpm','cost_per_result','cost_per_purchase','conversion_value']);
+const accountCurrency=id=>accounts.find(a=>a.id===(id??$('rule-account')?.value))?.currency||'BRL';
+const currencySymbol=c=>({BRL:'R$',USD:'US$',EUR:'€'})[c]||c;
 let rules=[],canManage=true,permissionNote='',accounts=[],accountsLoaded=false;
 let editing=null,nameTouched=false,objectsCache=new Map(),chosen=new Map(); // id -> nome
 let runsLoaded=false;
@@ -56,30 +62,32 @@ async function api(path,method='GET',body){
  if(!r.ok||d.ok===false)throw Error(d.message||d.error||'Não foi possível concluir (erro '+r.status+').');
  return d;
 }
-const fmtValue=(metric,v)=>{
+const fmtValue=(metric,v,currency='BRL')=>{
  if(v===null||v===undefined||v===''||!Number.isFinite(Number(v)))return '—';
  const n=Number(v),fmt=METRIC.get(metric)?.fmt;
- if(fmt==='money')return n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ // Métrica Meta em dinheiro = moeda da conta; métrica real Verdefy = sempre R$.
+ if(fmt==='money')return n.toLocaleString('pt-BR',{style:'currency',
+  currency:MONEY_META.has(metric)?currency:'BRL'});
  if(fmt==='pct')return formatDecimalBR(n)+'%';
  if(fmt==='ratio')return formatDecimalBR(n)+'x';
  if(fmt==='int')return Math.round(n).toLocaleString('pt-BR');
  return formatDecimalBR(n);
 };
 const fmtDate=v=>{if(!v)return 'nunca';const d=new Date(v);return Number.isFinite(d.getTime())?d.toLocaleString('pt-BR'):'—';};
-function conditionText(c,windowKey){
+function conditionText(c,windowKey,currency='BRL'){
  const m=METRIC.get(c.metric),label=m?m.label:c.metric;
  const base=label+(windowKey?' ('+(WINDOWS[windowKey]||windowKey)+')':'');
- if(c.op==='between')return base+' entre '+fmtValue(c.metric,c.value)+' e '+fmtValue(c.metric,c.value2);
- return base+' '+(OP_LABEL[c.op]||c.op)+' '+fmtValue(c.metric,c.value);
+ if(c.op==='between')return base+' entre '+fmtValue(c.metric,c.value,currency)+' e '+fmtValue(c.metric,c.value2,currency);
+ return base+' '+(OP_LABEL[c.op]||c.op)+' '+fmtValue(c.metric,c.value,currency);
 }
-function actionText(a){
+function actionText(a,currency='BRL'){
  if(!a)return '—';
  let t=ACTION_LABEL[a.type]||a.type;
  if(a.type?.includes('_inc')||a.type?.includes('_dec'))
-  t+=' em '+(a.amountType==='percent'?formatDecimalBR(a.amount)+'%':fmtValue('spend',a.amount));
- if(a.type?.endsWith('_set'))t+=': '+fmtValue('spend',a.amount);
- if(a.cap!=null)t+=' (teto '+fmtValue('spend',a.cap)+')';
- if(a.floor!=null)t+=' (piso '+fmtValue('spend',a.floor)+')';
+  t+=' em '+(a.amountType==='percent'?formatDecimalBR(a.amount)+'%':fmtValue('spend',a.amount,currency));
+ if(a.type?.endsWith('_set'))t+=': '+fmtValue('spend',a.amount,currency);
+ if(a.cap!=null)t+=' (teto '+fmtValue('spend',a.cap,currency)+')';
+ if(a.floor!=null)t+=' (piso '+fmtValue('spend',a.floor,currency)+')';
  return t;
 }
 function scheduleText(s){
@@ -90,8 +98,28 @@ function scheduleText(s){
  return parts.length?parts.join(' · '):'sem horário marcado';
 }
 function ruleSummary(r){
- const conds=(r.conditions||[]).map(c=>conditionText(c,r.window)).join(' e ');
- return actionText(r.action)+(conds?' quando '+conds:'');
+ const cur=accountCurrency(r.accountId);
+ const conds=(r.conditions||[]).map(c=>conditionText(c,r.window,cur)).join(' e ');
+ return actionText(r.action,cur)+(conds?' quando '+conds:'');
+}
+// Frase-resumo ao vivo do formulário: "Pausar anúncio quando gastar mais de …"
+function updateSummary(){
+ const box=$('rule-summary');if(!box)return;
+ const r=draftRule(),cur=accountCurrency();
+ const conds=r.conditions.filter(c=>Number.isFinite(c.value))
+  .map(c=>conditionText(c,r.window,cur)).join(' e ');
+ const scope=r.scope==='specific'
+  ?(chosen.size?chosen.size+' '+(LEVEL_PLURAL[r.level]||'')+' escolhido(s)':'itens escolhidos')
+  :'todos os '+(LEVEL_PLURAL[r.level]||'')+' ativos';
+ box.textContent='Resumo: '+actionText(r.action,cur)+' · '+(LEVELS[r.level]||r.level)
+  +' ('+scope+')'+(conds?' quando '+conds:' quando as condições baterem')+'.';
+ const note=$('rule-currency-note');
+ if(note){
+  note.hidden=cur==='BRL';
+  if(cur!=='BRL')note.textContent='Conta em '+cur+': gasto e métricas Meta são comparados pelo número em '
+   +cur+', sem conversão. Valores reais do Verdefy são em R$.';
+ }
+ for(const row of $('rule-conditions').children)row._syncCurrency?.();
 }
 
 // ---------- lista ----------
@@ -131,6 +159,14 @@ function renderList(){
    }catch(e){$('rules-feedback').textContent=e.message;toggle.disabled=false;}};
   const edit=document.createElement('button');edit.type='button';edit.className='secondary';
   edit.textContent='Editar';edit.disabled=!canManage;edit.onclick=()=>openForm(r);
+  const dup=document.createElement('button');dup.type='button';dup.className='secondary';
+  dup.textContent='Duplicar';dup.disabled=!canManage;
+  dup.title='Abre o formulário igual a esta regra; ao salvar, nasce desligada';
+  dup.onclick=()=>openForm(r,{duplicate:true});
+  const sim=document.createElement('button');sim.type='button';sim.className='secondary';
+  sim.textContent='Simular';sim.disabled=!canManage;
+  sim.title='Avalia agora sem agir: mostra quem seria pego';
+  sim.onclick=()=>simulateSaved(r,sim);
   const del=document.createElement('button');del.type='button';del.className='secondary rule-delete';
   del.textContent='Excluir';del.disabled=!canManage;
   del.onclick=()=>{
@@ -148,12 +184,13 @@ function renderList(){
      $('rules-feedback').textContent='Regra excluída.';
     }catch(e){$('rules-feedback').textContent=e.message;yes.disabled=false;no.disabled=false;}};
    actions.replaceChildren(ask,yes,no);yes.focus();};
-  actions.append(toggle,edit,del);card.append(actions);box.append(card);
+  actions.append(toggle,edit,dup,sim,del);card.append(actions);box.append(card);
  }
 }
 async function loadRules(){
  $('rules-feedback').textContent='Carregando regras…';
  try{const d=await api('/ad-rules');rules=d.rules||[];
+  loadAccounts().then(()=>{if(rules.length)renderList();});
   canManage=d.canManage!==false;permissionNote=d.permissionNote||'';
   $('rules-feedback').textContent='';renderList();
  }catch(e){$('rules-feedback').textContent='Não foi possível carregar as regras: '+e.message;
@@ -244,14 +281,23 @@ function renderPicker(rows){
  }
  renderTags();
 }
+let tagsExpanded=false;
 function renderTags(){
  const box=$('rule-tags');box.replaceChildren();
  if(!chosen.size){box.innerHTML='<small class="fine">Nenhum escolhido ainda.</small>';}
- for(const [id,name] of chosen){
+ const entries=[...chosen];
+ const visible=tagsExpanded?entries:entries.slice(0,3);
+ for(const [id,name] of visible){
   const tag=document.createElement('span');tag.className='rule-tag';
   tag.innerHTML=esc(name)+' <button type="button" aria-label="Remover '+esc(name)+'">×</button>';
   tag.querySelector('button').onclick=()=>{chosen.delete(id);renderTags();refreshPicker();updateAutoName();};
   box.append(tag);
+ }
+ if(entries.length>3){
+  const more=document.createElement('button');more.type='button';more.className='rule-tag rule-tag-more';
+  more.textContent=tagsExpanded?'mostrar menos':'+'+(entries.length-3)+' escolhido(s)';
+  more.onclick=()=>{tagsExpanded=!tagsExpanded;renderTags();};
+  box.append(more);
  }
  $('rule-picker-summary').textContent=chosen.size
   ?chosen.size+' '+(LEVEL_PLURAL[$('rule-level').value]||'item(ns)')+' escolhido(s)'
@@ -275,16 +321,28 @@ function conditionRow(c={metric:'spend',op:'>',value:'',value2:''}){
  const value2=document.createElement('input');value2.className='rule-cond-value2';
  value2.inputMode='decimal';value2.placeholder='Até ex.: 20';value2.setAttribute('aria-label','Valor final');
  value2.value=c.value2===''||c.value2==null?'':formatDecimalBR(c.value2);
+ const curTag=document.createElement('span');curTag.className='rule-cond-cur';
+ const hint=document.createElement('small');hint.className='rule-cond-hint';
  const remove=document.createElement('button');remove.type='button';remove.className='secondary rule-cond-remove';
  remove.textContent='✕';remove.title='Remover condição';remove.setAttribute('aria-label','Remover condição');
+ const syncCurrency=()=>{
+  const cur=accountCurrency(),isMoney=METRIC.get(metric.value)?.fmt==='money';
+  const shown=isMoney?(MONEY_META.has(metric.value)?cur:'BRL'):null;
+  curTag.textContent=shown?currencySymbol(shown):'';
+  curTag.hidden=!shown;
+  const v=parseDecimalBR(value.value);
+  hint.textContent=(shown==='USD'&&Number.isFinite(v))
+   ?'≈ '+(v*USD_BRL_APPROX).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' (aprox.)':'';
+  hint.hidden=!hint.textContent;
+ };
  const sync=()=>{value2.hidden=op.value!=='between';
-  remove.disabled=$('rule-conditions').children.length<=1;updateAutoName();};
+  remove.disabled=$('rule-conditions').children.length<=1;syncCurrency();updateAutoName();};
  op.onchange=sync;metric.onchange=updateAutoName;
  value.oninput=updateAutoName;value2.oninput=updateAutoName;
  remove.onclick=()=>{row.remove();
   for(const b of document.querySelectorAll('.rule-cond-remove'))
    b.disabled=$('rule-conditions').children.length<=1;updateAutoName();};
- row.append(metric,op,value,value2,remove);
+ row.append(metric,op,value,value2,curTag,remove,hint);row._syncCurrency=syncCurrency;
  return {row,sync};
 }
 function readConditions(){
@@ -352,17 +410,19 @@ function draftRule(){
 }
 function autoName(){
  const r=draftRule();
- const conds=r.conditions.map(c=>conditionText(c,r.window)).join(' e ');
- return (actionText(r.action)+' · '+(LEVEL_PLURAL[r.level]||'')
+ const cur=accountCurrency();
+ const conds=r.conditions.map(c=>conditionText(c,r.window,cur)).join(' e ');
+ return (actionText(r.action,cur)+' · '+(LEVEL_PLURAL[r.level]||'')
   +(conds?' quando '+conds:'')).slice(0,120);
 }
-function updateAutoName(){if(!nameTouched)$('rule-name').value=autoName();}
+function updateAutoName(){if(!nameTouched)$('rule-name').value=autoName();updateSummary();}
 
-async function openForm(rule=null){
- editing=rule;nameTouched=!!rule;
- $('rule-dialog-title').textContent=rule?'Editar regra':'Nova regra';
- $('rule-save').textContent=rule?'Salvar regra':'Salvar (desligada)';
- $('rule-off-note').hidden=!!rule;
+async function openForm(rule=null,{duplicate=false}={}){
+ editing=duplicate?null:rule;nameTouched=!!rule;
+ $('rule-dialog-title').textContent=duplicate?'Duplicar regra':rule?'Editar regra':'Nova regra';
+ $('rule-save').textContent=rule&&!duplicate?'Salvar regra':'Salvar (desligada)';
+ $('rule-off-note').hidden=!!rule&&!duplicate;
+ $('rule-sim-result').hidden=true;$('rule-sim-result').textContent='';tagsExpanded=false;
  $('rule-error').textContent='';
  await loadAccounts();
  const account=$('rule-account');
@@ -395,7 +455,8 @@ async function openForm(rule=null){
   radio.checked=radio.value===mode;
  buildSchedule(rule?.schedule?.slots||{});syncSchedule();
  $('rule-options').open=mode==='custom'||$('rule-notify').checked===false;
- $('rule-name').value=rule?.name||'';
+ $('rule-name').value=rule?(duplicate?(rule.name||'')+' (cópia)':rule.name||''):'';
+ updateSummary();
  if(!rule)updateAutoName();
  $('rule-dialog').showModal();
  $('rule-account').focus();
@@ -453,6 +514,33 @@ function collectRule(){
   notify:$('rule-notify').checked};
 }
 
+
+// ---------- simulação (somente leitura) ----------
+function simResultText(d){
+ const names=(d.matched||[]).map(m=>m.name);
+ return 'Simulação (nada foi alterado): '+d.evaluatedCount+' avaliado(s), '
+  +names.length+' seria(m) pego(s)'+(names.length?': '+names.join(', '):'')
+  +'.'+(d.missing?.length?' Não encontrado(s) na conta: '+d.missing.length+'.':'')
+  +(d.scheduleAllowsNow===false?' Fora do horário marcado agora — no motor, ela nem avaliaria neste momento.':'')
+  +(d.note?' '+d.note:'');
+}
+async function simulateSaved(r,btn){
+ btn.disabled=true;$('rules-feedback').textContent='Simulando “'+(r.name||'')+'”…';
+ try{const d=await api('/ad-rules/simulate','POST',{rule:r});
+  $('rules-feedback').textContent=simResultText(d);
+ }catch(e){$('rules-feedback').textContent='Simulação falhou: '+e.message;}
+ finally{btn.disabled=false;}
+}
+async function simulateForm(){
+ const rule=collectRule();if(!rule)return;
+ const btn=$('rule-simulate'),box=$('rule-sim-result');
+ btn.disabled=true;box.hidden=false;box.textContent='Simulando com os dados atuais…';
+ try{const d=await api('/ad-rules/simulate','POST',{rule});
+  box.textContent=simResultText(d);
+ }catch(e){box.textContent='Simulação falhou: '+e.message;}
+ finally{btn.disabled=false;}
+}
+
 // ---------- ligação ----------
 function init(){
  if(!$('rules'))return;
@@ -467,7 +555,7 @@ function init(){
   $(id).onclick=()=>$('rule-dialog').close();
  $('rule-name').addEventListener('input',()=>{nameTouched=true;});
  $('rule-name-auto').onclick=()=>{nameTouched=false;updateAutoName();$('rule-name').focus();};
- $('rule-account').onchange=()=>{chosen.clear();renderTags();updateAutoName();
+ $('rule-account').onchange=()=>{chosen.clear();renderTags();updateAutoName();updateSummary();
   if($('rule-scope').value==='specific')refreshPicker();};
  $('rule-level').onchange=()=>{chosen.clear();renderTags();updateAutoName();
   if($('rule-scope').value==='specific')refreshPicker();};
@@ -475,6 +563,7 @@ function init(){
   if($('rule-scope').value==='specific')refreshPicker();updateAutoName();};
  $('rule-picker-search').addEventListener('input',async()=>renderPicker(await loadObjects()));
  $('rule-window').onchange=updateAutoName;
+ $('rule-simulate').onclick=simulateForm;
  $('rule-action').onchange=syncActionFields;
  $('rule-amount').addEventListener('input',updateAutoName);
  $('rule-amount-type').onchange=updateAutoName;

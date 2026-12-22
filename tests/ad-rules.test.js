@@ -334,3 +334,24 @@ test('entrada interna aceita métodos das regras e central exige autenticação'
   const direct=await centralMeta(new Request('https://meta.internal/api/central-meta/ad-rules'),{...s.env,CENTRAL_ACCESS_AUD:'aud',CENTRAL_TEAM_DOMAIN:'fake.cloudflareaccess.com',CENTRAL_ADMIN_EMAIL:'admin@example.invalid'},s.connection);
   assert.equal(direct.status,401);
 });
+
+test('simulação avalia sem agir, sem gravar run e sem escrever na Meta',async()=>{
+  const s=setup();
+  const res=await adRulesApi(new Request('https://meta.internal/api/central-meta/ad-rules/simulate',
+    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rule:ruleInput()})}),
+    s.env,s.connection,{fetchImpl:s.fetchImpl,now:NOW});
+  assert.equal(res.status,200,await res.clone().text());
+  const d=await res.json();
+  assert.equal(d.simulated,true);
+  assert.equal(d.evaluatedCount,1); // só a campanha ativa (all_active)
+  assert.equal(d.matched.length,1);
+  assert.equal(d.matched[0].name,'Campanha A');
+  assert.equal(s.writes.length,0);
+  assert.equal(runsOf(s).length,0);
+  assert.equal(s.state.campaigns[0].status,'ACTIVE');
+  // regra inválida na simulação devolve erro claro, sem agir
+  const bad=await adRulesApi(new Request('https://meta.internal/api/central-meta/ad-rules/simulate',
+    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rule:ruleInput({level:'account'})})}),
+    s.env,s.connection,{fetchImpl:s.fetchImpl,now:NOW});
+  assert.equal(bad.status,400);
+});

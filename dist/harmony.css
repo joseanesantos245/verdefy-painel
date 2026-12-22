@@ -388,3 +388,18 @@ html[data-theme] .funnel-best-note[hidden]{display:none}
 .rule-options-body{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:6px 2px 2px}
 .rule-options-body #rule-schedule-wrap{flex:1 1 100%}
 .rule-options .rule-check{font-size:13.5px;line-height:1.3}
+
+/* Regras: moeda clara, resumo, simulação, chips compactos (2026-12-22) */
+.rule-condition{grid-template-columns:1.7fr 1fr .75fr .75fr auto auto}
+.rule-cond-cur{align-self:center;font-size:12.5px;font-weight:700;opacity:.75;white-space:nowrap}
+.rule-cond-hint{grid-column:1/-1;font-size:12px;opacity:.75;margin-top:-2px}
+.rule-summary{border:1px solid var(--edge,#2c3a33);border-radius:10px;padding:9px 12px;margin-top:10px;font-size:13.5px;line-height:1.45;background:color-mix(in srgb,var(--accent,#28e2a4) 7%,transparent)}
+.rule-sim-result{border:1px dashed var(--accent,#28e2a4);border-radius:10px;padding:9px 12px;margin-top:8px;font-size:13.5px;line-height:1.45}
+.rule-tags{gap:4px}
+.rule-tag{padding:2px 4px 2px 9px;font-size:12px;gap:4px}
+.rule-tag button{font-size:14px;padding:1px 4px}
+.rule-tag-more{cursor:pointer;background:transparent;color:inherit;font:inherit}
+@media (max-width:760px){
+ .rule-condition{grid-template-columns:1fr 1fr auto}
+ .rule-cond-cur{justify-self:end}
+}
