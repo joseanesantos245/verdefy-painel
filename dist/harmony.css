@@ -380,3 +380,11 @@ html[data-theme] .funnel-best-note[hidden]{display:none}
  .rule-cond-remove{grid-column:auto}
 }
 .rule-delete-ask{font-size:13px;font-weight:700;color:#e5484d;align-self:center}
+
+/* Regras: Horário e aviso compacto (2026-12-22) — corrige radio/checkbox enorme:
+   .rule-form-grid label (grid) vencia .rule-check (flex) e o input herdava altura de campo de texto */
+.rule-form-grid label.rule-check{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
+.rule-form-grid label.rule-check input[type=radio],.rule-form-grid label.rule-check input[type=checkbox]{width:16px!important;height:16px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--accent,#28e2a4)}
+.rule-options-body{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:6px 2px 2px}
+.rule-options-body #rule-schedule-wrap{flex:1 1 100%}
+.rule-options .rule-check{font-size:13.5px;line-height:1.3}
