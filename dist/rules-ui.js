@@ -17,7 +17,10 @@ const METRICS=[
   ['cost_per_result','Custo por resultado','money'],['purchases','Compras (Meta)','decimal'],
   ['cost_per_purchase','Custo por compra (Meta)','money'],
   ['conversion_value','Valor de conversão (Meta)','money'],
-  ['purchase_roas','ROAS da compra (Meta)','ratio']]},
+  ['purchase_roas','ROAS da compra (Meta)','ratio'],
+  ['page_views','Visitas à página (Meta)','int'],['view_content','ViewContent (Meta)','int'],
+  ['add_to_cart','AddToCart (Meta)','int'],['initiate_checkout','Iniciou checkout (Meta)','int'],
+  ['add_payment_info','AddPaymentInfo (Meta)','int']]},
  {group:'Real (Verdefy)',items:[
   ['real_sales','Vendas pagas reais','int'],
   ['real_revenue_gross','Faturamento bruto real (R$)','money'],
@@ -110,7 +113,8 @@ function updateSummary(){
   .map(c=>conditionText(c,r.window,cur)).join(' e ');
  const scope=r.scope==='specific'
   ?(chosen.size?chosen.size+' '+(LEVEL_PLURAL[r.level]||'')+' escolhido(s)':'itens escolhidos')
-  :'todos os '+(LEVEL_PLURAL[r.level]||'')+' ativos';
+  :(r.action.type==='activate'?'todos os '+(LEVEL_PLURAL[r.level]||'')+' da conta (inclui pausados)'
+    :'todos os '+(LEVEL_PLURAL[r.level]||'')+' ativos');
  box.textContent='Resumo: '+actionText(r.action,cur)+' · '+(LEVELS[r.level]||r.level)
   +' ('+scope+')'+(conds?' quando '+conds:' quando as condições baterem')+'.';
  const note=$('rule-currency-note');
@@ -127,8 +131,7 @@ function renderList(){
  const box=$('rules-list');box.replaceChildren();
  const perm=$('rules-permission');
  perm.hidden=canManage;
- if(!canManage)perm.textContent='⚠️ '+(permissionNote||'A conexão atual da Meta permite só consultar. Para criar ou ligar regras, renove a autorização com a permissão ads_management.');
- $('rules-new').disabled=!canManage;
+ if(!canManage)perm.textContent='⚠️ '+(permissionNote||'A conexão atual da Meta permite só consultar.')+' Regras de só avisar funcionam; pausar/ativar/orçamento só agem com ads_management. Desligar e excluir continua liberado.';
  if(!rules.length){
   box.innerHTML='<p class="fine">Nenhuma regra ainda — clique em <strong>+ Nova regra</strong>.</p>';
   return;
@@ -137,7 +140,8 @@ function renderList(){
   const card=document.createElement('div');card.className='rule-card'+(r.enabled?' is-on':'');
   const scope=r.scope==='specific'
    ?((r.objectIds||[]).length+' '+(LEVEL_PLURAL[r.level]||'')+' escolhido(s)')
-   :'todos os '+(LEVEL_PLURAL[r.level]||'')+' ativos';
+   :(r.action?.type==='activate'?'todos os '+(LEVEL_PLURAL[r.level]||'')+' da conta (inclui pausados)'
+     :'todos os '+(LEVEL_PLURAL[r.level]||'')+' ativos');
   card.innerHTML=
    '<div class="rule-card-main"><strong>'+esc(r.name||ruleSummary(r))+'</strong>'
    +'<small>'+esc(ruleSummary(r))+'</small>'
@@ -151,24 +155,24 @@ function renderList(){
   toggle.setAttribute('aria-pressed',String(!!r.enabled));
   toggle.innerHTML='<span class="rule-toggle-dot" aria-hidden="true"></span>'+(r.enabled?'Ligada':'Desligada');
   toggle.title=r.enabled?'Clique para desligar a regra':'Clique para ligar a regra';
-  toggle.disabled=!canManage;
+  
   toggle.onclick=async()=>{toggle.disabled=true;$('rules-feedback').textContent='';
    try{const d=await api('/ad-rules/'+encodeURIComponent(r.id)+'/toggle','POST',{enabled:!r.enabled});
     Object.assign(r,d.rule||{enabled:!r.enabled});renderList();
     $('rules-feedback').textContent='Regra “'+(r.name||'')+'” '+(r.enabled?'ligada.':'desligada.');
    }catch(e){$('rules-feedback').textContent=e.message;toggle.disabled=false;}};
   const edit=document.createElement('button');edit.type='button';edit.className='secondary';
-  edit.textContent='Editar';edit.disabled=!canManage;edit.onclick=()=>openForm(r);
+  edit.textContent='Editar';edit.onclick=()=>openForm(r);
   const dup=document.createElement('button');dup.type='button';dup.className='secondary';
-  dup.textContent='Duplicar';dup.disabled=!canManage;
+  dup.textContent='Duplicar';
   dup.title='Abre o formulário igual a esta regra; ao salvar, nasce desligada';
   dup.onclick=()=>openForm(r,{duplicate:true});
   const sim=document.createElement('button');sim.type='button';sim.className='secondary';
-  sim.textContent='Simular';sim.disabled=!canManage;
+  sim.textContent='Simular';
   sim.title='Avalia agora sem agir: mostra quem seria pego';
   sim.onclick=()=>simulateSaved(r,sim);
   const del=document.createElement('button');del.type='button';del.className='secondary rule-delete';
-  del.textContent='Excluir';del.disabled=!canManage;
+  del.textContent='Excluir';
   del.onclick=()=>{
    // Confirmação própria (sem window.confirm): 1º clique arma, 2º exclui.
    const ask=document.createElement('span');ask.className='rule-delete-ask';
@@ -211,9 +215,9 @@ function renderRuns(runs){
   const row=document.createElement('div');row.className='rule-run'+(run.error?' is-error':run.changed?' is-changed':'');
   const conds=(run.conditionValues||[]).map(c=>
    '<li>'+(c.passed?'✅':'❌')+' '+esc(c.label||METRIC.get(c.metric)?.label||c.metric)
-   +': real <strong>'+esc(fmtValue(c.metric,c.actual))+'</strong> · condição '
-   +esc(c.op==='between'?'entre '+fmtValue(c.metric,c.value)+' e '+fmtValue(c.metric,c.value2)
-        :(OP_LABEL[c.op]||c.op)+' '+fmtValue(c.metric,c.value))
+   +': real <strong>'+esc(fmtValue(c.metric,c.actual,c.currency||'BRL'))+'</strong> · condição '
+   +esc(c.op==='between'?'entre '+fmtValue(c.metric,c.value,c.currency||'BRL')+' e '+fmtValue(c.metric,c.value2,c.currency||'BRL')
+        :(OP_LABEL[c.op]||c.op)+' '+fmtValue(c.metric,c.value,c.currency||'BRL'))
    +(c.note?' <small>('+esc(c.note)+')</small>':'')+'</li>').join('');
   row.innerHTML='<div class="rule-run-head"><strong>'+esc(run.ruleName||'Regra')+'</strong>'
    +'<span>'+esc(fmtDate(run.checkedAt))+'</span>'
@@ -360,7 +364,11 @@ function syncActionFields(){
  $('rule-amount-type-wrap').hidden=set;
  $('rule-cap-wrap').hidden=!type.includes('_inc');
  $('rule-floor-wrap').hidden=!type.includes('_dec');
- $('rule-amount-wrap').firstChild.textContent=set?'Novo orçamento (R$)':'Quantidade';
+ const sym=currencySymbol(accountCurrency());
+ $('rule-amount-wrap').firstChild.textContent=set?'Novo orçamento ('+sym+')':'Quantidade';
+ const typeSel=$('rule-amount-type');if(typeSel.options[1])typeSel.options[1].textContent='Valor ('+sym+')';
+ $('rule-cap-wrap').firstChild.textContent='Teto ('+sym+', opcional)';
+ $('rule-floor-wrap').firstChild.textContent='Piso ('+sym+', opcional)';
  updateAutoName();
 }
 function buildSchedule(slots={}){
@@ -487,16 +495,20 @@ function collectRule(){
   amount=parseDecimalBR($('rule-amount').value);
   amountType=type.endsWith('_set')?'value':$('rule-amount-type').value;
   if(!Number.isFinite(amount)||amount<=0)
-   return fail(type.endsWith('_set')?'Informe o novo orçamento em reais (ex.: 50 ou 50,00).'
+   return fail(type.endsWith('_set')?'Informe o novo orçamento (ex.: 50 ou 50,00, na moeda da conta).'
     :'Informe a quantidade do ajuste — pode usar vírgula (ex.: 20 ou 10,50).',$('rule-amount'));
+  if(amountType==='percent'&&type.includes('_dec')&&amount>=100)
+   return fail('Redução de 100% zeraria o orçamento; para parar, use a ação Pausar.',$('rule-amount'));
+  if($('rule-level').value==='ad')
+   return fail('Anúncio não tem orçamento próprio; regra de orçamento deve ser de campanha ou conjunto.',$('rule-level'));
   if(amountType==='percent'&&amount>1000)
    return fail('Porcentagem muito alta: confira o valor (máximo 1000%).',$('rule-amount'));
   if(type.includes('_inc')&&$('rule-cap').value.trim()){
    cap=parseDecimalBR($('rule-cap').value);
-   if(!Number.isFinite(cap)||cap<=0)return fail('Teto inválido: informe um valor em reais ou deixe vazio.',$('rule-cap'));}
+   if(!Number.isFinite(cap)||cap<=0)return fail('Teto inválido: informe um valor ou deixe vazio.',$('rule-cap'));}
   if(type.includes('_dec')&&$('rule-floor').value.trim()){
    floor=parseDecimalBR($('rule-floor').value);
-   if(!Number.isFinite(floor)||floor<0)return fail('Piso inválido: informe um valor em reais ou deixe vazio.',$('rule-floor'));}
+   if(!Number.isFinite(floor)||floor<=0)return fail('Piso inválido: informe um valor maior que zero ou deixe vazio.',$('rule-floor'));}
  }
  const schedule=readSchedule();
  if(schedule.mode==='custom'&&!Object.keys(schedule.slots).length)

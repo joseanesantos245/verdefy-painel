@@ -22,6 +22,9 @@ export const METRIC_LABELS={
   clicks:'Cliques (todos)',link_clicks:'Cliques no link',ctr_link:'CTR do link (%)',
   cpc:'CPC do link',cpm:'CPM',results:'Resultados',cost_per_result:'Custo por resultado',
   purchases:'Compras (Meta)',cost_per_purchase:'Custo por compra (Meta)',
+  page_views:'Visitas à página (Meta)',view_content:'ViewContent (Meta)',
+  add_to_cart:'AddToCart (Meta)',initiate_checkout:'Iniciou checkout (Meta)',
+  add_payment_info:'AddPaymentInfo (Meta)',
   conversion_value:'Valor de conversão (Meta)',purchase_roas:'ROAS de compras (Meta)',
   real_sales:'Vendas reais (Verdefy)',real_revenue_gross:'Faturamento bruto real (R$)',
   real_revenue_net:'Faturamento líquido real (R$)',real_profit:'Lucro real (R$)',
@@ -68,7 +71,8 @@ export function validateRuleInput(input){
     if(amount===null||amount<=0)throw Error('Informe um valor de orçamento maior que zero.');
     if(!['percent','value'].includes(a.amountType))throw Error('Informe se o ajuste é em % ou em valor.');
     if(a.amountType==='percent'&&amount>1000)throw Error('Percentual de ajuste muito alto (máx. 1000%).');
-    if(a.amountType==='percent'&&a.type.endsWith('_dec')&&amount>100)throw Error('Redução percentual não pode passar de 100%.');
+    if(a.amountType==='percent'&&a.type.endsWith('_dec')&&amount>=100)throw Error('Redução de 100% zeraria o orçamento; para parar, use a ação Pausar.');
+    if(b.level==='ad')throw Error('Anúncio não tem orçamento próprio; regra de orçamento deve ser de campanha ou conjunto.');
     const cap=a.cap==null||a.cap===''?null:num(a.cap);
     const floor=a.floor==null||a.floor===''?null:num(a.floor);
     if(a.cap!=null&&a.cap!==''&&(cap===null||cap<=0))throw Error('Teto de orçamento inválido.');
@@ -204,6 +208,13 @@ export function computeMetaMetrics(insight,objective){
   const spend=n0(r.spend),impressions=n0(r.impressions),reach=n0(r.reach);
   const clicks=n0(r.clicks),linkClicks=n0(r.inline_link_clicks);
   const purchases=actionValue(r.actions,PURCHASE_ACTIONS);
+  // Funil Meta: contagem, zero de verdade quando não houve evento (ex.:
+  // "gastou X e iniciou checkout = 0 → pausar" precisa bater).
+  const pageViews=actionValue(r.actions,['landing_page_view']);
+  const viewContent=actionValue(r.actions,['offsite_conversion.fb_pixel_view_content','omni_view_content','view_content']);
+  const addToCart=actionValue(r.actions,['offsite_conversion.fb_pixel_add_to_cart','omni_add_to_cart','add_to_cart']);
+  const initiateCheckout=actionValue(r.actions,['offsite_conversion.fb_pixel_initiate_checkout','omni_initiated_checkout','initiate_checkout']);
+  const addPaymentInfo=actionValue(r.actions,['offsite_conversion.fb_pixel_add_payment_info','omni_add_payment_info','add_payment_info']);
   const conversionValue=actionValue(r.action_values,PURCHASE_ACTIONS);
   let results=null,resultsNote=null;
   const rawResults=Array.isArray(r.results)?r.results[0]:null;
@@ -229,8 +240,13 @@ export function computeMetaMetrics(insight,objective){
       results,cost_per_result:rawCpr!=null&&Number.isFinite(Number(rawCpr))?Number(rawCpr):div(spend,results),
       purchases,cost_per_purchase:div(spend,purchases),
       conversion_value:conversionValue,purchase_roas:div(conversionValue,spend),
+      page_views:pageViews,view_content:viewContent,add_to_cart:addToCart,
+      initiate_checkout:initiateCheckout,add_payment_info:addPaymentInfo,
     },
-    notes:{results:resultsNote,cost_per_result:resultsNote},
+    notes:{results:resultsNote,cost_per_result:resultsNote,
+      ...(purchases===0?{cost_per_purchase:'Sem compra (Meta) na janela: custo por compra sem dado e não dispara. Para pausar sem venda, use Compras (Meta) = 0 ou Vendas reais = 0.'}:{}),
+      ...(linkClicks===0?{cpc:'Sem clique no link na janela: CPC sem dado e não dispara.'}:{}),
+      ...(impressions===0?{ctr_link:'Sem impressão na janela: CTR sem dado e não dispara.',cpm:'Sem impressão na janela: CPM sem dado e não dispara.'}:{})},
   };
 }
 
@@ -392,7 +408,7 @@ export async function simulateRule(env,connection,input,opts={}){
   const objectives=new Map((campaignResult?.rows||[]).map(c=>[String(c.id),c.objective]));
   const insightsById=new Map(insResult.rows.map(r=>[String(r[idField]),r]));
   let scoped=rule.scope==='all_active'
-    ?objects.filter(o=>o.status==='ACTIVE')
+    ?objects.filter(o=>o.status==='ACTIVE'||(rule.action.type==='activate'&&o.status==='PAUSED'))
     :objects.filter(o=>rule.objectIds.includes(String(o.id)));
   const missing=rule.scope==='specific'
     ?rule.objectIds.filter(id=>!scoped.some(o=>String(o.id)===id)):[];
@@ -746,7 +762,8 @@ export async function runAdRules(env,connection,opts={}){
         await touchRule(rule,0,account.name);summary.errors++;continue;
       }
       let scoped;
-      if(rule.scope==='all_active')scoped=objects.filter(o=>o.status==='ACTIVE');
+      // "Todos os ativos" + ação Ativar precisa enxergar os pausados, senão nunca ativa nada.
+      if(rule.scope==='all_active')scoped=objects.filter(o=>o.status==='ACTIVE'||(rule.action.type==='activate'&&o.status==='PAUSED'));
       else{
         scoped=objects.filter(o=>rule.objectIds.includes(String(o.id)));
         for(const missingId of rule.objectIds.filter(id=>!scoped.some(o=>String(o.id)===id))){

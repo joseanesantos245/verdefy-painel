@@ -395,3 +395,37 @@ test('REGRESSÃO Wellington: anúncio USD gasto 6,00 e vendas reais = 0 pausa; c
   assert.equal(zero.metrics.real_sales,0);assert.equal(zero.metrics.real_revenue_gross,0);
   assert.equal(zero.metrics.real_roi,null);assert.equal(zero.metrics.real_profit,null);
 });
+
+test('AUDITORIA: funil Meta zero de verdade (checkout=0 bate), CPA sem compra não dispara',()=>{
+  const {metrics,notes}=computeMetaMetrics({spend:'42',impressions:'1000',reach:'800',clicks:'50',inline_link_clicks:'30',actions:[],action_values:[]},'OUTCOME_SALES');
+  assert.equal(metrics.initiate_checkout,0);
+  assert.equal(metrics.view_content,0);
+  assert.equal(metrics.add_to_cart,0);
+  assert.equal(metrics.page_views,0);
+  assert.equal(metrics.purchases,0);
+  assert.equal(metrics.cost_per_purchase,null);
+  assert.match(notes.cost_per_purchase,/Compras \(Meta\) = 0/);
+  const ev=evaluateConditions(
+    [{metric:'spend',op:'>',value:30},{metric:'initiate_checkout',op:'=',value:0}],
+    metrics,notes,'BRL');
+  assert.equal(ev.matched,true);
+  const withCheckout=computeMetaMetrics({spend:'42',actions:[{action_type:'offsite_conversion.fb_pixel_initiate_checkout',value:'3'}]},'OUTCOME_SALES');
+  assert.equal(withCheckout.metrics.initiate_checkout,3);
+});
+
+test('AUDITORIA: ativar com escopo todos-ativos enxerga pausado e ativa',async()=>{
+  const s=setup();
+  await createRule(s,ruleInput({name:'Reativar',conditions:[{metric:'spend',op:'>=',value:0}],
+    action:{type:'activate',amount:null,amountType:null,cap:null,floor:null}}));
+  const summary=await runEngine(s);
+  assert.equal(summary.changed,1);
+  assert.equal(s.state.campaigns[1].status,'ACTIVE');
+  assert.ok(s.writes.some(w=>w.id==='123457'&&w.status==='ACTIVE'));
+});
+
+test('AUDITORIA: validação orçamento em anúncio e redução de 100% rejeitados',()=>{
+  assert.throws(()=>validateRuleInput(ruleInput({level:'ad',
+    action:{type:'budget_daily_inc',amount:20,amountType:'percent',cap:null,floor:null}})),/Anúncio não tem orçamento/);
+  assert.throws(()=>validateRuleInput(ruleInput(
+    {action:{type:'budget_daily_dec',amount:100,amountType:'percent',cap:null,floor:null}})),/Pausar/);
+});
