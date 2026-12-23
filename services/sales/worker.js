@@ -104,14 +104,14 @@ async function publicTracking(req,env,u){
  if(u.pathname==='/verdefy.js'){
   if(req.method!=='GET'||!id||!/^[-a-f0-9]{36}$/.test(id))return new Response('Not found',{status:404});
   const pixel=await env.DB.prepare('SELECT id,origin FROM tracking_pixels WHERE id=?').bind(id).first();if(!pixel)return new Response('Not found',{status:404});
-  const destino=await env.DB.prepare('SELECT pixel_id FROM capi_destinations WHERE tracker_id=?').bind(id).first().catch(()=>null);
+  let destino=null;try{destino=await env.DB.prepare('SELECT pixel_id FROM capi_destinations WHERE tracker_id=?').bind(id).first();}catch{}
   const helper='var __name=window.__name||function(f){return f};';
   return new Response(helper+'('+installConsent.toString()+')('+JSON.stringify({id:pixel.id})+');'+String.fromCharCode(10)+'('+installTracker.toString()+')('+JSON.stringify({...pixel,origins:await trackerOrigins(env.DB,pixel),receiver:u.origin,...(destino?.pixel_id?{metaPixel:String(destino.pixel_id)}:{})})+');',{headers:{'Content-Type':'application/javascript;charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
  }
  if(u.pathname==='/tracker.js'){
   if(req.method!=='GET'||!id||!/^[-a-f0-9]{36}$/.test(id))return new Response('Not found',{status:404});
   const pixel=await env.DB.prepare('SELECT id,origin FROM tracking_pixels WHERE id=?').bind(id).first();if(!pixel)return new Response('Not found',{status:404});
-  const destino=await env.DB.prepare('SELECT pixel_id FROM capi_destinations WHERE tracker_id=?').bind(id).first().catch(()=>null);
+  let destino=null;try{destino=await env.DB.prepare('SELECT pixel_id FROM capi_destinations WHERE tracker_id=?').bind(id).first();}catch{}
   return new Response('('+installTracker.toString()+')('+JSON.stringify({...pixel,origins:await trackerOrigins(env.DB,pixel),receiver:u.origin,...(destino?.pixel_id?{metaPixel:String(destino.pixel_id)}:{})})+');',{headers:{'Content-Type':'application/javascript;charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
  }
  const origin=req.headers.get('Origin')||'';
